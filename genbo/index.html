@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>原簿チェッカー</title>
+<meta name="claude:search" content="配達証の住所をカメラで読み取り、自社の原簿（居住者台帳）と照合して「居住・転居・要確認・登録なし」を音声と色で知らせる配達準備用アプリ。原簿の登録・編集・CSV取込、読み取り履歴、読み取りAIと音声の設定ができる。黒いファインダーと黄色い枠、その下に大きな色付きの荷札型の判定が出る現場向けの業務ツール。誤配達防止チェッカー、転居チェック、宛先照合ツールとも呼べる。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#121417">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="原簿チェッカー">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+/* VOICE  現場の業務ツール。短い言葉、太い文字、迷わない色。
+   IDEA   荷物に付ける「荷札」。判定は穴のあいた大きな札として出る。
+   PICTURE カメラのファインダー（黄色い枠）と、その下の判定札。
+   COLOUR and TYPE 倉庫の黒・安全ベストの黄・判定4色（緑/赤/橙/青）。BIZ UDPゴシック。
+   LAYOUT スマホ縦・片手。ファインダー → 判定札 → 操作 → タブ。 */
+:root{--bg:#f2f3f5;--card:#fff;--ink:#121417;--mute:#5b6470;--line:#d8dce2;--night:#121417;--night2:#1e2127;--y:#ffd21f;--live:#0d8f43;--moved:#dd2429;--check:#ffa21a;--none:#2563eb;--err:#5f6874;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip;padding-bottom:calc(58px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}.btn.pri,.btn.go{background:var(--y);border-color:var(--y);color:#121417}.btn.danger{background:var(--moved);border-color:var(--moved);color:#fff}.btn.ghost{background:transparent}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.nw{white-space:nowrap}
+.badge{flex:none;display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}.badge.live{background:var(--live)}.badge.moved{background:var(--moved)}.badge.check{background:var(--check);color:#1d1300}.badge.none{background:var(--none)}.badge.error{background:var(--err)}
+.row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.end{justify-content:flex-end}.center{justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.scan{background:var(--night);color:#f3f5f7;min-height:calc(100vh - 58px);min-height:calc(100dvh - 58px - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+@media (min-width:820px){.scan{padding-left:calc(50% - 390px);padding-right:calc(50% - 390px)}}
+body:not(.scanning) .stage video{visibility:hidden}
+.sh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px;white-space:nowrap}.brand svg{width:24px;height:24px;flex:none}
+.counts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.cnt{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--night2);white-space:nowrap}
+.cnt::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.cnt b{color:#fff}
+.cnt.live{color:#5ee08f}.cnt.moved{color:#ff858a}.cnt.check{color:#ffc266}.cnt.none{color:#8fb0ff}
+.icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #3a3f47;background:transparent;color:#fff;font-weight:700}
+.chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:12px;min-height:28px;padding:3px 10px;border-radius:8px;background:var(--night2);color:#c4ccd5;border:0}.chip b{color:#fff}
+.stage{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#05060a;flex:1 1 auto;min-height:230px;max-height:54vh;touch-action:manipulation}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stage.mirror video{transform:scaleX(-1)}
+.frame{position:absolute;inset:8% 6%;border-radius:12px;box-shadow:0 0 0 100vmax rgba(0,0,0,.38);pointer-events:none}
+.frame i{position:absolute;width:30px;height:30px;border:4px solid var(--y)}
+.frame .tl{left:-3px;top:-3px;border-right:0;border-bottom:0;border-top-left-radius:12px}.frame .tr{right:-3px;top:-3px;border-left:0;border-bottom:0;border-top-right-radius:12px}
+.frame .bl{left:-3px;bottom:-3px;border-right:0;border-top:0;border-bottom-left-radius:12px}.frame .br{right:-3px;bottom:-3px;border-left:0;border-top:0;border-bottom-right-radius:12px}
+.ring{position:absolute;left:calc(50% - 15px);top:max(2px,calc(4% - 15px));width:30px;height:30px;transform:rotate(-90deg);pointer-events:none}
+body:not(.scanning) .ring{display:none}
+.ring circle{fill:none;stroke-width:4}.ring .rb{stroke:rgba(255,255,255,.22)}.ring .rf{stroke:var(--y);stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .15s linear}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;font-size:16px;text-shadow:0 1px 4px #000;pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.flash.on{animation:fl .35s ease-out}@keyframes fl{from{opacity:.75}to{opacity:0}}
+.diag{position:absolute;left:8px;top:8px;right:60px;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;pointer-events:none}
+.ph{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
+.ph p{margin:0;font-size:15px;line-height:1.7}
+.ph svg{width:72px;height:72px;margin:0 auto;opacity:.9}
+</style>
+<main id="v-scan" class="view scan">
+  <header class="sh">
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 9.5 3H21v18H9.5L3 16.5z" fill="#ffd21f"/><circle cx="8" cy="12" r="1.9" fill="#121417"/><path d="M12.5 12.4l2.2 2.2 4-4.4" stroke="#121417" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>原簿チェッカー</span></div>
+    <div class="counts" id="counts" aria-label="今日の件数"></div>
+    <button type="button" class="icon-btn" id="helpBtn" aria-label="使い方">?</button>
+  </header>
+  <div class="chips" id="chips"></div>
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <div class="frame" id="frame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+    <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="rb"/><circle cx="18" cy="18" r="15" class="rf" id="ringF"/></svg>
+    <div class="hint" id="hint"></div>
+    <div class="flash" id="flash"></div>
+    <div class="diag" id="diag" hidden></div>
+    <div class="ph" id="ph">
+      <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" rx="5" fill="#fff"/><rect x="16" y="23" width="22" height="4" rx="2" fill="#9aa4af"/><rect x="16" y="31" width="34" height="5" rx="2.5" fill="#121417"/><rect x="16" y="40" width="26" height="5" rx="2.5" fill="#121417"/><g fill="#121417"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#ffd21f" stroke-width="3" fill="none"/></svg>
+      <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠いっぱいに入れて1秒止めると読み取り、音声で知らせます。</p>
+      <div class="row center wrap" id="phAlt" hidden><button type="button" class="btn" id="phPhoto">写真で読み取る</button><button type="button" class="btn" id="phManual">手入力で確認</button></div>
+    </div>
+  </div>
+
+<style>
+.tag{position:relative;margin:10px 12px 0;border-radius:14px;padding:12px 16px 14px;background:var(--night2);color:#fff;min-height:170px}
+.tag::after{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.22);border-radius:10px;pointer-events:none}
+.tag-top{display:flex;align-items:center;gap:14px}
+.hole{flex:none;width:20px;height:20px;border-radius:50%;background:var(--night);box-shadow:0 0 0 4px rgba(255,255,255,.3)}
+.tag-word{font-weight:700;font-size:clamp(46px,15vw,96px);line-height:1.04;letter-spacing:.03em}
+.tag-why{margin:6px 0 0;font-weight:700;font-size:17px;line-height:1.45}
+.tag-read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:8px 0 0;font-size:14px}.tag-read dt{opacity:.78}.tag-read dd{margin:0;overflow-wrap:anywhere}
+.tag-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
+.tag .btn{background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.4);color:inherit;min-height:40px;font-size:14px;padding:0 12px}
+.tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--err)}
+.tag[data-v=check]{background:var(--check);color:#1d1300}.tag[data-v=check]::after{border-color:rgba(0,0,0,.28)}.tag[data-v=check] .hole{box-shadow:0 0 0 4px rgba(0,0,0,.25)}.tag[data-v=check] .btn{background:rgba(255,255,255,.35);border-color:rgba(0,0,0,.3)}
+.tag[data-v=reading]{background:repeating-linear-gradient(135deg,#262a31 0 16px,#323741 16px 32px);background-size:45.25px 45.25px;animation:slide .9s linear infinite}@keyframes slide{to{background-position:45.25px 0}}
+.tag.pop{animation:pop .32s ease-out}@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.ctrl{display:flex;gap:6px;padding:10px 12px 12px}
+.ctrl .btn{flex:1 1 0;padding:0 6px;font-size:14px;min-height:50px;background:var(--night2);border-color:#353a43;color:#f3f5f7}
+.ctrl .btn.go{flex:2.3 1 0;font-size:17px;background:var(--y);border-color:var(--y);color:#121417}.ctrl .btn.stop{flex:2.3 1 0;font-size:17px;background:#f3f5f7;color:#121417}
+.ctrl .btn[aria-pressed=true]{background:var(--y);color:#121417}
+.onb{padding:0 12px 14px;display:grid;gap:10px}
+.onb-card{background:var(--night2);border-radius:14px;padding:14px 16px}.onb-card p{margin:4px 0 10px;font-size:14px;color:#c4ccd5}
+.onb-card .btn{background:#2a2e36;border-color:#3a3f48;color:#fff}.onb-card .btn.go{background:var(--y);color:#121417;border-color:var(--y)}
+</style>
+  <section class="tag" id="tag" data-v="idle" aria-live="polite">
+    <div class="tag-top"><span class="hole"></span><span class="tag-word" id="tagWord">待機中</span></div>
+    <p class="tag-why" id="tagWhy"></p>
+    <dl class="tag-read" id="tagRead"></dl>
+    <div class="tag-act" id="tagAct"></div>
+  </section>
+  <div class="ctrl">
+    <button type="button" class="btn go" id="startBtn">スキャン開始</button>
+    <button type="button" class="btn" id="shotBtn" disabled>撮影</button>
+    <button type="button" class="btn" id="photoBtn">写真</button>
+    <button type="button" class="btn" id="manBtn">手入力</button>
+    <button type="button" class="btn" id="torchBtn" aria-pressed="false" hidden>ライト</button>
+  </div>
+  <div class="onb" id="onb"></div>
+  <input type="file" id="photoIn" accept="image/*" hidden>
+</main>
+
+<style>
+.page{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 28px}
+.vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vh h2{font-size:28px;line-height:1.15;margin:4px 0}
+.pill{font-size:14px;color:var(--mute)}.note{font-size:13px;color:var(--mute);margin:6px 0}
+.tools{display:grid;gap:10px;margin:12px 0}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.item{width:100%;text-align:left;display:grid;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink)}
+.it-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.it-top b{font-size:17px}.it-addr{font-size:14px;overflow-wrap:anywhere}.it-memo,.it-meta{font-size:13px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{min-height:42px;padding:0 15px;border:0;background:transparent;color:var(--ink);font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.card h3{margin:0 0 8px;font-size:19px}
+.f{display:grid;gap:4px;font-size:13px;color:var(--mute);margin:8px 0}.f>span{font-weight:700}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}@media (max-width:440px){.grid2.s{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.chk input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
+.warnbox{background:rgba(255,162,26,.16);border:1px solid rgba(255,162,26,.5);border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.steps{padding-left:1.3em;margin:6px 0}.steps li{margin:6px 0}.legend{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.legend li{display:flex;gap:10px;align-items:baseline}
+.small{font-size:13px}.mute{color:var(--mute)}
+</style>
+<section id="v-genbo" class="view page" hidden>
+  <div class="vh"><h2>原簿</h2><span class="pill" id="gCount"></span></div>
+  <p class="note">配達区域の居住者台帳です。現場で分かった転居や新しい居住者をここに反映します。</p>
+  <div class="tools">
+    <input id="gq" type="search" placeholder="氏名・住所・郵便番号で検索" autocomplete="off">
+    <div class="row wrap"><div class="seg" id="gf"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="live" aria-pressed="false">居住</button><button type="button" data-f="moved" aria-pressed="false">転居</button></div></div>
+    <div class="row wrap"><button type="button" class="btn pri" id="gAdd">＋ 追加</button><button type="button" class="btn" id="gImp">CSV取込</button><button type="button" class="btn" id="gExp">CSV出力</button></div>
+    <input id="gFile" type="file" accept=".csv,text/csv,text/plain" hidden>
+  </div>
+  <ul class="list" id="gList"></ul>
+</section>
+
+<section id="v-hist" class="view page" hidden>
+  <div class="vh"><h2>履歴</h2><span class="pill" id="hCount"></span></div>
+  <p class="note">読み取った結果の記録です。画像は残しません。<span id="hKeep"></span></p>
+  <div class="row wrap" style="margin:12px 0"><div class="seg" id="hf"><button type="button" data-f="today" aria-pressed="true">今日</button><button type="button" data-f="all" aria-pressed="false">すべて</button></div><button type="button" class="btn" id="hExp">CSV出力</button><button type="button" class="btn ghost" id="hClr">全削除</button></div>
+  <ul class="list" id="hList"></ul>
+</section>
+
+<section id="v-set" class="view page" hidden>
+  <div class="vh"><h2>設定</h2></div>
+  <div class="card">
+    <h3>読み取りAI</h3>
+    <label class="f"><span>使うAI</span><select id="sEng" data-k="engine">
+      <option value="gemini">Gemini（Google）おすすめ</option>
+      <option value="claude">Claude（Anthropic）</option>
+      <option value="openai">OpenAI互換（上級者向け）</option>
+      <option value="artifact">Claude（claude.aiのプレビュー内・写真のみ）</option>
+      <option value="none">使わない（手入力のみ）</option>
+    </select></label>
+    <div class="eg" data-eng="gemini">
+      <label class="f"><span>Gemini APIキー</span><input type="password" data-k="gKey" autocomplete="off" placeholder="AIza…"></label>
+      <div class="grid2"><label class="f"><span>モデル</span><input data-k="gModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="gModel2" autocomplete="off"></label></div>
+      <p class="warnbox">課金を有効にした Google Cloud プロジェクトのキーを使ってください。無料枠のままだと送った画像がGoogleのサービス改善に使われるため、実際の配達証は送れません。</p>
+    </div>
+    <div class="eg" data-eng="claude">
+      <label class="f"><span>Claude APIキー</span><input type="password" data-k="cKey" autocomplete="off" placeholder="sk-ant-…"></label>
+      <div class="grid2"><label class="f"><span>モデル</span><input data-k="cModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="cModel2" autocomplete="off"></label></div>
+    </div>
+    <div class="eg" data-eng="openai">
+      <label class="f"><span>APIのURL</span><input data-k="oBase" autocomplete="off" inputmode="url"></label>
+      <label class="f"><span>APIキー</span><input type="password" data-k="oKey" autocomplete="off"></label>
+      <div class="grid2"><label class="f"><span>モデル（必須）</span><input data-k="oModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="oModel2" autocomplete="off"></label></div>
+    </div>
+    <div class="eg" data-eng="artifact"><p class="note">claude.ai のプレビュー画面専用です。写真を1枚ずつClaudeが読み取ります。テストには自分宛など支障のない伝票を使ってください。</p></div>
+    <p class="note">キーはこの端末の中だけに保存されます。複数人で使う本番では、キーをサーバー側に置く構成にします。</p>
+    <div class="row wrap"><button type="button" class="btn" id="sTest">接続テスト</button><span class="small mute" id="sTestOut"></span></div>
+  </div>
+  <div class="card">
+    <h3>音声と合図</h3>
+    <label class="chk"><input type="checkbox" data-k="voice">音声で知らせる</label>
+    <label class="f"><span>声</span><select id="sVoice" data-k="voiceName"></select></label>
+    <label class="f"><span>話す速さ <b id="sRateV"></b></span><input type="range" min="0.7" max="1.6" step="0.1" data-k="rate" data-t="num"></label>
+    <div class="grid2">
+      <label class="f"><span>居住のとき</span><input data-k="msg.live"></label><label class="f"><span>転居のとき</span><input data-k="msg.moved"></label>
+      <label class="f"><span>要確認のとき</span><input data-k="msg.check"></label><label class="f"><span>登録なしのとき</span><input data-k="msg.none"></label>
+    </div>
+    <label class="chk"><input type="checkbox" data-k="sayName">宛名も読み上げる（漢字の読み違いあり）</label>
+    <label class="chk"><input type="checkbox" data-k="beep">判定ごとに違う効果音を鳴らす</label>
+    <label class="chk"><input type="checkbox" data-k="vib">振動（Androidのみ）</label>
+    <div class="row wrap"><button type="button" class="btn" data-say="live">▶ 居住</button><button type="button" class="btn" data-say="moved">▶ 転居</button><button type="button" class="btn" data-say="check">▶ 要確認</button><button type="button" class="btn" data-say="none">▶ 登録なし</button></div>
+    <p class="note">iPhoneはマナー（消音）モードだと音声が出ないことがあります。</p>
+  </div>
+  <div class="card">
+    <h3>スキャン</h3>
+    <label class="chk"><input type="checkbox" data-k="auto">自動で撮影する</label>
+    <label class="f"><span>自動撮影のきっかけ</span><select data-k="trig"><option value="still">伝票を止めたとき（おすすめ）</option><option value="code">バーコードが見えたときだけ</option></select></label>
+    <label class="f"><span>止める時間 <b id="sStillV"></b></span><input type="range" min="300" max="1500" step="100" data-k="stableMs" data-t="num"></label>
+    <label class="chk"><input type="checkbox" data-k="barcode">バーコード（お問い合わせ番号）も読む</label>
+    <label class="f"><span>カメラ</span><select data-k="facing"><option value="environment">背面カメラ（おすすめ）</option><option value="user">前面カメラ（画面を見ながら）</option></select></label>
+    <label class="chk"><input type="checkbox" data-k="diag">調整用の数値を表示</label>
+  </div>
+  <div class="card">
+    <h3>判定</h3>
+    <label class="f"><span>「居住」と言う最低の確からしさ <b id="sMinV"></b></span><input type="range" min="0.3" max="0.9" step="0.05" data-k="minConf" data-t="num"></label>
+    <label class="f"><span>読みにくい時のモデルに切り替える基準 <b id="sRetryV"></b></span><input type="range" min="0" max="0.9" step="0.05" data-k="retryBelow" data-t="num"></label>
+    <p class="note">確からしさが低いときは「居住」ではなく「要確認」と伝えます。</p>
+    <label class="f"><span>薄い字の補正</span><select data-k="enh"><option value="both">濃くした画像と元の画像を両方AIへ（おすすめ）</option><option value="enh">濃くした画像だけ</option><option value="off">補正しない</option></select></label>
+    <label class="f"><span>配達エリアの郵便番号（先頭3桁、カンマ区切り）</span><input data-k="area" inputmode="numeric" autocomplete="off" placeholder="例 232,233（空欄なら原簿20件以上で自動）"></label>
+    <p class="note">お届け先がエリア外で差出人がエリア内のとき、または差出人が原簿の居住者でお届け先が未登録のときは、取り違えの可能性として「要確認」にします。</p>
+  </div>
+  <div class="card">
+    <h3>担当とデータ</h3>
+    <label class="f"><span>担当者名（原簿の更新者・履歴に残ります）</span><input data-k="by" autocomplete="off" placeholder="例 鈴木"></label>
+    <label class="f"><span>履歴を残す日数</span><input type="number" min="1" max="90" data-k="keepDays" data-t="num" inputmode="numeric"></label>
+    <div class="row wrap"><button type="button" class="btn" id="dBak">バックアップ</button><button type="button" class="btn" id="dRes">バックアップから戻す</button><button type="button" class="btn ghost" id="dSam">サンプルを削除</button><button type="button" class="btn danger" id="dAll">すべて削除</button></div>
+    <input type="file" id="dFile" accept=".json,application/json" hidden>
+    <p class="note" id="dNote"></p>
+  </div>
+  <div class="card" id="setHelp"></div>
+  <p class="small mute">原簿チェッカー 試作版 0.1</p>
+</section>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0b0c0e;border-top:1px solid #24272d;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tab{display:grid;justify-items:center;align-content:center;gap:1px;min-height:58px;background:none;border:0;color:#9aa3ad;font-size:12px;font-weight:700}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tab[aria-current=page]{color:var(--y)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.52);display:grid;align-items:end;z-index:50}
+.sheet-card{background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;max-height:90vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:760px;margin:0 auto}
+.sheet-card h3{margin:0 0 8px;font-size:21px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (min-width:720px){.sheet{align-items:center}.sheet-card{border-radius:20px}}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#121417;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+</style>
+<nav class="tabs" aria-label="画面切り替え">
+  <button type="button" class="tab" data-v="scan" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>スキャン</button>
+  <button type="button" class="tab" data-v="genbo"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></svg>原簿</button>
+  <button type="button" class="tab" data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>履歴</button>
+  <button type="button" class="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<template id="helpTpl">
+  <h3>使い方</h3>
+  <ol class="steps">
+    <li><b>原簿を用意</b>　「原簿」で追加するか、CSVを取り込みます（Excelの表を「CSV UTF-8」か「CSV」で保存）。最初は「サンプル原簿で試す」で流れを確認できます。</li>
+    <li><b>読み取りAIを設定</b>　「設定」でAPIキーを入れ、「接続テスト」でOKを確認します。</li>
+    <li><b>パレットに固定</b>　スマホをアームで固定し、カメラから20〜30cmの位置に配達証をかざせるようにします。暗いときは「ライト」。</li>
+    <li><b>スキャン開始</b>　配達証を文字が読める向きで枠いっぱいに入れ、1秒止めます。バーコードが見えるとすぐ読み取ります。画面タップでも撮影できます。</li>
+  </ol>
+  <h4>判定の意味</h4>
+  <ul class="legend">
+    <li><span class="badge live">居住</span><span>原簿で居住を確認。通常どおり配達。</span></li>
+    <li><span class="badge moved">転居</span><span>原簿で転居済み。旧住所に置かず、持ち戻って局・元請けの指示に従う。</span></li>
+    <li><span class="badge check">要確認</span><span>住所は登録あり、でも名前が違う・同姓の方が転居・差出人と取り違えた疑い・還付や転送のシールあり・読み取りが不確か、など。表札や本人、貼られた宛先を確かめてから。</span></li>
+    <li><span class="badge none">登録なし</span><span>原簿にこの住所がない。現地で表札を確認し、分かったら原簿に追加。</span></li>
+  </ul>
+  <h4>読み取りのしくみ</h4>
+  <ul>
+    <li>薄い字：濃く補正した画像と元の画像の両方をAIに見せて読みます。</li>
+    <li>途中で改行された住所：つなぎ方を何通りか試し、原簿と合うものを使います（結果に「改行のつなぎ方を補正」と出ます）。</li>
+    <li>お届け先と差出人：両方を別々に読み、差出人も画面に出します。取り違えの疑いがあれば「要確認」。</li>
+  </ul>
+  <h4>うまく読めないとき</h4>
+  <ul>
+    <li>反射・ピンボケ・指で文字が隠れていないか確認。枠いっぱいに入れると精度が上がります。</li>
+    <li>Bluetoothシャッター（Enterキーを送るタイプ）でも撮影できます。</li>
+    <li>結果がおかしいときは「修正して判定」で直せます。</li>
+  </ul>
+  <h4>個人情報について</h4>
+  <ul>
+    <li>撮影した画像は保存しません。読み取りAIに送り、結果の文字だけを使います。</li>
+    <li>原簿と履歴はこの端末の中だけに保存されます。履歴は設定の日数で自動削除されます。</li>
+    <li>端末の紛失に備え、画面ロックを必ず設定してください。</li>
+  </ul>
+</template>
+
+<script>
+/*CORE-START*/
+var GC = (function () {
+  'use strict';
+  var PREFS = '北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
+  var VAR = { '髙': '高', '﨑': '崎', '嵜': '崎', '邊': '辺', '邉': '辺', '齋': '斎', '齊': '斎', '濵': '浜', '濱': '浜', '澤': '沢', '櫻': '桜', '廣': '広', '嶋': '島', '嶌': '島', '國': '国', '德': '徳', '惠': '恵', '眞': '真', '籔': '薮', '藪': '薮', '曾': '曽', '槇': '槙', '冨': '富', '舘': '館', '瀨': '瀬', '淺': '浅', '實': '実', '壽': '寿', '𠮷': '吉' };
+  var KN = '〇零一二三四五六七八九十百千';
+  var KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  var reKAll = new RegExp('[' + KN + ']+', 'g');
+  var reKZone = new RegExp('[' + KN + ']+(?=丁目|番地|番(?!町)|号|[のノ][0-9' + KN + '])');
+  var reKTail = new RegExp('[' + KN + ']+(?=号室|号|$)');
+
+  var PROMPT = [
+    '画像は日本の宅配便の送り状（ゆうパックの配達証など）です。複写（カーボン）や感熱紙のため、字が薄いことがあります。',
+    '画像が2枚あるときは、1枚目が濃さを補正した画像、2枚目が元の画像です。見比べて読んでください。',
+    '1. 「お届け先」（受取人）の欄と「ご依頼主」（差出人）の欄を、欄の見出しと位置で見分ける。2つを取り違えないこと。',
+    '2. 手書きや薄い字も丁寧に読む。読めない文字は推測せず「?」にする。',
+    '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は building と room に分ける。',
+    '4. 還付・返送・転送のシールや印があれば relabel を true にする。',
+    '次の形式のJSONだけを出力してください（説明文やコードブロックは不要）。',
+    '{"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
+    '分からない項目は空文字。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。',
+    '送り状が写っていない場合は、すべて空文字・confidence 0 で返してください。'
+  ].join('\n');
+
+  function prep(s) {
+    s = String(s == null ? '' : s).normalize('NFKC');
+    s = s.replace(/[‐-―−─━]/g, '-').replace(/\s+/g, ' ').trim();
+    var o = '';
+    for (var ch of s) o += VAR[ch] || ch;
+    return o;
+  }
+  function kanjiNum(k) {
+    var c, d = '', total = 0, num = 0;
+    if (/^[〇零一二三四五六七八九]+$/.test(k)) { for (c of k) d += KD[c]; return Number(d); }
+    for (c of k) {
+      if (c in KD) num = KD[c];
+      else { total += (num || 1) * (c === '十' ? 10 : c === '百' ? 100 : 1000); num = 0; }
+    }
+    return total + num;
+  }
+  function kNum(k) { return String(kanjiNum(k)); }
+  function addrDigits(s) {
+    var i1 = s.search(/[0-9]/), i2 = s.search(reKZone);
+    var st = i1 < 0 ? i2 : (i2 < 0 ? i1 : Math.min(i1, i2));
+    if (st < 0) return s;
+    return s.slice(0, st) + s.slice(st).replace(reKAll, kNum);
+  }
+  function kata(s) { return String(s || '').replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); }); }
+  function normRoom(x) {
+    x = prep(x).replace(/\s+/g, '').replace(reKAll, kNum);
+    return x.replace(/号室|号|室|#|No\.?/gi, '').replace(/-/g, '').toUpperCase();
+  }
+  function normBldg(x) { return prep(x).replace(/[\s・･\-]/g, '').replace(/[ヶケがガ]/g, 'ケ').toUpperCase(); }
+
+  function parseAddr(addr, bldg, room) {
+    var s = prep(addr);
+    s = s.replace(/〒\s?[0-9]{3}-?[0-9]{4}/g, '').replace(/^[0-9]{3}-[0-9]{4}\s*/, '');
+    s = s.replace(/([0-9])\s+(?=[0-9])/g, '$1-').replace(/\s+/g, '');
+    for (var i = 0; i < PREFS.length; i++) if (s.indexOf(PREFS[i]) === 0) { s = s.slice(PREFS[i].length); break; }
+    s = s.replace(/大字/g, '').replace(/[ヶケがガ]/g, 'ケ').replace(/[ノ之]/g, 'の');
+    s = addrDigits(s);
+    s = s.replace(/([0-9])(丁目|番地|番(?!町)|号(?!室))/g, '$1-');
+    s = s.replace(/([0-9])-?の(?=[0-9])/g, '$1-');
+    s = s.replace(/([0-9])ー(?=[0-9])/g, '$1-');
+    s = s.replace(/-{2,}/g, '-');
+    var m = s.match(/[0-9]+(?:-[0-9]+)*/);
+    var town = m ? s.slice(0, m.index) : s;
+    var nums = m ? m[0].split('-').filter(Boolean).map(Number) : [];
+    var rest = m ? s.slice(m.index + m[0].length).replace(/^-+/, '') : '';
+    var rm = '';
+    if (nums.length > 3) rm = nums.splice(3).join('');
+    var tail = bldg ? prep(bldg).replace(/\s+/g, '') : rest;
+    tail = tail.replace(reKTail, kNum);
+    if (!room && !rm) {
+      var rr = tail.match(/([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(?:号室|号)?$/);
+      if (rr) { rm = rr[1]; tail = tail.slice(0, rr.index); }
+    }
+    tail = tail.replace(/号室$/, '').replace(/-+$/, '');
+    return { town: town, nums: nums, bldg: normBldg(tail), room: normRoom(room || rm) };
+  }
+
+  function sufLen(a, b) { var n = 0; while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++; return n; }
+  function cpre(a, b) { var n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; }
+  function lev(a, b) {
+    a = Array.from(a); b = Array.from(b);
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function townOk(a, b) {
+    if (!a || !b) return null;
+    var n = sufLen(a, b), mn = Math.min(a.length, b.length);
+    if (n >= 1 && n >= Math.min(3, mn)) return true;
+    var ta = a.slice(-4), tb = b.slice(-4);
+    if (Math.min(ta.length, tb.length) >= 3 && lev(ta, tb) <= 1) return 'fuzzy';
+    return false;
+  }
+  function cmpNums(a, b) {
+    if (!a.length || !b.length) return 0;
+    var n = Math.min(a.length, b.length);
+    for (var i = 0; i < n; i++) if (a[i] !== b[i]) return 0;
+    return a.length === b.length ? 1 : (n >= 2 ? 0.7 : 0);
+  }
+  function addrScore(q, e, qp, ep) {
+    var qn = q.nums, en = e.nums, qr = q.room, er = e.room;
+    if (!qn.length || !en.length) return 0;
+    if (qn.length === en.length + 1 && !qr && er && String(qn[qn.length - 1]) === er) { qn = qn.slice(0, -1); qr = er; }
+    else if (en.length === qn.length + 1 && !er && qr && String(en[en.length - 1]) === qr) { en = en.slice(0, -1); er = qr; }
+    var ns = cmpNums(qn, en);
+    if (!ns) return 0;
+    var t = townOk(q.town, e.town);
+    var pe = (qp && ep) ? (qp === ep ? 1 : (lev(qp, ep) === 1 ? 2 : 0)) : -1;
+    var tf = t === true ? 1 : t === 'fuzzy' ? (pe === 1 ? 1 : 0.8) : t === null ? (pe === 1 ? 0.9 : 0.6) : (pe === 1 ? 0.8 : 0);
+    if (!tf) return 0;
+    var pf = (pe === 1 || pe === -1) ? 1 : (pe === 2 && t === true ? 0.85 : 0.3);
+    var rf = (qr && er) ? (qr === er ? 1 : 0) : ((qr || er) ? 0.85 : 1);
+    if (!rf) return 0;
+    var bf = 1;
+    if (q.bldg && e.bldg && 1 - lev(q.bldg, e.bldg) / Math.max(q.bldg.length, e.bldg.length) < 0.5) bf = 0.85;
+    return ns * tf * pf * rf * bf;
+  }
+
+  function normName(name, sei) {
+    var s = prep(name).replace(/\s*(様方|様|殿|御中|さま|サマ|さん|宛|行)$/, '').trim();
+    s = s.replace(/\(株\)/g, '株式会社').replace(/\(有\)/g, '有限会社');
+    var parts = s.split(' ');
+    var se = sei ? kata(prep(sei).replace(/\s+/g, '')) : (parts.length > 1 ? kata(parts[0]) : '');
+    return { full: kata(s.replace(/\s+/g, '')), sei: se, kana: '' };
+  }
+  function seiMatch(q, e) {
+    if (q.sei && e.sei) return q.sei === e.sei;
+    if (e.sei) return e.sei.length >= 2 && q.full.indexOf(e.sei) === 0;
+    if (q.sei) return q.sei.length >= 2 && e.full.indexOf(q.sei) === 0;
+    return cpre(q.full, e.full) >= 2;
+  }
+  function nameScore(q, e) {
+    if (!q.full || !e.full) return { k: 'none', s: 0 };
+    if (q.full === e.full) return { k: 'exact', s: 1 };
+    if (e.kana && q.full === e.kana) return { k: 'exact', s: 0.98 };
+    var a = Array.from(q.full).length, b = Array.from(e.full).length;
+    var r = 1 - lev(q.full, e.full) / Math.max(a, b);
+    if (Math.min(a, b) >= 3 && r >= 0.8) return { k: 'fuzzy', s: r };
+    var sh = a <= b ? q.full : e.full, lg = a <= b ? e.full : q.full;
+    if (Math.min(a, b) >= 4 && lg.indexOf(sh) >= 0) return { k: 'fuzzy', s: 0.8 };
+    if (seiMatch(q, e)) return { k: 'sei', s: 0.5 };
+    return { k: 'none', s: 0 };
+  }
+
+  function prepEntry(e) {
+    e._a = parseAddr(e.addr, e.bldg, e.room);
+    e._n = normName(e.name, '');
+    e._n.kana = e.kana ? kata(prep(e.kana).replace(/\s+/g, '')) : '';
+    e._p = String(e.postal || '').normalize('NFKC').replace(/[^0-9]/g, '');
+    return e;
+  }
+  function byNewest(x, y) { return (y.n.s - x.n.s) || ((y.e.updatedAt || 0) - (x.e.updatedAt || 0)) || (y.a - x.a); }
+  function judge(read, entries) {
+    var qa = parseAddr(read.address, read.building, read.room);
+    var qn = normName(read.name, read.sei);
+    var qp = String(read.postal || '').replace(/[^0-9]/g, '');
+    if (!qa.nums.length && !qn.full) return { v: 'error', why: '住所も氏名も読み取れませんでした' };
+    if (!qa.nums.length) return { v: 'check', sub: 'noaddr', why: '番地が読み取れません' };
+    var c = [], i, e, sc;
+    for (i = 0; i < entries.length; i++) {
+      e = entries[i];
+      if (!e._a) prepEntry(e);
+      sc = addrScore(qa, e._a, qp, e._p);
+      if (sc >= 0.5) c.push({ e: e, a: sc, n: nameScore(qn, e._n) });
+    }
+    if (!c.length) return { v: 'none', why: '原簿にこの住所の登録がありません' };
+    if (!qn.full) return { v: 'check', sub: 'noname', why: '氏名が読み取れません（住所は登録あり）', m: c[0].e };
+    var p = c.filter(function (x) { return x.n.k === 'exact' || x.n.k === 'fuzzy'; }).sort(byNewest);
+    if (p.length) {
+      var b = p[0], fz = b.n.k === 'fuzzy';
+      if (b.e.status === 'moved') return { v: 'moved', why: '原簿で転居済み' + (b.e.movedAt ? '（' + b.e.movedAt + '）' : '') + (fz ? '・氏名ほぼ一致' : ''), m: b.e, fuzzy: fz };
+      if (b.a < 0.75) return { v: 'check', sub: 'partial', why: '住所の一部（番地・部屋番号）が原簿と合わないか不明', m: b.e };
+      return { v: 'live', why: fz ? '原簿で居住（氏名ほぼ一致）' : '原簿で居住を確認', m: b.e, fuzzy: fz };
+    }
+    var s = c.filter(function (x) { return x.n.k === 'sei'; }).sort(byNewest);
+    var sl = s.filter(function (x) { return x.e.status !== 'moved'; });
+    if (sl.length) {
+      if (sl[0].a < 0.75) return { v: 'check', sub: 'partial', why: '同姓の居住者あり。ただし住所の一部が合わないか不明', m: sl[0].e };
+      return { v: 'live', sub: 'family', why: '同姓の居住者あり（家族宛の可能性）', m: sl[0].e };
+    }
+    if (s.length) return { v: 'check', sub: 'familyMoved', why: '同姓の方が転居済み（家族ごと転居の可能性）', m: s[0].e };
+    var lv = c.filter(function (x) { return x.e.status !== 'moved'; });
+    if (lv.length) return { v: 'check', sub: 'other', why: 'この住所には別の方が居住：' + lv.slice(0, 2).map(function (x) { return x.e.name; }).join('・'), m: lv[0].e };
+    return { v: 'check', sub: 'onlyMoved', why: 'この住所の登録は転居者のみ（空室の可能性）', m: c[0].e };
+  }
+
+  function validTracking(d) {
+    d = String(d || '').replace(/[^0-9]/g, '');
+    return d.length === 12 && Number(d.slice(0, 11)) % 7 === Number(d[11]);
+  }
+  function parseLoose(t) {
+    if (t && typeof t === 'object') return t;
+    t = String(t || '');
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a < 0 || b <= a) throw new Error('AIの応答を読めませんでした');
+    var j = t.slice(a, b + 1);
+    try { return JSON.parse(j); } catch (e) { return JSON.parse(j.replace(/,\s*([}\]])/g, '$1')); }
+  }
+  function dig(v) { return (v == null ? '' : String(v)).normalize('NFKC').replace(/[^0-9]/g, ''); }
+  function cleanRead(o) {
+    o = o && typeof o === 'object' ? o : {};
+    var t = o.to && typeof o.to === 'object' ? o.to : o;
+    var f = o.from && typeof o.from === 'object' ? o.from : {};
+    function s(v) { return (v == null ? '' : String(v)).trim().slice(0, 160); }
+    function b(v) { return v === true || v === 'true'; }
+    var r = {
+      postal: dig(t.postal), address: s(t.address), building: s(t.building), room: s(t.room), name: s(t.name), sei: s(t.sei),
+      lines: Array.isArray(t.lines) ? t.lines.map(s).filter(Boolean).slice(0, 6) : [],
+      toLabel: s(t.label),
+      from: { postal: dig(f.postal), address: s(f.address), name: s(f.name), label: s(f.label) },
+      tracking: dig(o.tracking), handwritten: b(o.handwritten), faded: b(o.faded), relabel: b(o.relabel) || b(o.returned), note: s(o.note)
+    };
+    var cf = Number(o.confidence);
+    r.confidence = isFinite(cf) && o.confidence !== '' && o.confidence != null ? Math.max(0, Math.min(1, cf > 1 ? cf / 100 : cf)) : ((r.name || r.address) ? 0.7 : 0);
+    if (r.postal.length !== 7) r.postal = '';
+    if (r.from.postal.length !== 7) r.from.postal = '';
+    if (r.tracking && !validTracking(r.tracking)) r.tracking = '';
+    return r;
+  }
+
+  /* 途中で改行された住所：つなぎ方の候補を作る（数字どうしの境目は「つなぐ」「区切る」の両方） */
+  var reNumEnd = new RegExp('[0-9' + KN + ']$'), reNumStart = new RegExp('^[0-9' + KN + ']');
+  function joinVariants(lines) {
+    var L = (lines || []).map(function (x) { return prep(x); }).filter(Boolean).slice(0, 6);
+    if (L.length < 2) return [];
+    var acc = [L[0]];
+    for (var i = 1; i < L.length; i++) {
+      var amb = reNumEnd.test(L[i - 1]) && reNumStart.test(L[i]), nx = [];
+      for (var j = 0; j < acc.length; j++) { nx.push(acc[j] + L[i]); if (amb) nx.push(acc[j] + '-' + L[i]); }
+      acc = nx.slice(0, 16);
+    }
+    return acc;
+  }
+  function rank(r) { return r.v === 'moved' || (r.v === 'live' && !r.sub) ? 4 : r.v === 'live' ? 3 : r.v === 'check' ? 2 : r.v === 'none' ? 1 : 0; }
+  function judgeLines(read, entries) {
+    var base = judge(read, entries);
+    if (rank(base) >= 4 || !read.lines || read.lines.length < 2) return base;
+    var vs = joinVariants(read.lines), best = base, bestV = '';
+    for (var i = 0; i < vs.length; i++) {
+      var r = judge({ postal: read.postal, address: vs[i], building: read.building, room: read.room, name: read.name, sei: read.sei }, entries);
+      if (rank(r) > rank(best)) { best = r; bestV = vs[i]; }
+    }
+    if (best !== base) { best.why += '（改行のつなぎ方を補正）'; best.fixed = bestV; }
+    return best;
+  }
+
+  /* お届け先と差出人の取り違え・還付/転送の検知 */
+  function areaOf(entries) {
+    var s = {};
+    for (var i = 0; i < entries.length; i++) { var e = entries[i]; if (!e._a) prepEntry(e); if (e._p && e._p.length === 7) s[e._p.slice(0, 3)] = 1; }
+    return s;
+  }
+  function swapCheck(read, entries, area) {
+    var f = read.from || {};
+    if (!f.address && !f.name) return '';
+    if (/依頼主|差出|発送元|送り主/.test(prep(read.toLabel)) || /届け?先|受取人|宛先/.test(prep(f.label))) return 'label';
+    if (area && read.postal && f.postal && !area[read.postal.slice(0, 3)] && area[f.postal.slice(0, 3)]) return 'area';
+    return '';
+  }
+  function decideAll(read, entries, opt) {
+    opt = opt || {};
+    var res = judgeLines(read, entries), f = read.from || {};
+    if (read.relabel) return { v: 'check', sub: 'relabel', why: '還付・転送などのシールや印あり。貼られた宛先を確認', m: res.m };
+    var sw = swapCheck(read, entries, opt.area);
+    if (!sw && res.v === 'none' && (f.address || f.name)) {
+      var rf = judgeLines({ postal: f.postal, address: f.address, name: f.name, building: '', room: '', sei: '' }, entries);
+      if (rf.v === 'live' && !rf.sub) sw = 'fromMatch';
+    }
+    if (sw) return { v: 'check', sub: 'swap', swap: sw, why: 'お届け先と差出人を取り違えた可能性（' + { label: '欄の見出しが逆', area: 'お届け先が配達エリア外', fromMatch: '差出人が原簿の居住者' }[sw] + '）', m: res.m };
+    if (res.v === 'live' && read.engine !== 'manual' && opt.minConf != null && read.confidence < opt.minConf) {
+      res.v = 'check'; res.sub = 'lowconf';
+      res.why = '読み取りが不確か（確からしさ' + Math.round(read.confidence * 100) + '%）' + (res.m ? '・原簿では居住' : '');
+    }
+    return res;
+  }
+
+  /* 薄い字の補正：白と黒の点を合わせて広げ、中間の濃さを濃くする（RGBA配列をその場で書き換え） */
+  function enhancePixels(d, n) {
+    var hist = new Uint32Array(256), i, v, lo = 0, hi = 255, acc = 0;
+    for (i = 0; i < d.length; i += 4) hist[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8]++;
+    for (v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.005) { lo = v; break; } }
+    acc = 0;
+    for (v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { hi = v; break; } }
+    if (hi - lo < 40) lo = Math.max(0, hi - 40);
+    var lut = new Uint8ClampedArray(256);
+    for (v = 0; v < 256; v++) { var x = Math.min(1, Math.max(0, (v - lo) / Math.max(1, hi - lo))); lut[v] = Math.round(255 * Math.pow(x, 1.8)); }
+    for (i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+    return { lo: lo, hi: hi };
+  }
+
+  function csvParse(text) {
+    var rows = [], row = [], f = '', q = false, i = 0, c;
+    text = String(text || '').replace(/^﻿/, '');
+    while (i < text.length) {
+      c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+        f += c; i++; continue;
+      }
+      if (c === '"') { q = true; i++; continue; }
+      if (c === ',') { row.push(f); f = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
+      f += c; i++;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); });
+  }
+  var HEAD = ['郵便番号', '住所', '建物名', '部屋番号', '氏名', 'よみ', '状態', '転居日', 'メモ', '更新日', '更新者'];
+  var FIELDS = ['postal', 'addr', 'bldg', 'room', 'name', 'kana', 'status', 'movedAt', 'memo', 'updatedAt', 'by'];
+  function headField(h) {
+    h = prep(h).replace(/\s+/g, '');
+    if (/郵便|〒|zip|postal/i.test(h)) return 'postal';
+    if (/建物|マンション|ビル|building/i.test(h)) return 'bldg';
+    if (/部屋|号室|room/i.test(h)) return 'room';
+    if (/よみ|ヨミ|ふりがな|フリガナ|カナ|kana/i.test(h)) return 'kana';
+    if (/転居日|moved/i.test(h)) return 'movedAt';
+    if (/住所|所在地|address/i.test(h)) return 'addr';
+    if (/氏名|名前|宛名|受取人|会社|name/i.test(h)) return 'name';
+    if (/状態|ステータス|区分|status/i.test(h)) return 'status';
+    if (/メモ|備考|memo|note/i.test(h)) return 'memo';
+    if (/更新日|updated/i.test(h)) return 'updatedAt';
+    if (/更新者|確認者|担当/.test(h)) return 'by';
+    return '';
+  }
+  function statusOf(v) { return /転居|転出|moved|×|✕|退去/i.test(prep(v)) ? 'moved' : 'live'; }
+  function rowsToEntries(rows) {
+    if (!rows.length) return [];
+    var map = rows[0].map(headField), hasHead = map.filter(Boolean).length >= 2;
+    if (!hasHead) map = FIELDS.slice();
+    var out = [], now = Date.now();
+    for (var i = hasHead ? 1 : 0; i < rows.length; i++) {
+      var r = rows[i], e = {};
+      for (var j = 0; j < map.length; j++) if (map[j] && r[j] != null && e[map[j]] == null) e[map[j]] = String(r[j]).trim();
+      if (!e.name && !e.addr) continue;
+      e.status = statusOf(e.status || '');
+      e.postal = String(e.postal || '').normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 7);
+      var ts = e.updatedAt ? Date.parse(String(e.updatedAt).replace(/\//g, '-')) : NaN;
+      e.updatedAt = isFinite(ts) ? ts : now;
+      ['addr', 'bldg', 'room', 'name', 'kana', 'movedAt', 'memo', 'by'].forEach(function (k) { e[k] = e[k] || ''; });
+      e.movedAt = e.movedAt.replace(/\//g, '-');
+      out.push(e);
+    }
+    return out;
+  }
+  function entryKey(e) {
+    if (!e._a) prepEntry(e);
+    return [e._p, e._p ? '' : e._a.town.slice(-2), e._a.nums.join('-'), e._a.room, e._n.full].join('|');
+  }
+  function cell(v) {
+    v = v == null ? '' : String(v);
+    if (/^[=+@\t]/.test(v)) v = "'" + v;
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function toCSV(rows) { return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n'; }
+
+  return { PROMPT: PROMPT, HEAD: HEAD, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf };
+})();
+/*CORE-END*/
+</script>
+
+<script>
+{
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const inArt = () => !!(window.claude && typeof window.claude.use === 'function');
+const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+const WORD = { idle: '待機中', reading: '読み取り中', live: '居住', moved: '転居', check: '要確認', none: '登録なし', error: '読み取れず' };
+const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
+const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
+const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set' };
+const store = {
+  ok: true,
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { this.ok = false; return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'both', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', stableMs: 700, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: '読み取れません' } };
+let S = Object.assign({}, DEF, store.get(K.s, {}));
+S.msg = Object.assign({}, DEF.msg, S.msg || {});
+let G = store.get(K.g, []); if (!Array.isArray(G)) G = [];
+let H = store.get(K.h, []); if (!Array.isArray(H)) H = [];
+G.forEach(GC.prepEntry);
+{ const cut = Date.now() - Math.max(1, Number(S.keepDays) || 7) * 864e5, n = H.length; H = H.filter(h => h && h.t >= cut); if (H.length !== n) store.set(K.h, H); }
+if (inArt() && !S.gKey && !S.cKey && !S.oKey && S.engine !== 'none') S.engine = 'artifact';
+
+const SAMPLE = [
+  { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-3', name: '山田 太郎', kana: 'ヤマダ タロウ', status: 'live' },
+  { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-3', name: '山田 花子', status: 'live' },
+  { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-5', bldg: 'サンプルハイツ', room: '201', name: '佐藤 一郎', status: 'moved', movedAt: '2026-11-20', memo: '表札が鈴木さんに変わっていた' },
+  { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-5', bldg: 'サンプルハイツ', room: '201', name: '鈴木 次郎', status: 'live' },
+  { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-5', bldg: 'サンプルハイツ', room: '305', name: '高橋 美咲', status: 'live' },
+  { postal: '0000002', addr: '神奈川県サンプル市試験町4-5-6', name: '田中 健', status: 'moved', movedAt: '2026-10-01' },
+  { postal: '0000002', addr: '神奈川県サンプル市試験町4-5-6', name: '株式会社サンプル商事', status: 'live' }
+];
+const TRY = [
+  { label: '山田 太郎 様（漢数字の住所）', postal: '0000001', address: '神奈川県サンプル市見本町一丁目2番3号', name: '山田 太郎' },
+  { label: '佐藤 一郎 様（サンプルハイツ201）', postal: '0000001', address: 'サンプル市見本町1-2-5', building: 'サンプルハイツ', room: '201', name: '佐藤 一郎' },
+  { label: '伊藤 さくら 様（サンプルハイツ201）', postal: '0000001', address: '見本町1-2-5 サンプルハイツ201号室', name: '伊藤 さくら' },
+  { label: '山田 健一 様（見本町1-2-3）', postal: '0000001', address: 'サンプル市見本町1丁目2-3', name: '山田 健一' },
+  { label: '田中 健 様（試験町4-5-6）', postal: '0000002', address: 'サンプル市試験町4ー5ー6', name: '田中 健' },
+  { label: '渡辺 直樹 様（見本町9-9-9）', postal: '0000001', address: 'サンプル市見本町9-9-9', name: '渡辺 直樹' }
+];
+
+const strip = e => { const o = {}; for (const k in e) if (k[0] !== '_') o[k] = e[k]; return o; };
+const saveS = () => store.set(K.s, S);
+const saveG = () => { if (!store.set(K.g, G.map(strip))) toast('原簿を端末に保存できませんでした'); };
+const saveH = () => store.set(K.h, H);
+const pad = n => String(n).padStart(2, '0');
+const fmtPostal = p => { p = String(p || '').replace(/\D/g, ''); return p.length === 7 ? p.slice(0, 3) + '-' + p.slice(3) : p; };
+const fmtTrack = t => { t = String(t || ''); return t.length === 12 ? t.slice(0, 4) + '-' + t.slice(4, 8) + '-' + t.slice(8) : t; };
+const fmtDate = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()); };
+const fmtTime = ms => { const d = new Date(ms); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const ymd = () => { const d = new Date(); return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); };
+const fmtRoom = r => r ? (/[号室]$/.test(r) ? r : r + '号室') : '';
+const fmtAddr = e => [e.postal ? '〒' + fmtPostal(e.postal) : '', e.addr, e.bldg, fmtRoom(e.room)].filter(Boolean).join(' ');
+const readAddr = r => [r.postal ? '〒' + fmtPostal(r.postal) : '', r.address, r.building, fmtRoom(r.room)].filter(Boolean).join(' ');
+
+/* ---------- 共通UI ---------- */
+let toastT = 0, onSheetClose = null;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3000); }
+function sheet(html, mount) {
+  if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(false); }
+  const b = $('#sheetBody'); b.innerHTML = html; $('#sheet').hidden = false;
+  $$('[data-x]', b).forEach(x => x.addEventListener('click', closeSheet));
+  if (mount) mount(b);
+}
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(false); } }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+function ask(title, body, ok, danger) {
+  return new Promise(res => {
+    sheet('<h3>' + esc(title) + '</h3><p>' + esc(body) + '</p><div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn ' + (danger ? 'danger' : 'pri') + '" id="aOk">' + esc(ok) + '</button></div>', b => {
+      onSheetClose = res;
+      $('#aOk', b).addEventListener('click', () => { onSheetClose = null; closeSheet(); res(true); });
+    });
+  });
+}
+function saveText(name, text, mime) {
+  if (framed || inArt()) { copySheet(name, text); return; }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+    toast('保存しました：' + name);
+  } catch (e) { copySheet(name, text); }
+}
+function copySheet(name, text) {
+  sheet('<h3>' + esc(name) + '</h3><p class="note">この画面ではファイルを保存できないため、内容をコピーしてメモ帳などに貼り付け、「' + esc(name) + '」として保存してください。</p><textarea readonly id="cpT"></textarea><div class="row end wrap"><button type="button" class="btn ghost" data-x>閉じる</button><button type="button" class="btn pri" id="cpB">コピー</button></div>', b => {
+    const ta = $('#cpT', b); ta.value = text.replace(/^﻿/, '');
+    $('#cpB', b).addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(ta.value); toast('コピーしました'); }
+      catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch (e2) { toast('全選択してコピーしてください'); } }
+    });
+  });
+}
+
+/* ---------- 音 ---------- */
+let AC = null;
+const tts = {
+  ja: [], primed: false,
+  init() {
+    if (!('speechSynthesis' in window)) return;
+    const load = () => { try { this.ja = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); fillVoices(); } catch (e) {} };
+    load();
+    try { speechSynthesis.addEventListener('voiceschanged', load); } catch (e) {}
+  },
+  pick() { return this.ja.find(v => v.name === S.voiceName) || this.ja.find(v => /Kyoko|Otoya|O-ren|Google|Nanami|Haruka|Ayumi|Sayaka/i.test(v.name)) || this.ja[0] || null; },
+  prime() { if (this.primed || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance('　'); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); this.primed = true; } catch (e) {} },
+  say(text) {
+    if (!S.voice || !text || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = Number(S.rate) || 1;
+      const v = this.pick(); if (v) u.voice = v;
+      setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 40);
+    } catch (e) {}
+  }
+};
+function unlockAudio() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {}
+  tts.prime();
+}
+const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[200, .3]], tick: [[1500, .03]] };
+function beep(kind) {
+  if (!S.beep || !AC) return 0;
+  let t = AC.currentTime + .02, total = 0;
+  try {
+    for (const [f, d] of (TONES[kind] || [])) {
+      if (f) {
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .03);
+      }
+      t += d; total += d;
+    }
+  } catch (e) {}
+  return total * 1000;
+}
+function voiceText(res, read) {
+  let t = S.msg[res.v] || '';
+  if (res.v === 'live' && res.sub === 'family') t += '、同姓';
+  if (res.v === 'check' && SUBV[res.sub]) t += '。' + SUBV[res.sub];
+  if (S.sayName && read && read.name && res.v !== 'error') t = read.name + '様、' + t;
+  return t;
+}
+function announce(res, read) {
+  const ms = beep(res.v);
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ live: [90], moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [400] }[res.v] || 0); } catch (e) {} }
+  const tx = voiceText(res, read);
+  setTimeout(() => tts.say(tx), Math.min(ms, 900) + 60);
+}
+
+/* ---------- 判定札 ---------- */
+let lastRes = null, lastRead = null;
+function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? '配達証のバーコードを枠に入れてください' : '配達証を枠に入れて1秒止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
+function addDL(dl, k, v) {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd');
+  String(v).split(/([0-9０-９]+(?:[-－ー‐−][0-9０-９]+)+)/).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) { const s = document.createElement('span'); s.className = 'nw'; s.textContent = part; dd.append(s); }
+    else dd.append(document.createTextNode(part));
+  });
+  dl.append(dt, dd);
+}
+const nw = t => esc(t).replace(/([0-9０-９]+(?:[-－ー‐−][0-9０-９]+)+)/g, '<span class="nw">$1</span>');
+function setResult(res, read) {
+  const tag = $('#tag');
+  tag.dataset.v = res.v;
+  $('#tagWord').textContent = WORD[res.v] || '';
+  $('#tagWhy').textContent = res.why || (res.v === 'idle' ? idleWhy() : res.v === 'reading' ? 'AIが配達証を読んでいます…' : '');
+  const dl = $('#tagRead'); dl.textContent = '';
+  if (read && res.v !== 'reading') {
+    addDL(dl, 'お届け先', read.name ? read.name + ' 様' : '—');
+    addDL(dl, '住所', readAddr(read) || '—');
+    const f = read.from || {};
+    if (f.name || f.address) addDL(dl, '差出人', [f.name, f.address].filter(Boolean).join('　'));
+    if (read.tracking) addDL(dl, '問番', fmtTrack(read.tracking));
+    if (res.m) addDL(dl, '原簿', (res.m.name || '') + '（' + (res.m.status === 'moved' ? '転居' : '居住') + (res.m.movedAt ? ' ' + res.m.movedAt : '') + '）' + (res.m.memo ? '　' + res.m.memo : ''));
+    const memo = [read.faded ? '字が薄い' : '', read.second ? '上位AIで読み直し' : '', read.engine !== 'manual' ? read.note : ''].filter(Boolean).join('／');
+    if (memo) addDL(dl, 'AIメモ', memo);
+  }
+  renderActs(res, read);
+  if (res.v !== 'reading' && res.v !== 'idle') { tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); shown = { res, read }; }
+  lastRes = res; lastRead = read || null;
+}
+function renderActs(res, read) {
+  const box = $('#tagAct'); box.textContent = '';
+  if (!read || res.v === 'reading' || res.v === 'idle') return;
+  const add = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.addEventListener('click', fn); box.append(b); };
+  if (res.v !== 'error' && !(res.v === 'live' && !res.sub && !res.fuzzy)) add('原簿に登録', () => editEntry(fromRead(read)));
+  if (res.m) add('該当の原簿', () => editEntry(res.m));
+  add('修正して判定', () => manualSheet(read));
+}
+const fromRead = (r, st) => ({ id: uid(), postal: r.postal || '', addr: r.address || '', bldg: r.building || '', room: r.room || '', name: r.name || '', kana: '', status: st || 'live', movedAt: '', memo: '', src: r.engine === 'manual' ? '手入力' : 'スキャン', _new: true });
+function areaPrefixes() {
+  const set = String(S.area || '').normalize('NFKC').split(/[^0-9]+/).filter(x => x.length >= 3).map(x => x.slice(0, 3));
+  if (set.length) { const o = {}; set.forEach(x => { o[x] = 1; }); return o; }
+  return G.length >= 20 ? GC.areaOf(G) : null;
+}
+function decide(read) { return GC.decideAll(read, G, { minConf: Number(S.minConf), area: areaPrefixes() }); }
+function logH(res, read, how) {
+  const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
+  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.ms || 0, fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
+  if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
+  H.unshift(h); if (H.length > 3000) H.length = 3000;
+  saveH(); renderCounts();
+}
+
+/* ---------- 読み取りAI ---------- */
+function toB64(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('画像を読み込めません')); fr.readAsDataURL(blob); }); }
+async function post(url, headers, body) {
+  if (framed && inArt()) throw new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください');
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'AIの応答がタイムアウトしました' : '通信できません（電波・URL・キーを確認）'); }
+  finally { clearTimeout(tm); }
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (!r.ok) {
+    const m = j && j.error ? (j.error.message || j.error.type || JSON.stringify(j.error)) : txt.slice(0, 200);
+    const err = new Error('AIエラー ' + r.status + '：' + String(m).slice(0, 200)); err.status = r.status; throw err;
+  }
+  return j || {};
+}
+const mdl = m => String(m || '').trim().replace(/^models\//, '');
+async function viaGemini(b64s, model, second) {
+  if (!S.gKey) throw new Error('Gemini APIキーが未設定です（設定）');
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(model)) + ':generateContent';
+  const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
+  if (second) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
+  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey };
+  let j;
+  try { j = await post(url, h, body); }
+  catch (e) { if (second && e.status === 400) { delete body.generationConfig; j = await post(url, h, body); } else throw e; }
+  const cand = j.candidates && j.candidates[0];
+  const parts = (cand && cand.content && cand.content.parts) || [];
+  const text = parts.filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
+  if (!text) throw new Error('AIの応答が空です' + (cand && cand.finishReason ? '（' + cand.finishReason + '）' : ''));
+  return text;
+}
+async function viaClaude(b64s, model) {
+  if (!S.cKey) throw new Error('Claude APIキーが未設定です（設定）');
+  const content = b64s.map(b => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b } })).concat([{ type: 'text', text: GC.PROMPT }]);
+  const j = await post('https://api.anthropic.com/v1/messages', { 'content-type': 'application/json', 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, { model: mdl(model), max_tokens: 1200, messages: [{ role: 'user', content }] });
+  const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  if (!text) throw new Error('AIの応答が空です');
+  return text;
+}
+async function viaOpenAI(b64s, model) {
+  if (!S.oKey || !mdl(model)) throw new Error('OpenAI互換のキーとモデルを設定してください');
+  const content = [{ type: 'text', text: GC.PROMPT }].concat(b64s.map(b => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } })));
+  const j = await post(String(S.oBase || '').replace(/\/+$/, '') + '/chat/completions', { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + S.oKey }, { model: mdl(model), messages: [{ role: 'user', content }] });
+  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.text || '').join('') : '';
+  if (!text) throw new Error('AIの応答が空です');
+  return text;
+}
+let sampleNS = null;
+async function viaArtifact(blobs, n) {
+  if (!inArt()) throw new Error('この読み取り方法は claude.ai のプレビュー内だけで使えます');
+  if (!sampleNS) sampleNS = await window.claude.use('sample');
+  if (!sampleNS) throw new Error('Claudeでの読み取りが許可されていません');
+  if (sampleNS.limits) { let l = null; try { l = await sampleNS.limits(); } catch (e) {} if (l && !l.images) throw new Error('この画面では画像を送れません'); }
+  const opts = { images: blobs, modelTier: n === 2 ? 'default' : 'quick' };
+  try { return await sampleNS.json(GC.PROMPT, opts); }
+  catch (e) {
+    if (e && e.code === 'rate_limited') throw new Error('読み取りの回数制限中です。少し待ってください');
+    if (e && e.code === 'not_granted') throw new Error('Claudeでの読み取りが許可されていません');
+    const r = await sampleNS(GC.PROMPT, opts);
+    return GC.parseLoose(r && r.text);
+  }
+}
+const hasM2 = eng => eng === 'gemini' ? !!S.gModel2 : eng === 'claude' ? !!S.cModel2 : eng === 'openai' ? !!S.oModel2 : eng === 'artifact';
+const quality = r => (r.confidence || 0) + (r.name ? .2 : 0) + (r.address ? .2 : 0) + (r.postal ? .1 : 0);
+async function callAI(eng, n, blobs) {
+  if (eng === 'artifact') return GC.cleanRead(await viaArtifact(blobs, n));
+  const b64s = await Promise.all(blobs.map(toB64));
+  let text;
+  if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2);
+  else if (eng === 'claude') text = await viaClaude(b64s, n === 1 ? S.cModel : S.cModel2);
+  else if (eng === 'openai') text = await viaOpenAI(b64s, n === 1 ? S.oModel : S.oModel2);
+  else throw new Error('読み取りAIが未設定です（設定）');
+  return GC.cleanRead(GC.parseLoose(text));
+}
+async function ocr(blobs) {
+  const eng = S.engine, t0 = performance.now();
+  if (eng === 'none') throw new Error('読み取りAIを使わない設定です。「手入力」で確認できます');
+  let r = await callAI(eng, 1, blobs);
+  if (r.confidence < Number(S.retryBelow) && (r.name || r.address) && hasM2(eng)) {
+    try { const r2 = await callAI(eng, 2, blobs); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
+  }
+  r.ms = Math.round(performance.now() - t0); r.engine = eng;
+  return r;
+}
+/* 画像の準備：薄い字を濃くした画像（＋元の画像） */
+const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', .82));
+async function makeBlobs(cv) {
+  if (S.enh === 'off') return [await jpeg(cv)];
+  const e = document.createElement('canvas'); e.width = cv.width; e.height = cv.height;
+  const x = e.getContext('2d'); x.drawImage(cv, 0, 0);
+  const img = x.getImageData(0, 0, e.width, e.height); GC.enhancePixels(img.data, e.width * e.height); x.putImageData(img, 0, 0);
+  const eb = await jpeg(e);
+  return S.enh === 'enh' ? [eb] : [eb, await jpeg(cv)];
+}
+async function processImage(blobs, how, code) {
+  setResult({ v: 'reading' });
+  let read;
+  try { read = await ocr(blobs); }
+  catch (e) {
+    const res = { v: 'error', why: (e && e.message) || String(e) };
+    setResult(res);
+    if (how === '自動' || how === 'バーコード') { beep('error'); toast(res.why); } else announce(res);
+    logH(res, null, how);
+    return;
+  }
+  if (code) read.tracking = code;
+  if (!read.name && !read.address) {
+    if (how === '自動') { if (shown) setResult(shown.res, shown.read); else setResult({ v: 'idle' }); return; }
+    const res = { v: 'error', why: '配達証の文字を読み取れませんでした。文字が読める向きで、枠いっぱいに入れてください' };
+    setResult(res, read); announce(res); logH(res, read, how);
+    return;
+  }
+  const key = read.tracking || (GC.prep(read.name) + '|' + GC.prep(read.address));
+  if ((how === '自動' || how === 'バーコード') && key === lastKey && Date.now() - lastKeyAt < 20000 && shown) { setResult(shown.res, shown.read); return; }
+  lastKey = key; lastKeyAt = Date.now();
+  const res = decide(read);
+  setResult(res, read); announce(res, read); logH(res, read, how);
+}
+
+/* ---------- カメラ・連続スキャン ---------- */
+const V = $('#cam'), stageEl = $('#stage'), frameEl = $('#frame');
+let stream = null, track = null, scanning = false, wantScan = false, busy = false, loopT = 0, torchOn = false;
+let prevG = null, lastShotG = null, lastShotAt = -1e9, stableMs = 0, lastTick = 0, tickN = 0;
+let lastCode = '', lastCodeAt = -1e9, seenCode = '', seenCodeAt = -1e9, calls = [];
+let det = null, detKind = '', bcBusy = false, bcLoading = false;
+const sm = document.createElement('canvas'); sm.width = 96; sm.height = 64;
+const smx = sm.getContext('2d', { willReadFrequently: true });
+const bc = document.createElement('canvas'), bcx = bc.getContext('2d', { willReadFrequently: true });
+const cap = document.createElement('canvas'), capx = cap.getContext('2d');
+const TH = { motion: 6, detail: 8, arm: 22 };
+let armed = true, lastKey = '', lastKeyAt = 0, shown = null;
+const RC = 2 * Math.PI * 15;
+function guideRect(margin) {
+  const vw = V.videoWidth, vh = V.videoHeight; if (!vw || !vh) return null;
+  const vr = V.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
+  if (!vr.width || !vr.height) return null;
+  const sc = Math.max(vr.width / vw, vr.height / vh), ox = (vr.width - vw * sc) / 2, oy = (vr.height - vh * sc) / 2;
+  let x = fr.left - vr.left, y = fr.top - vr.top, w = fr.width, h = fr.height;
+  if (S.facing === 'user') x = vr.width - x - w;
+  if (margin) { const mx = w * .06, my = h * .08; x -= mx; y -= my; w += mx * 2; h += my * 2; }
+  let sx = (x - ox) / sc, sy = (y - oy) / sc, sw = w / sc, sh = h / sc;
+  if (sx < 0) { sw += sx; sx = 0; }
+  if (sy < 0) { sh += sy; sy = 0; }
+  sw = Math.min(sw, vw - sx); sh = Math.min(sh, vh - sy);
+  return sw > 8 && sh > 8 ? { x: sx, y: sy, w: sw, h: sh } : null;
+}
+function gray(r) {
+  smx.drawImage(V, r.x, r.y, r.w, r.h, 0, 0, 96, 64);
+  const d = smx.getImageData(0, 0, 96, 64).data, g = new Uint8Array(6144);
+  for (let i = 0, j = 0; j < 6144; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  return g;
+}
+function mad(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+function edge(g) { let s = 0; for (let y = 0; y < 63; y++) for (let x = 0; x < 95; x++) { const i = y * 96 + x; s += Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + 96] - g[i]); } return s / 5985; }
+function setRing(p) { $('#ringF').style.strokeDashoffset = String(RC * (1 - p)); }
+let hintTxt = '';
+function setHint(t) { if (t !== hintTxt) { hintTxt = t; $('#hint').textContent = t; } }
+function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+function tick() {
+  if (!scanning || !V.videoWidth) return;
+  const now = performance.now(), dt = Math.min(500, now - lastTick); lastTick = now;
+  if (busy) { setRing(0); return; }
+  const r = guideRect(false); if (!r) return;
+  let g; try { g = gray(r); } catch (e) { return; }
+  const motion = prevG ? mad(g, prevG) : 99; prevG = g;
+  const detail = edge(g), change = lastShotG ? mad(g, lastShotG) : 99;
+  stableMs = motion < TH.motion ? stableMs + dt : 0;
+  if (!armed && (change >= TH.arm || detail < TH.detail)) armed = true;
+  const same = !!seenCode && seenCode === lastCode && now - seenCodeAt < 1500;
+  const ready = armed && detail >= TH.detail && !same;
+  const need = Number(S.stableMs) || 700;
+  setRing(S.auto && S.trig === 'still' && ready ? Math.min(1, stableMs / need) : 0);
+  setHint(!S.auto ? 'タップで撮影' : same ? '読み取り済み。次の伝票へ' : detail < TH.detail ? (S.trig === 'code' ? 'バーコードを枠に' : '配達証を枠に') : motion >= TH.motion ? '動かさないで' : 'そのまま…');
+  if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '');
+  if (det && S.barcode && !bcBusy && (tickN++ % 2 === 0)) readCode(r);
+  if (S.auto && S.trig === 'still' && ready && stableMs >= need && now - lastShotAt > 1200) capture('自動', g);
+}
+async function readCode(r) {
+  bcBusy = true;
+  try {
+    const W = Math.min(1000, Math.round(r.w)), Hh = Math.max(1, Math.round(r.h * W / r.w));
+    if (bc.width !== W) bc.width = W;
+    if (bc.height !== Hh) bc.height = Hh;
+    bcx.drawImage(V, r.x, r.y, r.w, r.h, 0, 0, W, Hh);
+    const codes = await det.detect(bc);
+    for (const c of codes || []) {
+      const num = String(c.rawValue || '').replace(/\D/g, '');
+      if (num.length === 12 && GC.validTracking(num)) { seenCode = num; seenCodeAt = performance.now(); onCode(num); break; }
+    }
+  } catch (e) {}
+  bcBusy = false;
+}
+function onCode(num) {
+  const now = performance.now();
+  if (!scanning || busy || !S.auto) return;
+  if (num === lastCode && now - lastCodeAt < 60000) return;
+  if (now - lastShotAt < 800) return;
+  capture('バーコード', prevG, num);
+}
+async function initBarcode() {
+  if (det || bcLoading || detKind === '使えない端末') return;
+  bcLoading = true;
+  try {
+    if ('BarcodeDetector' in window) {
+      const f = await window.BarcodeDetector.getSupportedFormats();
+      if (f && f.indexOf('codabar') >= 0) { det = new window.BarcodeDetector({ formats: ['codabar'] }); detKind = '端末'; }
+    }
+  } catch (e) {}
+  if (!det && !inArt()) {
+    const srcs = [['./vendor/barcode/ponyfill.js', true], ['https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/es/ponyfill.js', false]];
+    for (const [src, local] of srcs) {
+      try {
+        const m = await import(src);
+        if (local) m.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('./vendor/barcode/' + p, location.href).href : pre + p } });
+        const d = new m.BarcodeDetector({ formats: ['codabar'] });
+        const t = document.createElement('canvas'); t.width = 16; t.height = 16;
+        await d.detect(t);
+        det = d; detKind = 'WASM'; break;
+      } catch (e) {}
+    }
+  }
+  if (!det) detKind = '使えない端末';
+  bcLoading = false; chips();
+}
+async function capture(how, g, code) {
+  if (busy || !scanning) return;
+  const t = Date.now(); calls = calls.filter(x => t - x < 60000);
+  if (how !== '手動' && calls.length >= 40) { S.auto = false; saveS(); chips(); toast('1分間の読み取りが多すぎるため自動撮影を止めました（設定で再開）'); return; }
+  const r = guideRect(true); if (!r) return;
+  if (!g && !prevG) { const r0 = guideRect(false); if (r0) { try { g = gray(r0); } catch (e) {} } }
+  busy = true; armed = false; lastShotAt = performance.now(); lastShotG = g || prevG; stableMs = 0;
+  if (code) { lastCode = code; lastCodeAt = performance.now(); }
+  flash(); beep('tick');
+  try {
+    const sc = Math.min(1, 1800 / Math.max(r.w, r.h));
+    cap.width = Math.round(r.w * sc); cap.height = Math.round(r.h * sc);
+    capx.drawImage(V, r.x, r.y, r.w, r.h, 0, 0, cap.width, cap.height);
+    const blobs = await makeBlobs(cap);
+    calls.push(t);
+    await processImage(blobs, how, code);
+  } catch (e) { setResult({ v: 'error', why: e.message || String(e) }); }
+  finally { busy = false; prevG = null; stableMs = 0; }
+}
+let wl = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) { if (!wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } }
+    else if (!on && wl) { const w = wl; wl = null; await w.release(); }
+  } catch (e) {}
+}
+function camFallback(msg) { $('#phMsg').textContent = msg; $('#phAlt').hidden = false; toast(msg); }
+async function startScan() {
+  unlockAudio();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFallback(window.isSecureContext === false ? 'カメラは https:// で開いたときだけ使えます' : 'この画面ではカメラを使えません。「写真」か「手入力」で確認できます'); return; }
+  $('#startBtn').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
+  } catch (e) {
+    $('#startBtn').disabled = false; wantScan = false;
+    camFallback(e && e.name === 'NotAllowedError' ? (framed ? 'このプレビュー画面ではカメラを使えません。「写真」か「手入力」で確認できます' : 'カメラの使用が許可されていません。ブラウザの設定で許可してください') : 'カメラを起動できませんでした（' + ((e && e.name) || 'エラー') + '）');
+    return;
+  }
+  $('#startBtn').disabled = false;
+  track = stream.getVideoTracks()[0];
+  V.srcObject = stream; V.muted = true; V.setAttribute('playsinline', '');
+  try { await V.play(); } catch (e) {}
+  stageEl.classList.toggle('mirror', S.facing === 'user');
+  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+  if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  $('#torchBtn').hidden = !caps.torch; torchOn = false; $('#torchBtn').setAttribute('aria-pressed', 'false');
+  track.addEventListener('ended', () => { if (scanning) { stopScan(false); toast('カメラが止まりました'); } });
+  scanning = true; busy = false; armed = true; prevG = null; lastShotG = null; stableMs = 0; lastTick = performance.now();
+  lastCode = ''; lastKey = ''; seenCode = '';
+  document.body.classList.add('scanning'); $('#ph').hidden = true; $('#diag').hidden = !S.diag;
+  updCtrl(); keepAwake(true); setResult({ v: 'idle' });
+  if (S.barcode) initBarcode();
+  clearInterval(loopT); loopT = setInterval(tick, 180);
+  tts.say('スキャンを開始します');
+}
+function stopScan(byUser) {
+  if (byUser) wantScan = false;
+  scanning = false; clearInterval(loopT);
+  if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+  stream = null; track = null; V.srcObject = null; torchOn = false;
+  document.body.classList.remove('scanning'); $('#ph').hidden = false; $('#torchBtn').hidden = true; $('#diag').hidden = true;
+  setRing(0); setHint(''); updCtrl(); keepAwake(false);
+  if (!lastRes || lastRes.v === 'idle') setResult({ v: 'idle' });
+}
+function updCtrl() {
+  const b = $('#startBtn');
+  b.textContent = scanning ? '停止' : 'スキャン開始';
+  b.classList.toggle('go', !scanning); b.classList.toggle('stop', scanning);
+  $('#shotBtn').disabled = !scanning;
+  chips();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (scanning) keepAwake(true); else if (wantScan && cur === 'scan') startScan(); }
+  else if (scanning) stopScan(false);
+});
+$('#startBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) stopScan(true); else { wantScan = true; startScan(); } });
+$('#shotBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) capture('手動', prevG); });
+stageEl.addEventListener('click', e => { if (scanning && !e.target.closest('button')) capture('手動', prevG); });
+$('#torchBtn').addEventListener('click', async e => {
+  if (!track) return;
+  torchOn = !torchOn;
+  try { await track.applyConstraints({ advanced: [{ torch: torchOn }] }); } catch (err) { torchOn = false; toast('ライトを点けられません'); }
+  e.currentTarget.setAttribute('aria-pressed', String(torchOn));
+});
+const isField = () => { const a = document.activeElement; return !!a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
+document.addEventListener('keydown', e => {
+  if (cur !== 'scan' || !scanning || !$('#sheet').hidden || isField()) return;
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'AudioVolumeUp') { e.preventDefault(); if (!e.repeat) capture('手動', prevG); }
+});
+document.addEventListener('keyup', e => { if (cur === 'scan' && scanning && e.key === ' ' && !isField()) e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+/* 写真・手入力 */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('画像を開けません')); };
+    img.src = url;
+  });
+}
+const openPhoto = () => { unlockAudio(); $('#photoIn').click(); };
+$('#photoBtn').addEventListener('click', openPhoto);
+$('#phPhoto').addEventListener('click', openPhoto);
+$('#photoIn').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+  if (!f) return;
+  if (cur !== 'scan') show('scan');
+  try { const cv = await shrink(f); await processImage(await makeBlobs(cv), '写真'); }
+  catch (e) { setResult({ v: 'error', why: e.message }); }
+});
+$('#manBtn').addEventListener('click', () => manualSheet());
+$('#phManual').addEventListener('click', () => manualSheet());
+function manualSheet(pre) {
+  pre = pre || {};
+  const hasSample = G.some(e => e.src === 'サンプル');
+  sheet('<h3>手入力で確認</h3>' +
+    (hasSample ? '<label class="f"><span>サンプルで試す</span><select id="mT"><option value="">選んでください</option>' + TRY.map((t, i) => '<option value="' + i + '">' + esc(t.label) + '</option>').join('') + '</select></label>' : '') +
+    '<div class="grid2"><label class="f"><span>郵便番号</span><input id="mP" inputmode="numeric" autocomplete="off" value="' + esc(fmtPostal(pre.postal)) + '"></label><label class="f"><span>部屋番号</span><input id="mR" autocomplete="off" value="' + esc(pre.room) + '"></label></div>' +
+    '<label class="f"><span>住所</span><input id="mA" autocomplete="off" value="' + esc(pre.address) + '" placeholder="例 横浜市南区永田東2丁目16-5"></label>' +
+    '<label class="f"><span>建物名</span><input id="mB" autocomplete="off" value="' + esc(pre.building) + '"></label>' +
+    '<label class="f"><span>氏名・会社名</span><input id="mN" autocomplete="off" value="' + esc(pre.name) + '"></label>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>閉じる</button><button type="button" class="btn pri" id="mGo">判定する</button></div>', b => {
+    const t = $('#mT', b);
+    if (t) t.addEventListener('change', () => { const x = TRY[t.value]; if (!x) return; $('#mP', b).value = fmtPostal(x.postal); $('#mA', b).value = x.address; $('#mB', b).value = x.building || ''; $('#mR', b).value = x.room || ''; $('#mN', b).value = x.name; });
+    $('#mGo', b).addEventListener('click', () => {
+      unlockAudio();
+      const v = id => $(id, b).value.trim();
+      const read = { postal: v('#mP').normalize('NFKC').replace(/\D/g, ''), address: v('#mA'), building: v('#mB'), room: v('#mR'), name: v('#mN'), sei: '', tracking: pre.tracking || '', confidence: 1, engine: 'manual', note: '' };
+      if (read.postal.length !== 7) read.postal = '';
+      if (!read.address && !read.name) { toast('住所か氏名を入れてください'); return; }
+      closeSheet();
+      if (cur !== 'scan') show('scan');
+      const res = decide(read);
+      setResult(res, read); announce(res, read); logH(res, read, '手入力');
+    });
+  });
+}
+
+/* ---------- 原簿 ---------- */
+let gFilter = 'all', gQuery = '', gLimit = 200;
+const cmpArr = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
+const cmpEntry = (a, b) => (a._p || '').localeCompare(b._p || '') || a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
+function renderG() {
+  const raw = GC.prep(gQuery).replace(/\s+/g, ''), q = GC.kata(raw);
+  let list = gFilter === 'all' ? G : G.filter(e => e.status === gFilter);
+  if (q) list = list.filter(e => { const hay = GC.kata(GC.prep([e.postal, fmtPostal(e.postal), e.addr, e.bldg, e.room, e.name, e.kana, e.memo].join(' ')).replace(/\s+/g, '')); return hay.indexOf(q) >= 0; });
+  list = list.slice().sort(cmpEntry);
+  const nm = G.filter(e => e.status === 'moved').length;
+  $('#gCount').textContent = G.length + '件（居住 ' + (G.length - nm) + '・転居 ' + nm + '）';
+  const ul = $('#gList');
+  if (!G.length) { ul.innerHTML = '<li class="empty">原簿はまだ空です。<br>「＋ 追加」か「CSV取込」で登録します。<div class="row center wrap" style="margin-top:12px"><button type="button" class="btn pri" id="gSam">サンプル原簿を入れる</button></div></li>'; $('#gSam').addEventListener('click', addSamples); return; }
+  if (!list.length) { ul.innerHTML = '<li class="empty">条件に合う登録はありません</li>'; return; }
+  ul.innerHTML = list.slice(0, gLimit).map(e => '<li><button type="button" class="item" data-id="' + esc(e.id) + '"><span class="it-top"><span class="badge ' + (e.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(e.name || '（氏名なし）') + '</b></span><span class="it-addr">' + nw(fmtAddr(e)) + '</span>' + (e.memo ? '<span class="it-memo">' + esc(e.memo) + '</span>' : '') + '<span class="it-meta">' + esc([fmtDate(e.updatedAt), e.by, e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・')) + '</span></button></li>').join('') +
+    (list.length > gLimit ? '<li><button type="button" class="btn" id="gMore" style="width:100%">さらに表示（残り' + (list.length - gLimit) + '件）</button></li>' : '');
+  const more = $('#gMore'); if (more) more.addEventListener('click', () => { gLimit += 300; renderG(); });
+}
+$('#gList').addEventListener('click', e => { const b = e.target.closest('.item'); if (!b) return; const x = G.find(y => y.id === b.dataset.id); if (x) editEntry(x); });
+let gqT = 0;
+$('#gq').addEventListener('input', e => { clearTimeout(gqT); gqT = setTimeout(() => { gQuery = e.target.value; gLimit = 200; renderG(); }, 150); });
+$$('#gf button').forEach(b => b.addEventListener('click', () => { gFilter = b.dataset.f; gLimit = 200; $$('#gf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderG(); }));
+$('#gAdd').addEventListener('click', () => editEntry({ id: uid(), postal: '', addr: '', bldg: '', room: '', name: '', kana: '', status: 'live', movedAt: '', memo: '', src: '手入力', _new: true }));
+$('#gImp').addEventListener('click', () => $('#gFile').click());
+$('#gExp').addEventListener('click', () => {
+  if (!G.length) { toast('原簿が空です'); return; }
+  const rows = [GC.HEAD].concat(G.slice().sort(cmpEntry).map(e => [fmtPostal(e.postal), e.addr, e.bldg, e.room, e.name, e.kana, e.status === 'moved' ? '転居' : '居住', e.movedAt, e.memo, fmtDate(e.updatedAt), e.by]));
+  saveText('原簿_' + ymd() + '.csv', GC.toCSV(rows), 'text/csv');
+});
+$('#gFile').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+  if (!f) return;
+  let text;
+  try { const buf = await f.arrayBuffer(); try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('shift_jis').decode(buf); } }
+  catch (e) { toast('ファイルを読めませんでした'); return; }
+  const ents = GC.rowsToEntries(GC.csvParse(text));
+  if (!ents.length) { toast('取り込める行がありません（氏名か住所の列が必要）'); return; }
+  const nm = ents.filter(e => e.status === 'moved').length;
+  sheet('<h3>CSVを取り込む</h3><p>' + ents.length + '件（居住 ' + (ents.length - nm) + '・転居 ' + nm + '）を読み込みました。</p><p class="note">1件目：' + esc(ents[0].name) + '／' + nw(fmtAddr(ents[0])) + '</p><div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn" id="iRep">今の原簿と置き換え</button><button type="button" class="btn pri" id="iAdd">追加・更新</button></div><p class="note">追加・更新：同じ住所・同じ氏名は上書き、それ以外は追加します。</p>', b => {
+    $('#iAdd', b).addEventListener('click', () => { closeSheet(); applyImport(ents, false); });
+    $('#iRep', b).addEventListener('click', async () => { if (await ask('置き換えますか', '今の原簿' + G.length + '件を消して、CSVの' + ents.length + '件にします。', '置き換える', true)) applyImport(ents, true); });
+  });
+});
+function applyImport(ents, replace) {
+  let add = 0, upd = 0;
+  ents.forEach(e => { e.id = uid(); e.src = 'CSV'; GC.prepEntry(e); });
+  if (replace) { G = ents; add = ents.length; }
+  else {
+    const idx = new Map(G.map(e => [GC.entryKey(e), e]));
+    for (const e of ents) {
+      const k = GC.entryKey(e), o = idx.get(k);
+      if (o) { const id = o.id; Object.assign(o, strip(e)); o.id = id; GC.prepEntry(o); upd++; }
+      else { G.push(e); idx.set(k, e); add++; }
+    }
+  }
+  saveG(); afterGChange(); toast('取り込みました：追加 ' + add + '件・更新 ' + upd + '件');
+}
+function addSamples() {
+  const now = Date.now();
+  SAMPLE.forEach(x => { const e = Object.assign({ id: uid(), bldg: '', room: '', kana: '', movedAt: '', memo: '', src: 'サンプル', by: '', updatedAt: now }, x); GC.prepEntry(e); G.push(e); });
+  saveG(); afterGChange(); toast('サンプル原簿を' + SAMPLE.length + '件入れました');
+}
+function afterGChange() {
+  if (cur === 'genbo') renderG();
+  renderScanAux();
+  if (lastRead && lastRes && ['live', 'moved', 'check', 'none'].indexOf(lastRes.v) >= 0) setResult(decide(lastRead), lastRead);
+}
+function editEntry(e) {
+  const isNew = !!e._new;
+  let st = e.status === 'moved' ? 'moved' : 'live';
+  sheet('<h3>' + (isNew ? '原簿に登録' : '原簿を編集') + '</h3>' +
+    '<div class="grid2"><label class="f"><span>郵便番号</span><input id="eP" inputmode="numeric" autocomplete="off" value="' + esc(fmtPostal(e.postal)) + '" placeholder="例 232-0072"></label>' +
+    '<div class="f"><span>状態</span><div class="seg" id="eS"><button type="button" data-s="live">居住</button><button type="button" data-s="moved">転居</button></div></div></div>' +
+    '<label class="f"><span>住所（番地まで）</span><input id="eA" autocomplete="off" value="' + esc(e.addr) + '" placeholder="例 横浜市南区永田東2-16-5"></label>' +
+    '<div class="grid2"><label class="f"><span>建物名</span><input id="eB" autocomplete="off" value="' + esc(e.bldg) + '"></label><label class="f"><span>部屋番号</span><input id="eR" autocomplete="off" value="' + esc(e.room) + '"></label></div>' +
+    '<div class="grid2 s"><label class="f"><span>氏名・会社名（姓と名の間にスペース）</span><input id="eN" autocomplete="off" value="' + esc(e.name) + '" placeholder="例 山田 太郎"></label><label class="f"><span>よみ（任意）</span><input id="eK" autocomplete="off" value="' + esc(e.kana) + '"></label></div>' +
+    '<label class="f" id="eMw"><span>転居日（分かれば）</span><input id="eM" type="date" value="' + esc(e.movedAt) + '"></label>' +
+    '<label class="f"><span>メモ</span><input id="eO" autocomplete="off" value="' + esc(e.memo) + '" placeholder="例 表札が変わっていた"></label>' +
+    (isNew ? '' : '<p class="note">最終更新 ' + esc([fmtDate(e.updatedAt), e.by, e.src].filter(Boolean).join('・')) + '</p>') +
+    '<div class="row end wrap">' + (isNew ? '' : '<button type="button" class="btn ghost" id="eDel">削除</button>') + '<button type="button" class="btn ghost" data-x>閉じる</button><button type="button" class="btn pri" id="eSave">保存</button></div>', b => {
+    const seg = () => { $$('#eS button', b).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === st))); $('#eMw', b).hidden = st !== 'moved'; };
+    $$('#eS button', b).forEach(x => x.addEventListener('click', () => { st = x.dataset.s; seg(); }));
+    seg();
+    $('#eSave', b).addEventListener('click', () => {
+      const v = id => $(id, b).value.trim();
+      const o = { postal: v('#eP').normalize('NFKC').replace(/\D/g, '').slice(0, 7), addr: v('#eA'), bldg: v('#eB'), room: v('#eR'), name: v('#eN'), kana: v('#eK'), status: st, movedAt: st === 'moved' ? v('#eM') : '', memo: v('#eO') };
+      if (!o.name || !o.addr) { toast('氏名と住所は必須です'); return; }
+      Object.assign(e, o, { updatedAt: Date.now(), by: S.by || e.by || '' });
+      if (isNew) { delete e._new; G.push(e); }
+      GC.prepEntry(e); saveG(); closeSheet();
+      toast(isNew ? '原簿に登録しました' : '保存しました');
+      afterGChange();
+    });
+    const del = $('#eDel', b);
+    if (del) del.addEventListener('click', async () => {
+      if (await ask('削除しますか', (e.name || '') + ' を原簿から削除します。', '削除する', true)) { G = G.filter(x => x !== e); saveG(); afterGChange(); toast('削除しました'); }
+    });
+  });
+}
+
+/* ---------- 履歴 ---------- */
+let hFilter = 'today';
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function renderCounts() {
+  const t0 = today0(), c = { live: 0, moved: 0, check: 0, none: 0 };
+  for (const h of H) { if (h.t < t0) break; if (h.v in c) c[h.v]++; }
+  $('#counts').innerHTML = [['live', '居住'], ['moved', '転居'], ['check', '要確認'], ['none', 'なし']].map(([k, l]) => '<span class="cnt ' + k + '">' + l + '<b>' + c[k] + '</b></span>').join('');
+}
+function renderH() {
+  const list = hFilter === 'today' ? H.filter(h => h.t >= today0()) : H;
+  $('#hCount').textContent = list.length + '件';
+  $('#hKeep').textContent = '（' + (Number(S.keepDays) || 7) + '日で自動削除）';
+  $('#hList').innerHTML = list.length ? list.slice(0, 400).map(h => '<li><button type="button" class="item" data-id="' + esc(h.id) + '"><span class="it-top"><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span><b>' + esc(h.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(fmtTime(h.t)) + '</span></span><span class="it-addr">' + nw(readAddr(h)) + '</span><span class="it-memo">' + esc(h.why) + '</span></button></li>').join('') : '<li class="empty">' + (hFilter === 'today' ? '今日の記録はまだありません' : '記録はありません') + '</li>';
+}
+$('#hList').addEventListener('click', e => { const b = e.target.closest('.item'); if (!b) return; const h = H.find(x => x.id === b.dataset.id); if (h) histSheet(h); });
+$$('#hf button').forEach(b => b.addEventListener('click', () => { hFilter = b.dataset.f; $$('#hf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderH(); }));
+$('#hExp').addEventListener('click', () => {
+  if (!H.length) { toast('記録がありません'); return; }
+  const rows = [['日時', '判定', '理由', 'お届け先', '郵便番号', '住所', '建物名', '部屋番号', '差出人', '差出人住所', 'お問い合わせ番号', '確からしさ', '原簿の該当', '方法', 'AI', '所要ms', '担当']].concat(H.map(h => [new Date(h.t).toLocaleString('ja-JP'), WORD[h.v] || h.v, h.why, h.name, fmtPostal(h.postal), h.address, h.building, h.room, h.fromName || '', h.fromAddr || '', h.tracking, h.conf == null ? '' : Math.round(h.conf * 100) + '%', h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '', h.how, ENG[h.engine] || h.engine || '', h.ms || '', h.by]));
+  saveText('読み取り履歴_' + ymd() + '.csv', GC.toCSV(rows), 'text/csv');
+});
+$('#hClr').addEventListener('click', async () => { if (H.length && await ask('履歴を全削除', H.length + '件の記録を消します。', '削除する', true)) { H = []; saveH(); renderH(); renderCounts(); } });
+function histSheet(h) {
+  const m = h.mId ? G.find(e => e.id === h.mId) : null;
+  const has = !!(h.name || h.address);
+  sheet('<h3><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span>' + esc(fmtTime(h.t)) + '</h3><p>' + esc(h.why) + '</p>' +
+    '<dl class="kv"><dt>お届け先</dt><dd>' + esc(h.name || '—') + '</dd><dt>住所</dt><dd>' + nw(readAddr(h) || '—') + '</dd>' + (h.fromName || h.fromAddr ? '<dt>差出人</dt><dd>' + nw([h.fromName, h.fromAddr].filter(Boolean).join('　')) + '</dd>' : '') + (h.tracking ? '<dt>問番</dt><dd>' + esc(fmtTrack(h.tracking)) + '</dd>' : '') +
+    '<dt>原簿</dt><dd>' + esc(h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '該当なし') + '</dd><dt>方法</dt><dd>' + esc([h.how, ENG[h.engine] || h.engine, h.ms ? h.ms + 'ms' : '', h.conf != null ? '確からしさ' + Math.round(h.conf * 100) + '%' : ''].filter(Boolean).join('・')) + '</dd>' + (h.by ? '<dt>担当</dt><dd>' + esc(h.by) + '</dd>' : '') + '</dl>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>閉じる</button>' + (m ? '<button type="button" class="btn" id="hM">該当の原簿</button>' : '') + (has ? '<button type="button" class="btn" id="hRe">今の原簿で再判定</button><button type="button" class="btn pri" id="hAdd">原簿に登録</button>' : '') + '</div>', b => {
+    const read = { postal: h.postal, address: h.address, building: h.building, room: h.room, name: h.name, sei: '', tracking: h.tracking, confidence: h.conf == null ? 1 : h.conf, engine: h.engine || 'manual', note: '', from: { postal: h.fromPostal || '', address: h.fromAddr || '', name: h.fromName || '', label: '' } };
+    const a = $('#hAdd', b); if (a) a.addEventListener('click', () => editEntry(fromRead(read)));
+    const r = $('#hRe', b); if (r) r.addEventListener('click', () => { unlockAudio(); closeSheet(); show('scan'); const res = decide(read); setResult(res, read); announce(res, read); });
+    const mm = $('#hM', b); if (mm) mm.addEventListener('click', () => editEntry(m));
+  });
+}
+
+/* ---------- 設定 ---------- */
+function fillVoices() {
+  const sel = $('#sVoice'); if (!sel) return;
+  const want = S.voiceName;
+  sel.innerHTML = '<option value="">自動（日本語の声）</option>' + tts.ja.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + '</option>').join('');
+  sel.value = want; if (sel.value !== want) sel.value = '';
+}
+function showVals() {
+  $('#sRateV').textContent = '×' + Number(S.rate).toFixed(1);
+  $('#sStillV').textContent = (Number(S.stableMs) / 1000).toFixed(1) + '秒';
+  $('#sMinV').textContent = Math.round(Number(S.minConf) * 100) + '%';
+  $('#sRetryV').textContent = Number(S.retryBelow) > 0 ? Math.round(Number(S.retryBelow) * 100) + '%未満' : '使わない';
+  $$('#v-set .eg').forEach(el => { el.hidden = el.dataset.eng !== S.engine; });
+  $('#dNote').textContent = '原簿 ' + G.length + '件・履歴 ' + H.length + '件をこの端末に保存中。バックアップにAPIキーは含めません。' + (store.ok ? '' : '（この端末では保存できていません）');
+}
+function syncSettings() {
+  $$('#v-set [data-k]').forEach(el => {
+    const k = el.dataset.k, val = k.indexOf('msg.') === 0 ? S.msg[k.slice(4)] : S[k];
+    if (el.type === 'checkbox') el.checked = !!val; else if (document.activeElement !== el) el.value = val == null ? '' : val;
+  });
+}
+function bindSettings() {
+  $$('#v-set [data-k]').forEach(el => {
+    const k = el.dataset.k, num = el.dataset.t === 'num', isMsg = k.indexOf('msg.') === 0;
+    const upd = () => {
+      let nv = el.type === 'checkbox' ? el.checked : el.value;
+      if (num) { nv = Number(nv); if (!isFinite(nv)) return; }
+      else if (typeof nv === 'string') nv = nv.trim();
+      if (isMsg) S.msg[k.slice(4)] = nv || DEF.msg[k.slice(4)]; else S[k] = nv;
+      saveS(); showVals(); chips(); renderScanAux();
+      if (k === 'diag') $('#diag').hidden = !(S.diag && scanning);
+      if (k === 'barcode' && S.barcode && scanning) initBarcode();
+    };
+    el.addEventListener('change', upd);
+    if (el.type === 'range') el.addEventListener('input', upd);
+  });
+  $$('[data-say]').forEach(b => b.addEventListener('click', () => { unlockAudio(); const v = b.dataset.say; announce({ v, sub: v === 'check' ? 'other' : '' }, { name: '山田太郎' }); }));
+  $('#sTest').addEventListener('click', async () => {
+    unlockAudio();
+    const out = $('#sTestOut'); out.textContent = 'テスト中…';
+    try {
+      const r = await ocr(await makeBlobs(testImage()));
+      out.textContent = 'OK（' + r.ms + 'ms）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
+    } catch (e) { out.textContent = 'NG：' + e.message; }
+  });
+  $('#dBak').addEventListener('click', () => {
+    const s = Object.assign({}, S); delete s.gKey; delete s.cKey; delete s.oKey;
+    saveText('原簿チェッカー_バックアップ_' + ymd() + '.json', JSON.stringify({ app: 'genbo-checker', v: 1, at: new Date().toISOString(), genbo: G.map(strip), settings: s }, null, 1), 'application/json');
+  });
+  $('#dRes').addEventListener('click', () => $('#dFile').click());
+  $('#dFile').addEventListener('change', async ev => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    let j; try { j = JSON.parse(await f.text()); } catch (e) { toast('バックアップを読めませんでした'); return; }
+    if (!j || j.app !== 'genbo-checker' || !Array.isArray(j.genbo)) { toast('原簿チェッカーのバックアップではありません'); return; }
+    if (!await ask('バックアップから戻す', '今の原簿' + G.length + '件を、バックアップの' + j.genbo.length + '件に置き換えます。設定も戻します（APIキーはそのまま）。', '戻す', true)) return;
+    G = j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)));
+    if (j.settings && typeof j.settings === 'object') { const keys = { gKey: S.gKey, cKey: S.cKey, oKey: S.oKey }; S = Object.assign({}, DEF, j.settings, keys); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS(); }
+    saveG(); location.reload();
+  });
+  $('#dSam').addEventListener('click', async () => {
+    const n = G.filter(e => e.src === 'サンプル').length;
+    if (!n) { toast('サンプルは入っていません'); return; }
+    if (await ask('サンプルを削除', 'サンプル原簿' + n + '件を消します。', '削除する', true)) { G = G.filter(e => e.src !== 'サンプル'); saveG(); afterGChange(); showVals(); toast('サンプルを削除しました'); }
+  });
+  $('#dAll').addEventListener('click', async () => {
+    if (await ask('すべて削除', '原簿・履歴・設定（APIキーを含む）をこの端末から消します。元に戻せません。', 'すべて削除', true)) { stopScan(true); store.del(K.g); store.del(K.h); store.del(K.s); location.reload(); }
+  });
+}
+function renderS() { fillVoices(); syncSettings(); showVals(); }
+function testImage() {
+  const c = document.createElement('canvas'); c.width = 1100; c.height = 700;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1100, 700); x.fillStyle = '#111'; x.strokeStyle = '#111'; x.lineWidth = 3; x.strokeRect(20, 20, 1060, 660);
+  x.font = 'bold 34px sans-serif'; x.fillText('テスト用伝票', 50, 78);
+  x.font = '30px sans-serif'; x.fillText('お届け先', 50, 140);
+  x.font = '44px sans-serif'; x.fillText('〒000-0001', 70, 200); x.fillText('神奈川県サンプル市見本町1-2-3', 70, 265);
+  x.font = 'bold 60px sans-serif'; x.fillText('山田 太郎 様', 70, 352);
+  x.beginPath(); x.moveTo(40, 400); x.lineTo(1060, 400); x.stroke();
+  x.font = '28px sans-serif'; x.fillText('ご依頼主', 50, 452); x.fillText('〒000-0009 サンプル市試験町9-9', 70, 502); x.fillText('見本 花子', 70, 548);
+  return c;
+}
+
+/* ---------- 画面切り替え ---------- */
+let cur = 'scan';
+function chips() {
+  const bcTxt = !S.barcode ? 'オフ' : detKind || (scanning ? '準備中' : '開始時に準備');
+  $('#chips').innerHTML = '<button type="button" class="chip" data-go="set">AI <b>' + esc(ENG[S.engine] || S.engine) + '</b></button><button type="button" class="chip" data-go="set">撮影 <b>' + (S.auto ? (S.trig === 'code' ? '自動（バーコード）' : '自動') : '手動') + '</b></button><button type="button" class="chip" data-go="set">バーコード <b>' + esc(bcTxt) + '</b></button><button type="button" class="chip" data-go="genbo">原簿 <b>' + G.length + '件</b></button>';
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
+function renderScanAux() {
+  chips(); renderCounts();
+  const parts = [];
+  if (!G.length) parts.push('<div class="onb-card"><b>原簿がまだ空です</b><p>まずサンプル原簿で、判定から音声までの流れを試せます。</p><div class="row wrap"><button type="button" class="btn go" id="oSam">サンプル原簿で試す</button><button type="button" class="btn" data-go="genbo">原簿を登録</button></div></div>');
+  const needKey = (S.engine === 'gemini' && !S.gKey) || (S.engine === 'claude' && !S.cKey) || (S.engine === 'openai' && (!S.oKey || !S.oModel));
+  if (needKey) parts.push('<div class="onb-card"><b>読み取りAIのキーが未設定です</b><p>設定でAPIキーを入れると、カメラで配達証を読み取れます。キーがなくても「手入力」で判定と音声を試せます。</p><div class="row wrap"><button type="button" class="btn" data-go="set">設定を開く</button><button type="button" class="btn" id="oMan">手入力で試す</button></div></div>');
+  if (S.engine === 'artifact') parts.push('<div class="onb-card"><b>プレビュー版で動いています</b><p>この画面ではカメラの連続スキャンは使えません。「写真」で配達証を撮るとClaudeが読み取ります（テストは自分宛など支障のない伝票で）。本番は自社サーバーに置いた版を使います。</p></div>');
+  const o = $('#onb'); o.innerHTML = parts.join('');
+  $$('[data-go]', o).forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  const s = $('#oSam', o); if (s) s.addEventListener('click', () => { addSamples(); manualSheet(); });
+  const m = $('#oMan', o); if (m) m.addEventListener('click', () => manualSheet());
+}
+function show(v) {
+  if (v !== 'scan' && scanning) stopScan(true);
+  cur = v;
+  $$('.view').forEach(el => { el.hidden = el.id !== 'v-' + v; });
+  $$('.tab').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (v === 'genbo') renderG(); else if (v === 'hist') renderH(); else if (v === 'set') renderS(); else renderScanAux();
+  window.scrollTo(0, 0);
+}
+$$('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
+$('#helpBtn').addEventListener('click', () => sheet($('#helpTpl').innerHTML + '<div class="row end"><button type="button" class="btn pri" data-x>閉じる</button></div>'));
+$('#setHelp').innerHTML = $('#helpTpl').innerHTML;
+
+tts.init(); bindSettings(); syncSettings(); renderScanAux(); setResult({ v: 'idle' }); updCtrl();
+if (!store.ok) toast('この端末では保存できません（プライベートモード等）');
+setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, decide, startScan, stopScan };
+}
+</script>
+</body>
+</html>
