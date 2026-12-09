@@ -236,9 +236,10 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <label class="f"><span>読み取りの進め方</span><select data-k="flow"><option value="fast">どんどん読む（おすすめ）</option><option value="one">1枚ずつ（結果を待つ）</option></select></label>
     <p class="note">どんどん読む：「ピッ」で受付、結果を待たずに次の伝票へ。居住は短い音だけ、転居・要確認・登録なしは番号と宛名で知らせます。</p>
     <label class="chk"><input type="checkbox" data-k="sayLive">どんどん読むときも「居住」を声で言う（ふだんは短い音だけ）</label>
-    <label class="f"><span>自動撮影のきっかけ</span><select data-k="trig"><option value="still">伝票を止めたとき（おすすめ）</option><option value="code">バーコードが見えたときだけ</option></select></label>
+    <label class="f"><span>自動撮影のきっかけ</span><select data-k="trig"><option value="still">伝票を止めたとき（おすすめ）</option><option value="code">バーコードが写った伝票を止めたときだけ</option></select></label>
     <label class="f"><span>止める時間 <b id="sStillV"></b></span><input type="range" min="200" max="1500" step="100" data-k="stableMs" data-t="num"></label>
-    <label class="chk"><input type="checkbox" data-k="barcode">バーコード（お問い合わせ番号）も読む</label>
+    <label class="chk"><input type="checkbox" data-k="barcode">バーコードで問番を控える（見分けと記録用）</label>
+    <p class="note">バーコードは撮るきっかけには使いません（住所が切れた写真を防ぐため）。問番を控えて、同じ荷物の二重読みを防ぎ、履歴に残します。</p>
     <label class="f"><span>カメラ</span><select data-k="facing"><option value="environment">背面カメラ（おすすめ）</option><option value="user">前面カメラ（画面を見ながら）</option></select></label>
     <label class="chk"><input type="checkbox" data-k="diag">調整用の数値を表示</label>
   </div>
@@ -289,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <li><b>原簿を用意</b>　「原簿」で追加するか、CSVを取り込みます（Excelの表を「CSV UTF-8」か「CSV」で保存）。最初は「サンプル原簿で試す」で流れを確認できます。</li>
     <li><b>読み取りAIを設定</b>　「設定」でAPIキーを入れ、「接続テスト」でOKを確認します。</li>
     <li><b>パレットに固定</b>　スマホをアームで固定し、カメラから20〜30cmの位置に配達証をかざせるようにします。暗いときは「ライト」。</li>
-    <li><b>スキャン開始</b>　配達証を文字が読める向きで枠に入れ、一瞬止めます（シャッター操作は不要）。「ピッ」と鳴ったら次の伝票へ。結果を待たずにどんどんかざせます。バーコードが見えるとさらに速く読みます。</li>
+    <li><b>スキャン開始</b>　配達証を文字が読める向きで枠に入れ、一瞬止めます（シャッター操作は不要）。「ピッ」と鳴ったら次の伝票へ。結果を待たずにどんどんかざせます。</li>
     <li><b>知らせ方</b>　居住は短い音だけ。転居・要確認・登録なし・読み取れずは「3番、山田様、転居です」のように番号と宛名で知らせ、画面下の「あとで確認」に残ります。</li>
   </ol>
   <h4>判定の意味</h4>
@@ -301,6 +302,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
   </ul>
   <h4>読み取りのしくみ</h4>
   <ul>
+    <li>撮るのは伝票を止めたときだけ。バーコードは撮るきっかけに使わず、問番を控えて同じ荷物の見分けと記録に使います（住所が切れた写真を防ぐため）。</li>
     <li>どんどん読む：撮った順に番号を付けてAIに送り、結果は1〜3秒後に届きます。待っている間も次の伝票を読めます（同時に4枚まで）。</li>
     <li>薄い字：まず濃く補正した画像で読み、字が薄い・自信が低いときは元の画像も合わせて上位のAIで読み直します。</li>
     <li>途中で改行された住所：つなぎ方を何通りか試し、原簿と合うものを使います（結果に「改行のつなぎ方を補正」と出ます）。</li>
@@ -856,7 +858,7 @@ function announce(res, read) {
 
 /* ---------- 判定札 ---------- */
 let lastRes = null, lastRead = null;
-function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? '配達証のバーコードを枠に入れてください' : fastMode() ? '配達証を枠に入れて一瞬止める。「ピッ」で次の伝票へ' : '配達証を枠に入れて少し止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
+function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? 'バーコードが写るように配達証を入れて一瞬止めてください' : fastMode() ? '配達証を枠に入れて一瞬止める。「ピッ」で次の伝票へ' : '配達証を枠に入れて少し止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
 function addDL(dl, k, v) {
   const dt = document.createElement('dt'); dt.textContent = k;
   const dd = document.createElement('dd');
@@ -1110,7 +1112,7 @@ function updQueue() { const q = $('#qbadge'); q.hidden = !jobs; q.textContent = 
 /* ---------- カメラ・連続スキャン ---------- */
 const V = $('#cam'), stageEl = $('#stage'), frameEl = $('#frame');
 let stream = null, track = null, scanning = false, wantScan = false, busy = false, loopT = 0, torchOn = false;
-let prevG = null, lastShotG = null, lastShotAt = -1e9, stableMs = 0, stableSince = 0, lastTick = 0, tickN = 0, lastMotion = 99;
+let prevG = null, lastShotG = null, lastShotAt = -1e9, stableMs = 0, stableSince = 0, lastTick = 0, tickN = 0;
 let lastCode = '', lastCodeAt = -1e9, seenCode = '', seenCodeAt = -1e9, calls = [];
 let det = null, detKind = '', bcBusy = false, bcLoading = false;
 const sm = document.createElement('canvas'); sm.width = 96; sm.height = 64;
@@ -1153,7 +1155,7 @@ function tick() {
   if (busy && !fast) { setRing(0); return; }
   const r = guideRect(false); if (!r) return;
   let g; try { g = gray(r); } catch (e) { return; }
-  const motion = prevG ? mad(g, prevG) : 99; prevG = g; lastMotion = motion;
+  const motion = prevG ? mad(g, prevG) : 99; prevG = g;
   const detail = edge(g), change = lastShotG ? mad(g, lastShotG) : 99;
   /* 手持ちの細かな揺れは許す（文字が多いほど同じ揺れでも差が大きく出るため、細部の量に合わせて許容を広げる） */
   const lim = Math.max(TH.motion, detail * 0.4), still = motion < lim;
@@ -1169,12 +1171,15 @@ function tick() {
   const isBg = bgList.some(b => mad(g, b) < TH.arm);
   const ready = armed && detail >= TH.detail && !same && !isBg;
   const need = Number(S.stableMs) || 300;
-  setRing(S.auto && S.trig === 'still' && ready ? Math.min(1, stableMs / need) : 0);
-  if (now >= hintHoldUntil) setHint(!S.auto ? 'タップで撮影' : same ? '読み取り済み。次の伝票へ' : (detail < TH.detail || isBg) ? (S.trig === 'code' ? 'バーコードを枠に' : '配達証をかざす') : !still ? '動かさないで' : 'そのまま…');
+  /* 撮るのは止めたときだけ。バーコードは撮るきっかけにしない（写り始めた瞬間に撮ると住所が切れるため）。
+     「バーコード必須」は、バーコードが写っている伝票を止めたときだけ撮る（人の出入りが多い場所向け） */
+  const trigOK = S.trig !== 'code' || !!codeNow;
+  setRing(S.auto && ready && trigOK ? Math.min(1, stableMs / need) : 0);
+  if (now >= hintHoldUntil) setHint(!S.auto ? 'タップで撮影' : same ? '読み取り済み。次の伝票へ' : (detail < TH.detail || isBg) ? (S.trig === 'code' ? 'バーコードを枠に' : '配達証をかざす') : !still ? '動かさないで' : !trigOK ? 'バーコードも枠に入れて' : 'そのまま…');
   if (Date.now() - warmAt > 45000) warmUp();
   if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (armed ? '次OK' : '撮影済') + (isBg ? ' 背景' : '') + '  AI待ち ' + jobs + '  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '');
   if (det && S.barcode && !bcBusy && (fast || tickN++ % 2 === 0)) readCode(r);
-  if (S.auto && S.trig === 'still' && ready && stableMs >= need && now - lastShotAt > (fast ? 500 : 1200)) capture('自動', g, codeNow);
+  if (S.auto && ready && trigOK && stableMs >= need && now - lastShotAt > (fast ? 500 : 1200)) capture('自動', g, codeNow);
 }
 async function readCode(r) {
   bcBusy = true;
@@ -1186,18 +1191,10 @@ async function readCode(r) {
     const codes = await det.detect(bc);
     for (const c of codes || []) {
       const num = String(c.rawValue || '').replace(/\D/g, '');
-      if (num.length === 12 && GC.validTracking(num)) { seenCode = num; seenCodeAt = performance.now(); onCode(num); break; }
+      if (num.length === 12 && GC.validTracking(num)) { seenCode = num; seenCodeAt = performance.now(); break; }
     }
   } catch (e) {}
   bcBusy = false;
-}
-function onCode(num) {
-  const now = performance.now();
-  if (!scanning || !S.auto || (busy && !fastMode())) return;
-  if (!armed || seenWithin(recentCodes, num, 120000)) return;
-  if (lastMotion >= TH.motion * 2) return;
-  if (now - lastShotAt < 300) return;
-  capture('バーコード', prevG, num);
 }
 async function initBarcode() {
   if (det || bcLoading || detKind === '使えない端末') return;
@@ -1605,7 +1602,7 @@ function testImage() {
 let cur = 'scan';
 function chips() {
   const bcTxt = !S.barcode ? 'オフ' : detKind || (scanning ? '準備中' : '開始時に準備');
-  $('#chips').innerHTML = '<button type="button" class="chip" data-go="set">AI <b>' + esc(ENG[S.engine] || S.engine) + '</b></button><button type="button" class="chip" data-go="set">撮影 <b>' + (S.auto ? (S.trig === 'code' ? '自動（バーコード）' : '自動') : '手動') + '</b></button><button type="button" class="chip" data-go="set">バーコード <b>' + esc(bcTxt) + '</b></button><button type="button" class="chip" data-go="genbo">原簿 <b>' + G.length + '件</b></button>';
+  $('#chips').innerHTML = '<button type="button" class="chip" data-go="set">AI <b>' + esc(ENG[S.engine] || S.engine) + '</b></button><button type="button" class="chip" data-go="set">撮影 <b>' + (S.auto ? (S.trig === 'code' ? '自動（バーコード必須）' : '自動') : '手動') + '</b></button><button type="button" class="chip" data-go="set">バーコード <b>' + esc(bcTxt) + '</b></button><button type="button" class="chip" data-go="genbo">原簿 <b>' + G.length + '件</b></button>';
 }
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
 function renderScanAux() {
