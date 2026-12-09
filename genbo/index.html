@@ -29,7 +29,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip;padding-bottom:calc(58px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap}
 .btn:disabled{opacity:.45;cursor:default}.btn.pri,.btn.go{background:var(--y);border-color:var(--y);color:#121417}.btn.danger{background:var(--moved);border-color:var(--moved);color:#fff}.btn.ghost{background:transparent}
 .btn:focus-visible,.tab:focus-visible,.item:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .nw{white-space:nowrap}
@@ -53,7 +53,7 @@ body:not(.scanning) .stage video{visibility:hidden}
 .icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #3a3f47;background:transparent;color:#fff;font-weight:700}
 .chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;font-size:12px;min-height:28px;padding:3px 10px;border-radius:8px;background:var(--night2);color:#c4ccd5;border:0}.chip b{color:#fff}
-.stage{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#05060a;flex:1 1 auto;min-height:230px;max-height:54vh;touch-action:manipulation}
+.stage{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#05060a;flex:none;height:50vh;height:50dvh;min-height:230px;max-height:560px;touch-action:manipulation}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.stage.mirror video{transform:scaleX(-1)}
 .frame{position:absolute;inset:8% 6%;border-radius:12px;box-shadow:0 0 0 100vmax rgba(0,0,0,.38);pointer-events:none}
 .frame i{position:absolute;width:30px;height:30px;border:4px solid var(--y)}
@@ -83,10 +83,11 @@ body:not(.scanning) .ring{display:none}
     <div class="hint" id="hint"></div>
     <div class="flash" id="flash"></div>
     <div class="diag" id="diag" hidden></div>
+    <div class="qbadge" id="qbadge" hidden></div>
     <div class="ph" id="ph">
       <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" rx="5" fill="#fff"/><rect x="16" y="23" width="22" height="4" rx="2" fill="#9aa4af"/><rect x="16" y="31" width="34" height="5" rx="2.5" fill="#121417"/><rect x="16" y="40" width="26" height="5" rx="2.5" fill="#121417"/><g fill="#121417"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#ffd21f" stroke-width="3" fill="none"/></svg>
-      <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠いっぱいに入れて1秒止めると読み取り、音声で知らせます。</p>
-      <div class="row center wrap" id="phAlt" hidden><button type="button" class="btn" id="phPhoto">写真で読み取る</button><button type="button" class="btn" id="phManual">手入力で確認</button></div>
+      <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠に入れて一瞬止めるだけで読み取ります（シャッター操作は不要）。</p>
+      <div class="row center wrap" id="phAlt" hidden><a class="btn go" id="phOpen" href="https://richend0913.github.io/genbo/" target="_blank" rel="noopener" hidden>カメラが使える公開版を開く</a><button type="button" class="btn" id="phPhoto">写真で読み取る</button><button type="button" class="btn" id="phManual">手入力で確認</button></div>
     </div>
   </div>
 
@@ -111,9 +112,19 @@ body:not(.scanning) .ring{display:none}
 .onb{padding:0 12px 14px;display:grid;gap:10px}
 .onb-card{background:var(--night2);border-radius:14px;padding:14px 16px}.onb-card p{margin:4px 0 10px;font-size:14px;color:#c4ccd5}
 .onb-card .btn{background:#2a2e36;border-color:#3a3f48;color:#fff}.onb-card .btn.go{background:var(--y);color:#121417;border-color:var(--y)}
+.tag-no{margin-left:auto;flex:none;align-self:flex-start;font-weight:700;font-size:clamp(22px,7vw,34px);line-height:1.2;padding:2px 12px;border-radius:10px;background:rgba(0,0,0,.28);color:#fff;white-space:nowrap}
+.tag[data-v=check] .tag-no{background:rgba(0,0,0,.16);color:#1d1300}
+.qbadge{position:absolute;right:8px;top:8px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(18,20,23,.8);color:#fff;pointer-events:none;white-space:nowrap}
+.qbadge::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--y);margin-right:6px;vertical-align:1px;animation:blink 1s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}
+.fastbox{margin:0 12px 12px;border-radius:14px;background:var(--night2);padding:10px 12px}
+.fb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fb-head b{font-size:16px}.fb-count{font-weight:700;color:var(--y)}.fb-live{font-size:13px;color:#9aa4af}
+.fb-head .btn{margin-left:auto;min-height:36px;font-size:13px;padding:0 12px;background:transparent;border-color:#3a3f48;color:#f3f5f7}
+.fb-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:42vh;overflow:auto}
+.fb-item{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 8px;text-align:left;background:#2a2e36;border:0;border-radius:10px;padding:8px 10px;color:#fff}
+.fb-no{font-weight:700;font-size:19px;min-width:2.6em;text-align:right;white-space:nowrap}.fb-no small{font-size:12px;margin-left:1px}.fb-item b{font-size:15px;overflow-wrap:anywhere}.fb-addr{grid-column:3;font-size:12px;color:#c4ccd5;overflow-wrap:anywhere}
 </style>
   <section class="tag" id="tag" data-v="idle" aria-live="polite">
-    <div class="tag-top"><span class="hole"></span><span class="tag-word" id="tagWord">待機中</span></div>
+    <div class="tag-top"><span class="hole"></span><span class="tag-word" id="tagWord">待機中</span><span class="tag-no" id="tagNo" hidden></span></div>
     <p class="tag-why" id="tagWhy"></p>
     <dl class="tag-read" id="tagRead"></dl>
     <div class="tag-act" id="tagAct"></div>
@@ -125,6 +136,10 @@ body:not(.scanning) .ring{display:none}
     <button type="button" class="btn" id="manBtn">手入力</button>
     <button type="button" class="btn" id="torchBtn" aria-pressed="false" hidden>ライト</button>
   </div>
+  <section class="fastbox" id="fastBox" hidden aria-label="あとで確認する伝票">
+    <div class="fb-head"><b>あとで確認</b><span class="fb-count" id="fbCount"></span><span class="fb-live" id="fbLive"></span><button type="button" class="btn" id="fbClr">クリア</button></div>
+    <ol class="fb-list" id="fbList"></ol>
+  </section>
   <div class="onb" id="onb"></div>
   <input type="file" id="photoIn" accept="image/*" hidden>
 </main>
@@ -209,7 +224,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
       <label class="f"><span>居住のとき</span><input data-k="msg.live"></label><label class="f"><span>転居のとき</span><input data-k="msg.moved"></label>
       <label class="f"><span>要確認のとき</span><input data-k="msg.check"></label><label class="f"><span>登録なしのとき</span><input data-k="msg.none"></label>
     </div>
-    <label class="chk"><input type="checkbox" data-k="sayName">宛名も読み上げる（漢字の読み違いあり）</label>
+    <label class="chk"><input type="checkbox" data-k="sayName">1枚ずつのときも宛名を読み上げる（どんどん読むときの例外は必ず宛名つき）</label>
     <label class="chk"><input type="checkbox" data-k="beep">判定ごとに違う効果音を鳴らす</label>
     <label class="chk"><input type="checkbox" data-k="vib">振動（Androidのみ）</label>
     <div class="row wrap"><button type="button" class="btn" data-say="live">▶ 居住</button><button type="button" class="btn" data-say="moved">▶ 転居</button><button type="button" class="btn" data-say="check">▶ 要確認</button><button type="button" class="btn" data-say="none">▶ 登録なし</button></div>
@@ -218,8 +233,11 @@ input[type=range]{width:100%;accent-color:var(--ink)}
   <div class="card">
     <h3>スキャン</h3>
     <label class="chk"><input type="checkbox" data-k="auto">自動で撮影する</label>
+    <label class="f"><span>読み取りの進め方</span><select data-k="flow"><option value="fast">どんどん読む（おすすめ）</option><option value="one">1枚ずつ（結果を待つ）</option></select></label>
+    <p class="note">どんどん読む：「ピッ」で受付、結果を待たずに次の伝票へ。居住は短い音だけ、転居・要確認・登録なしは番号と宛名で知らせます。</p>
+    <label class="chk"><input type="checkbox" data-k="sayLive">どんどん読むときも「居住」を声で言う（ふだんは短い音だけ）</label>
     <label class="f"><span>自動撮影のきっかけ</span><select data-k="trig"><option value="still">伝票を止めたとき（おすすめ）</option><option value="code">バーコードが見えたときだけ</option></select></label>
-    <label class="f"><span>止める時間 <b id="sStillV"></b></span><input type="range" min="300" max="1500" step="100" data-k="stableMs" data-t="num"></label>
+    <label class="f"><span>止める時間 <b id="sStillV"></b></span><input type="range" min="200" max="1500" step="100" data-k="stableMs" data-t="num"></label>
     <label class="chk"><input type="checkbox" data-k="barcode">バーコード（お問い合わせ番号）も読む</label>
     <label class="f"><span>カメラ</span><select data-k="facing"><option value="environment">背面カメラ（おすすめ）</option><option value="user">前面カメラ（画面を見ながら）</option></select></label>
     <label class="chk"><input type="checkbox" data-k="diag">調整用の数値を表示</label>
@@ -229,7 +247,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <label class="f"><span>「居住」と言う最低の確からしさ <b id="sMinV"></b></span><input type="range" min="0.3" max="0.9" step="0.05" data-k="minConf" data-t="num"></label>
     <label class="f"><span>読みにくい時のモデルに切り替える基準 <b id="sRetryV"></b></span><input type="range" min="0" max="0.9" step="0.05" data-k="retryBelow" data-t="num"></label>
     <p class="note">確からしさが低いときは「居住」ではなく「要確認」と伝えます。</p>
-    <label class="f"><span>薄い字の補正</span><select data-k="enh"><option value="both">濃くした画像と元の画像を両方AIへ（おすすめ）</option><option value="enh">濃くした画像だけ</option><option value="off">補正しない</option></select></label>
+    <label class="f"><span>薄い字の補正</span><select data-k="enh"><option value="auto">自動（おすすめ・速い）</option><option value="both">いつも両方の画像（少し遅い）</option><option value="enh">濃くした画像だけ</option><option value="off">補正しない</option></select></label>
+    <p class="note">自動：まず濃く補正した画像で読み、字が薄い・自信が低いときだけ元の画像も足して上位のAIで読み直します。</p>
     <label class="f"><span>配達エリアの郵便番号（先頭3桁、カンマ区切り）</span><input data-k="area" inputmode="numeric" autocomplete="off" placeholder="例 232,233（空欄なら原簿20件以上で自動）"></label>
     <p class="note">お届け先がエリア外で差出人がエリア内のとき、または差出人が原簿の居住者でお届け先が未登録のときは、取り違えの可能性として「要確認」にします。</p>
   </div>
@@ -242,7 +261,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <p class="note" id="dNote"></p>
   </div>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.1</p>
+  <p class="small mute">原簿チェッカー 試作版 0.3</p>
 </section>
 
 <style>
@@ -270,7 +289,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <li><b>原簿を用意</b>　「原簿」で追加するか、CSVを取り込みます（Excelの表を「CSV UTF-8」か「CSV」で保存）。最初は「サンプル原簿で試す」で流れを確認できます。</li>
     <li><b>読み取りAIを設定</b>　「設定」でAPIキーを入れ、「接続テスト」でOKを確認します。</li>
     <li><b>パレットに固定</b>　スマホをアームで固定し、カメラから20〜30cmの位置に配達証をかざせるようにします。暗いときは「ライト」。</li>
-    <li><b>スキャン開始</b>　配達証を文字が読める向きで枠いっぱいに入れ、1秒止めます。バーコードが見えるとすぐ読み取ります。画面タップでも撮影できます。</li>
+    <li><b>スキャン開始</b>　配達証を文字が読める向きで枠に入れ、一瞬止めます（シャッター操作は不要）。「ピッ」と鳴ったら次の伝票へ。結果を待たずにどんどんかざせます。バーコードが見えるとさらに速く読みます。</li>
+    <li><b>知らせ方</b>　居住は短い音だけ。転居・要確認・登録なし・読み取れずは「3番、山田様、転居です」のように番号と宛名で知らせ、画面下の「あとで確認」に残ります。</li>
   </ol>
   <h4>判定の意味</h4>
   <ul class="legend">
@@ -281,7 +301,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
   </ul>
   <h4>読み取りのしくみ</h4>
   <ul>
-    <li>薄い字：濃く補正した画像と元の画像の両方をAIに見せて読みます。</li>
+    <li>どんどん読む：撮った順に番号を付けてAIに送り、結果は1〜3秒後に届きます。待っている間も次の伝票を読めます（同時に4枚まで）。</li>
+    <li>薄い字：まず濃く補正した画像で読み、字が薄い・自信が低いときは元の画像も合わせて上位のAIで読み直します。</li>
     <li>途中で改行された住所：つなぎ方を何通りか試し、原簿と合うものを使います（結果に「改行のつなぎ方を補正」と出ます）。</li>
     <li>お届け先と差出人：両方を別々に読み、差出人も画面に出します。取り違えの疑いがあれば「要確認」。</li>
   </ul>
@@ -319,9 +340,9 @@ var GC = (function () {
     '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は building と room に分ける。',
     '4. 還付・返送・転送のシールや印があれば relabel を true にする。',
     '次の形式のJSONだけを出力してください（説明文やコードブロックは不要）。',
-    '{"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
-    '分からない項目は空文字。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。',
-    '送り状が写っていない場合は、すべて空文字・confidence 0 で返してください。'
+    '{"slip":true,"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
+    '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。',
+    '送り状が写っていない場合は slip を false にし、ほかはすべて空文字・confidence 0 で返してください。'
   ].join('\n');
 
   function prep(s) {
@@ -528,6 +549,7 @@ var GC = (function () {
     if (r.postal.length !== 7) r.postal = '';
     if (r.from.postal.length !== 7) r.from.postal = '';
     if (r.tracking && !validTracking(r.tracking)) r.tracking = '';
+    r.slip = (o.slip == null || o.slip === '') ? !!(r.name || r.address || r.tracking) : (b(o.slip) || !!(r.name || r.address));
     return r;
   }
 
@@ -685,14 +707,17 @@ const WORD = { idle: '待機中', reading: '読み取り中', live: '居住', mo
 const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
 const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
 const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set' };
+const PUBLIC_URL = 'https://richend0913.github.io/genbo/';
 const store = {
   ok: true,
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { this.ok = false; return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'both', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', stableMs: 700, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: '読み取れません' } };
-let S = Object.assign({}, DEF, store.get(K.s, {}));
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 300, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 3, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: '読み取れません' } };
+const savedS = store.get(K.s, {}) || {};
+let S = Object.assign({}, DEF, savedS);
+if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
 S.msg = Object.assign({}, DEF.msg, S.msg || {});
 let G = store.get(K.g, []); if (!Array.isArray(G)) G = [];
 let H = store.get(K.h, []); if (!Array.isArray(H)) H = [];
@@ -782,12 +807,13 @@ const tts = {
   },
   pick() { return this.ja.find(v => v.name === S.voiceName) || this.ja.find(v => /Kyoko|Otoya|O-ren|Google|Nanami|Haruka|Ayumi|Sayaka/i.test(v.name)) || this.ja[0] || null; },
   prime() { if (this.primed || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance('　'); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); this.primed = true; } catch (e) {} },
-  say(text) {
+  say(text, queue) {
     if (!S.voice || !text || !('speechSynthesis' in window)) return;
     try {
-      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = Number(S.rate) || 1;
       const v = this.pick(); if (v) u.voice = v;
+      if (queue) { speechSynthesis.speak(u); return; }
+      speechSynthesis.cancel();
       setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 40);
     } catch (e) {}
   }
@@ -830,7 +856,7 @@ function announce(res, read) {
 
 /* ---------- 判定札 ---------- */
 let lastRes = null, lastRead = null;
-function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? '配達証のバーコードを枠に入れてください' : '配達証を枠に入れて1秒止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
+function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? '配達証のバーコードを枠に入れてください' : fastMode() ? '配達証を枠に入れて一瞬止める。「ピッ」で次の伝票へ' : '配達証を枠に入れて少し止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
 function addDL(dl, k, v) {
   const dt = document.createElement('dt'); dt.textContent = k;
   const dd = document.createElement('dd');
@@ -842,9 +868,10 @@ function addDL(dl, k, v) {
   dl.append(dt, dd);
 }
 const nw = t => esc(t).replace(/([0-9０-９]+(?:[-－ー‐−][0-9０-９]+)+)/g, '<span class="nw">$1</span>');
-function setResult(res, read) {
-  const tag = $('#tag');
+function setResult(res, read, no) {
+  const tag = $('#tag'), tn = $('#tagNo');
   tag.dataset.v = res.v;
+  tn.hidden = !no; if (no) tn.textContent = no + '番';
   $('#tagWord').textContent = WORD[res.v] || '';
   $('#tagWhy').textContent = res.why || (res.v === 'idle' ? idleWhy() : res.v === 'reading' ? 'AIが配達証を読んでいます…' : '');
   const dl = $('#tagRead'); dl.textContent = '';
@@ -877,8 +904,9 @@ function areaPrefixes() {
   return G.length >= 20 ? GC.areaOf(G) : null;
 }
 function decide(read) { return GC.decideAll(read, G, { minConf: Number(S.minConf), area: areaPrefixes() }); }
-function logH(res, read, how) {
+function logH(res, read, how, no) {
   const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
+  if (no) h.no = no;
   if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.ms || 0, fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
   H.unshift(h); if (H.length > 3000) H.length = 3000;
@@ -887,8 +915,10 @@ function logH(res, read, how) {
 
 /* ---------- 読み取りAI ---------- */
 function toB64(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('画像を読み込めません')); fr.readAsDataURL(blob); }); }
+let warmAt = 0;
 async function post(url, headers, body) {
   if (framed && inArt()) throw new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください');
+  warmAt = Date.now();
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
   let r;
   try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); }
@@ -961,63 +991,133 @@ async function callAI(eng, n, blobs) {
   else throw new Error('読み取りAIが未設定です（設定）');
   return GC.cleanRead(GC.parseLoose(text));
 }
-async function ocr(blobs) {
+/* スキャン中はAIへの通信路を温めておく（最初の1枚の待ち時間を減らす。モデル情報の取得は無料） */
+function warmUp() {
+  if (framed && inArt()) return;
+  const now = Date.now(); if (now - warmAt < 45000) return; warmAt = now;
+  let url = '', headers = {};
+  if (S.engine === 'gemini' && S.gKey) { url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(S.gModel)); headers = { 'x-goog-api-key': S.gKey }; }
+  else if (S.engine === 'claude' && S.cKey) { url = 'https://api.anthropic.com/v1/models?limit=1'; headers = { 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
+  else if (S.engine === 'openai' && S.oKey) { url = String(S.oBase || '').replace(/\/+$/, '') + '/models'; headers = { 'Authorization': 'Bearer ' + S.oKey }; }
+  if (!url) return;
+  try { fetch(url, { headers, cache: 'no-store' }).catch(() => {}); } catch (e) {}
+}
+async function ocr(images) {
   const eng = S.engine, t0 = performance.now();
   if (eng === 'none') throw new Error('読み取りAIを使わない設定です。「手入力」で確認できます');
-  let r = await callAI(eng, 1, blobs);
-  if (r.confidence < Number(S.retryBelow) && (r.name || r.address) && hasM2(eng)) {
-    try { const r2 = await callAI(eng, 2, blobs); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
+  let r = await callAI(eng, 1, images.first);
+  const unsure = r.confidence < Number(S.retryBelow) || (r.faded && r.confidence < 0.8);
+  if (unsure && (r.name || r.address) && hasM2(eng)) {
+    try { const r2 = await callAI(eng, 2, images.both); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
   }
   r.ms = Math.round(performance.now() - t0); r.engine = eng;
   return r;
 }
-/* 画像の準備：薄い字を濃くした画像（＋元の画像） */
+/* 画像の準備：1回目は薄い字を濃くした画像1枚で速く読み、読みにくいときだけ元の画像も足して読み直す */
 const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', .82));
-async function makeBlobs(cv) {
-  if (S.enh === 'off') return [await jpeg(cv)];
+async function makeImages(cv) {
+  const orig = await jpeg(cv);
+  if (S.enh === 'off') return { first: [orig], both: [orig] };
   const e = document.createElement('canvas'); e.width = cv.width; e.height = cv.height;
   const x = e.getContext('2d'); x.drawImage(cv, 0, 0);
   const img = x.getImageData(0, 0, e.width, e.height); GC.enhancePixels(img.data, e.width * e.height); x.putImageData(img, 0, 0);
   const eb = await jpeg(e);
-  return S.enh === 'enh' ? [eb] : [eb, await jpeg(cv)];
+  if (S.enh === 'both') return { first: [eb, orig], both: [eb, orig] };
+  if (S.enh === 'enh') return { first: [eb], both: [eb] };
+  return { first: [eb], both: [eb, orig] };
 }
-async function processImage(blobs, how, code) {
-  setResult({ v: 'reading' });
+const isAuto = how => how === '自動' || how === 'バーコード';
+const recentKeys = new Map(), recentCodes = new Map();
+let bgList = [];
+function remember(map, k) { map.delete(k); map.set(k, Date.now()); if (map.size > 400) map.delete(map.keys().next().value); }
+const seenWithin = (map, k, ms) => { const t = map.get(k); return !!t && Date.now() - t < ms; };
+/* fast：どんどん読む（結果が出た順に番号を付ける。背景だけの撮影には番号を使わない） */
+async function processImage(images, how, code, fast, g) {
+  fast = !!fast;
+  if (!fast) setResult({ v: 'reading' });
   let read;
-  try { read = await ocr(blobs); }
+  try { read = await ocr(images); }
   catch (e) {
-    const res = { v: 'error', why: (e && e.message) || String(e) };
-    setResult(res);
-    if (how === '自動' || how === 'バーコード') { beep('error'); toast(res.why); } else announce(res);
-    logH(res, null, how);
+    const res = { v: 'error', why: (e && e.message) || String(e) }, no = fast ? ++seq : 0;
+    if (fast) showFast(res, null, no);
+    else { setResult(res); if (isAuto(how)) { beep('error'); toast(res.why); } else announce(res); }
+    logH(res, null, how, no);
     return;
   }
   if (code) read.tracking = code;
   if (!read.name && !read.address) {
-    if (how === '自動') { if (shown) setResult(shown.res, shown.read); else setResult({ v: 'idle' }); return; }
-    const res = { v: 'error', why: '配達証の文字を読み取れませんでした。文字が読める向きで、枠いっぱいに入れてください' };
-    setResult(res, read); announce(res); logH(res, read, how);
+    if (how === '自動' && !code && !read.slip) {
+      /* 伝票が写っていない（背景など）。この景色を覚えて、次からは撮らない */
+      if (g) { bgList.unshift(g); if (bgList.length > 3) bgList.length = 3; }
+      if (fast) holdHint('伝票は写っていませんでした', 1500);
+      else if (shown) setResult(shown.res, shown.read); else setResult({ v: 'idle' });
+      return;
+    }
+    const res = { v: 'error', why: '配達証の文字を読み取れませんでした。文字が読める向きで、枠いっぱいに入れてもう一度かざしてください' }, no = fast ? ++seq : 0;
+    if (fast) showFast(res, read, no); else { setResult(res, read); announce(res); }
+    logH(res, read, how, no);
     return;
   }
-  const key = read.tracking || (GC.prep(read.name) + '|' + GC.prep(read.address));
-  if ((how === '自動' || how === 'バーコード') && key === lastKey && Date.now() - lastKeyAt < 20000 && shown) { setResult(shown.res, shown.read); return; }
-  lastKey = key; lastKeyAt = Date.now();
+  /* 同じ伝票の読み直しは知らせない。ただし問番が分からないときは、同じ宛先の別の荷物かもしれないので
+     「居住」以外（転居・要確認など）は必ずもう一度知らせる（知らせ漏れより二重のほうが安全） */
   const res = decide(read);
-  setResult(res, read); announce(res, read); logH(res, read, how);
+  const key = read.tracking ? 'T' + read.tracking : 'N' + GC.prep(read.name) + '|' + GC.prep(read.address), prev = recentKeys.get(key);
+  if (isAuto(how) && prev && Date.now() - prev.t < 30000 && (read.tracking || res.v === 'live')) {
+    /* もう一度かざした同じ伝票：記録や一覧は増やさず、前と同じ番号でもう一度知らせる */
+    if (fast && prev.no) { setResult(res, read, prev.no); announceFast(res, read, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
+    else { setResult(res, read); announce(res, read); }
+    return;
+  }
+  const no = fast ? ++seq : 0;
+  recentKeys.set(key, { t: Date.now(), no }); if (recentKeys.size > 400) recentKeys.delete(recentKeys.keys().next().value);
+  if (read.tracking) remember(recentCodes, read.tracking);
+  if (fast) showFast(res, read, no); else { setResult(res, read); announce(res, read); }
+  logH(res, read, how, no);
 }
+
+/* どんどん読む：結果を待たずに次を受け付け、例外だけ番号と名前で知らせる */
+let seq = 0, jobs = 0, fastList = [], fastLive = 0;
+function showFast(res, read, no) {
+  setResult(res, read, no);
+  if (res.v === 'live') fastLive++; else { fastList.unshift({ no, res, read: read || null }); if (fastList.length > 200) fastList.length = 200; }
+  renderFast(); announceFast(res, read, no);
+}
+function announceFast(res, read, no) {
+  if (res.v === 'live') { beep('live'); if (S.sayLive) tts.say(no + '番、' + voiceText(res, null), true); return; }
+  const ms = beep(res.v);
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [400] }[res.v] || 0); } catch (e) {} }
+  const who = read && read.name ? read.name + '様、' : '';
+  setTimeout(() => tts.say(no + '番、' + who + voiceText(res, null), true), Math.min(ms, 900) + 60);
+}
+function clearFast() { fastList = []; fastLive = 0; seq = 0; renderFast(); }
+function renderFast() {
+  $('#fastBox').hidden = !(fastList.length || fastLive);
+  $('#fbCount').textContent = fastList.length + '件';
+  $('#fbLive').textContent = fastLive ? '居住' + fastLive + '件は省略' : '';
+  $('#fbList').innerHTML = fastList.map((x, i) => '<li><button type="button" class="fb-item" data-i="' + i + '"><span class="fb-no">' + x.no + '<small>番</small></span><span class="badge ' + esc(x.res.v) + '">' + esc(WORD[x.res.v] || '') + '</span><b>' + esc(x.read && x.read.name ? x.read.name : '（氏名なし）') + '</b><span class="fb-addr">' + nw(x.read ? (readAddr(x.read) || x.res.why) : x.res.why) + '</span></button></li>').join('');
+}
+$('#fbList').addEventListener('click', e => {
+  const b = e.target.closest('.fb-item'); if (!b) return;
+  const x = fastList[Number(b.dataset.i)]; if (!x) return;
+  setResult(x.res, x.read, x.no); $('#tag').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('#fbClr').addEventListener('click', async () => {
+  if (fastList.length && !await ask('「あとで確認」を消す', fastList.length + '件の一覧を消して、番号を1番に戻します（履歴には残っています）。', '消す', true)) return;
+  clearFast();
+});
+function updQueue() { const q = $('#qbadge'); q.hidden = !jobs; q.textContent = 'AI読み取り中 ' + jobs; }
 
 /* ---------- カメラ・連続スキャン ---------- */
 const V = $('#cam'), stageEl = $('#stage'), frameEl = $('#frame');
 let stream = null, track = null, scanning = false, wantScan = false, busy = false, loopT = 0, torchOn = false;
-let prevG = null, lastShotG = null, lastShotAt = -1e9, stableMs = 0, lastTick = 0, tickN = 0;
+let prevG = null, lastShotG = null, lastShotAt = -1e9, stableMs = 0, stableSince = 0, lastTick = 0, tickN = 0, lastMotion = 99;
 let lastCode = '', lastCodeAt = -1e9, seenCode = '', seenCodeAt = -1e9, calls = [];
 let det = null, detKind = '', bcBusy = false, bcLoading = false;
 const sm = document.createElement('canvas'); sm.width = 96; sm.height = 64;
 const smx = sm.getContext('2d', { willReadFrequently: true });
 const bc = document.createElement('canvas'), bcx = bc.getContext('2d', { willReadFrequently: true });
-const cap = document.createElement('canvas'), capx = cap.getContext('2d');
 const TH = { motion: 6, detail: 8, arm: 22 };
-let armed = true, lastKey = '', lastKeyAt = 0, shown = null;
+let armed = true, sawMove = false, shown = null;
 const RC = 2 * Math.PI * 15;
 function guideRect(margin) {
   const vw = V.videoWidth, vh = V.videoHeight; if (!vw || !vh) return null;
@@ -1042,27 +1142,39 @@ function gray(r) {
 function mad(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 function edge(g) { let s = 0; for (let y = 0; y < 63; y++) for (let x = 0; x < 95; x++) { const i = y * 96 + x; s += Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + 96] - g[i]); } return s / 5985; }
 function setRing(p) { $('#ringF').style.strokeDashoffset = String(RC * (1 - p)); }
-let hintTxt = '';
+let hintTxt = '', hintHoldUntil = 0;
 function setHint(t) { if (t !== hintTxt) { hintTxt = t; $('#hint').textContent = t; } }
+function holdHint(t, ms) { hintHoldUntil = performance.now() + ms; setHint(t); }
 function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+function fastMode() { return S.flow === 'fast'; }
 function tick() {
   if (!scanning || !V.videoWidth) return;
-  const now = performance.now(), dt = Math.min(500, now - lastTick); lastTick = now;
-  if (busy) { setRing(0); return; }
+  const fast = fastMode(), now = performance.now(), dt = Math.min(500, now - lastTick); lastTick = now;
+  if (busy && !fast) { setRing(0); return; }
   const r = guideRect(false); if (!r) return;
   let g; try { g = gray(r); } catch (e) { return; }
-  const motion = prevG ? mad(g, prevG) : 99; prevG = g;
+  const motion = prevG ? mad(g, prevG) : 99; prevG = g; lastMotion = motion;
   const detail = edge(g), change = lastShotG ? mad(g, lastShotG) : 99;
-  stableMs = motion < TH.motion ? stableMs + dt : 0;
-  if (!armed && (change >= TH.arm || detail < TH.detail)) armed = true;
-  const same = !!seenCode && seenCode === lastCode && now - seenCodeAt < 1500;
-  const ready = armed && detail >= TH.detail && !same;
-  const need = Number(S.stableMs) || 700;
+  /* 手持ちの細かな揺れは許す（文字が多いほど同じ揺れでも差が大きく出るため、細部の量に合わせて許容を広げる） */
+  const lim = Math.max(TH.motion, detail * 0.4), still = motion < lim;
+  if (still) stableMs += dt;
+  else if (motion < lim * 2) stableMs = Math.max(0, stableMs - dt);   /* 一瞬の揺れは減点だけ */
+  else { stableMs = 0; stableSince = now; }
+  /* 次の伝票の準備：大きく動いた（入れ替えた）うえで景色が変わったら、または何も写っていなければ */
+  if (motion >= TH.motion * 3) sawMove = true;
+  if (!armed && ((sawMove && change >= TH.arm) || detail < TH.detail)) armed = true;
+  /* いま静止している伝票で見えたバーコードだけを使う（前の伝票の番号を付けない） */
+  const codeNow = seenCode && seenCodeAt >= stableSince ? seenCode : '';
+  const same = !!codeNow && seenWithin(recentCodes, codeNow, 120000);
+  const isBg = bgList.some(b => mad(g, b) < TH.arm);
+  const ready = armed && detail >= TH.detail && !same && !isBg;
+  const need = Number(S.stableMs) || 300;
   setRing(S.auto && S.trig === 'still' && ready ? Math.min(1, stableMs / need) : 0);
-  setHint(!S.auto ? 'タップで撮影' : same ? '読み取り済み。次の伝票へ' : detail < TH.detail ? (S.trig === 'code' ? 'バーコードを枠に' : '配達証を枠に') : motion >= TH.motion ? '動かさないで' : 'そのまま…');
-  if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '');
-  if (det && S.barcode && !bcBusy && (tickN++ % 2 === 0)) readCode(r);
-  if (S.auto && S.trig === 'still' && ready && stableMs >= need && now - lastShotAt > 1200) capture('自動', g);
+  if (now >= hintHoldUntil) setHint(!S.auto ? 'タップで撮影' : same ? '読み取り済み。次の伝票へ' : (detail < TH.detail || isBg) ? (S.trig === 'code' ? 'バーコードを枠に' : '配達証をかざす') : !still ? '動かさないで' : 'そのまま…');
+  if (Date.now() - warmAt > 45000) warmUp();
+  if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (armed ? '次OK' : '撮影済') + (isBg ? ' 背景' : '') + '  AI待ち ' + jobs + '  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '');
+  if (det && S.barcode && !bcBusy && (fast || tickN++ % 2 === 0)) readCode(r);
+  if (S.auto && S.trig === 'still' && ready && stableMs >= need && now - lastShotAt > (fast ? 500 : 1200)) capture('自動', g, codeNow);
 }
 async function readCode(r) {
   bcBusy = true;
@@ -1081,9 +1193,10 @@ async function readCode(r) {
 }
 function onCode(num) {
   const now = performance.now();
-  if (!scanning || busy || !S.auto) return;
-  if (num === lastCode && now - lastCodeAt < 60000) return;
-  if (now - lastShotAt < 800) return;
+  if (!scanning || !S.auto || (busy && !fastMode())) return;
+  if (!armed || seenWithin(recentCodes, num, 120000)) return;
+  if (lastMotion >= TH.motion * 2) return;
+  if (now - lastShotAt < 300) return;
   capture('バーコード', prevG, num);
 }
 async function initBarcode() {
@@ -1112,23 +1225,35 @@ async function initBarcode() {
   bcLoading = false; chips();
 }
 async function capture(how, g, code) {
-  if (busy || !scanning) return;
+  if (!scanning) return;
+  const fast = fastMode();
+  if (!fast && busy) return;
+  if (fast && jobs >= 4) { holdHint('AIの返事待ちが多いので少し待って', 1200); return; }
   const t = Date.now(); calls = calls.filter(x => t - x < 60000);
-  if (how !== '手動' && calls.length >= 40) { S.auto = false; saveS(); chips(); toast('1分間の読み取りが多すぎるため自動撮影を止めました（設定で再開）'); return; }
+  if (how !== '手動' && calls.length >= (fast ? 90 : 40)) { S.auto = false; saveS(); chips(); toast('1分間の読み取りが多すぎるため自動撮影を止めました（設定で再開）'); return; }
   const r = guideRect(true); if (!r) return;
   if (!g && !prevG) { const r0 = guideRect(false); if (r0) { try { g = gray(r0); } catch (e) {} } }
-  busy = true; armed = false; lastShotAt = performance.now(); lastShotG = g || prevG; stableMs = 0;
-  if (code) { lastCode = code; lastCodeAt = performance.now(); }
+  g = g || prevG;
+  armed = false; sawMove = false; lastShotAt = performance.now(); lastShotG = g; stableMs = 0;
+  if (code) { lastCode = code; lastCodeAt = performance.now(); remember(recentCodes, code); }
+  if (!fast) busy = true;
   flash(); beep('tick');
+  let images;
   try {
-    const sc = Math.min(1, 1800 / Math.max(r.w, r.h));
-    cap.width = Math.round(r.w * sc); cap.height = Math.round(r.h * sc);
-    capx.drawImage(V, r.x, r.y, r.w, r.h, 0, 0, cap.width, cap.height);
-    const blobs = await makeBlobs(cap);
-    calls.push(t);
-    await processImage(blobs, how, code);
-  } catch (e) { setResult({ v: 'error', why: e.message || String(e) }); }
-  finally { busy = false; prevG = null; stableMs = 0; }
+    const sc = Math.min(1, 1600 / Math.max(r.w, r.h));
+    const c = document.createElement('canvas'); c.width = Math.round(r.w * sc); c.height = Math.round(r.h * sc);
+    c.getContext('2d').drawImage(V, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+    images = await makeImages(c);
+  } catch (e) { busy = false; setResult({ v: 'error', why: e.message || String(e) }); return; }
+  calls.push(t);
+  if (fast) {
+    jobs++; updQueue(); holdHint('受付 → 次の伝票へ', 900);
+    processImage(images, how, code, true, g || null).catch(e => setResult({ v: 'error', why: e.message || String(e) })).finally(() => { jobs--; updQueue(); });
+  } else {
+    try { await processImage(images, how, code, false, g || null); }
+    catch (e) { setResult({ v: 'error', why: e.message || String(e) }); }
+    finally { busy = false; prevG = null; stableMs = 0; }
+  }
 }
 let wl = null;
 async function keepAwake(on) {
@@ -1137,7 +1262,7 @@ async function keepAwake(on) {
     else if (!on && wl) { const w = wl; wl = null; await w.release(); }
   } catch (e) {}
 }
-function camFallback(msg) { $('#phMsg').textContent = msg; $('#phAlt').hidden = false; toast(msg); }
+function camFallback(msg, open) { $('#phMsg').textContent = msg; $('#phAlt').hidden = false; $('#phOpen').hidden = !open; toast(msg); }
 async function startScan() {
   unlockAudio();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFallback(window.isSecureContext === false ? 'カメラは https:// で開いたときだけ使えます' : 'この画面ではカメラを使えません。「写真」か「手入力」で確認できます'); return; }
@@ -1146,7 +1271,8 @@ async function startScan() {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
   } catch (e) {
     $('#startBtn').disabled = false; wantScan = false;
-    camFallback(e && e.name === 'NotAllowedError' ? (framed ? 'このプレビュー画面ではカメラを使えません。「写真」か「手入力」で確認できます' : 'カメラの使用が許可されていません。ブラウザの設定で許可してください') : 'カメラを起動できませんでした（' + ((e && e.name) || 'エラー') + '）');
+    const inFrame = framed && e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    camFallback(inFrame ? 'このプレビュー画面ではカメラを使えません。かざすだけで読む連続スキャンは、公開版をSafariやChromeで開いて使ってください' : e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定で許可してください' : 'カメラを起動できませんでした（' + ((e && e.name) || 'エラー') + '）', inFrame);
     return;
   }
   $('#startBtn').disabled = false;
@@ -1158,12 +1284,13 @@ async function startScan() {
   if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
   $('#torchBtn').hidden = !caps.torch; torchOn = false; $('#torchBtn').setAttribute('aria-pressed', 'false');
   track.addEventListener('ended', () => { if (scanning) { stopScan(false); toast('カメラが止まりました'); } });
-  scanning = true; busy = false; armed = true; prevG = null; lastShotG = null; stableMs = 0; lastTick = performance.now();
-  lastCode = ''; lastKey = ''; seenCode = '';
+  scanning = true; busy = false; armed = true; sawMove = false; prevG = null; lastShotG = null; stableMs = 0; lastTick = performance.now();
+  lastCode = ''; seenCode = ''; stableSince = performance.now(); bgList = []; recentKeys.clear(); recentCodes.clear();
   document.body.classList.add('scanning'); $('#ph').hidden = true; $('#diag').hidden = !S.diag;
   updCtrl(); keepAwake(true); setResult({ v: 'idle' });
   if (S.barcode) initBarcode();
-  clearInterval(loopT); loopT = setInterval(tick, 180);
+  clearInterval(loopT); loopT = setInterval(tick, 120);
+  warmUp();
   tts.say('スキャンを開始します');
 }
 function stopScan(byUser) {
@@ -1224,7 +1351,7 @@ $('#photoIn').addEventListener('change', async ev => {
   const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
   if (!f) return;
   if (cur !== 'scan') show('scan');
-  try { const cv = await shrink(f); await processImage(await makeBlobs(cv), '写真'); }
+  try { const cv = await shrink(f); await processImage(await makeImages(cv), '写真'); }
   catch (e) { setResult({ v: 'error', why: e.message }); }
 });
 $('#manBtn').addEventListener('click', () => manualSheet());
@@ -1367,13 +1494,13 @@ function renderH() {
   const list = hFilter === 'today' ? H.filter(h => h.t >= today0()) : H;
   $('#hCount').textContent = list.length + '件';
   $('#hKeep').textContent = '（' + (Number(S.keepDays) || 7) + '日で自動削除）';
-  $('#hList').innerHTML = list.length ? list.slice(0, 400).map(h => '<li><button type="button" class="item" data-id="' + esc(h.id) + '"><span class="it-top"><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span><b>' + esc(h.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(fmtTime(h.t)) + '</span></span><span class="it-addr">' + nw(readAddr(h)) + '</span><span class="it-memo">' + esc(h.why) + '</span></button></li>').join('') : '<li class="empty">' + (hFilter === 'today' ? '今日の記録はまだありません' : '記録はありません') + '</li>';
+  $('#hList').innerHTML = list.length ? list.slice(0, 400).map(h => '<li><button type="button" class="item" data-id="' + esc(h.id) + '"><span class="it-top"><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span><b>' + esc(h.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(fmtTime(h.t) + (h.no ? '・' + h.no + '番' : '')) + '</span></span><span class="it-addr">' + nw(readAddr(h)) + '</span><span class="it-memo">' + esc(h.why) + '</span></button></li>').join('') : '<li class="empty">' + (hFilter === 'today' ? '今日の記録はまだありません' : '記録はありません') + '</li>';
 }
 $('#hList').addEventListener('click', e => { const b = e.target.closest('.item'); if (!b) return; const h = H.find(x => x.id === b.dataset.id); if (h) histSheet(h); });
 $$('#hf button').forEach(b => b.addEventListener('click', () => { hFilter = b.dataset.f; $$('#hf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderH(); }));
 $('#hExp').addEventListener('click', () => {
   if (!H.length) { toast('記録がありません'); return; }
-  const rows = [['日時', '判定', '理由', 'お届け先', '郵便番号', '住所', '建物名', '部屋番号', '差出人', '差出人住所', 'お問い合わせ番号', '確からしさ', '原簿の該当', '方法', 'AI', '所要ms', '担当']].concat(H.map(h => [new Date(h.t).toLocaleString('ja-JP'), WORD[h.v] || h.v, h.why, h.name, fmtPostal(h.postal), h.address, h.building, h.room, h.fromName || '', h.fromAddr || '', h.tracking, h.conf == null ? '' : Math.round(h.conf * 100) + '%', h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '', h.how, ENG[h.engine] || h.engine || '', h.ms || '', h.by]));
+  const rows = [['日時', '番号', '判定', '理由', 'お届け先', '郵便番号', '住所', '建物名', '部屋番号', '差出人', '差出人住所', 'お問い合わせ番号', '確からしさ', '原簿の該当', '方法', 'AI', '所要ms', '担当']].concat(H.map(h => [new Date(h.t).toLocaleString('ja-JP'), h.no || '', WORD[h.v] || h.v, h.why, h.name, fmtPostal(h.postal), h.address, h.building, h.room, h.fromName || '', h.fromAddr || '', h.tracking, h.conf == null ? '' : Math.round(h.conf * 100) + '%', h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '', h.how, ENG[h.engine] || h.engine || '', h.ms || '', h.by]));
   saveText('読み取り履歴_' + ymd() + '.csv', GC.toCSV(rows), 'text/csv');
 });
 $('#hClr').addEventListener('click', async () => { if (H.length && await ask('履歴を全削除', H.length + '件の記録を消します。', '削除する', true)) { H = []; saveH(); renderH(); renderCounts(); } });
@@ -1432,7 +1559,7 @@ function bindSettings() {
     unlockAudio();
     const out = $('#sTestOut'); out.textContent = 'テスト中…';
     try {
-      const r = await ocr(await makeBlobs(testImage()));
+      const r = await ocr(await makeImages(testImage()));
       out.textContent = 'OK（' + r.ms + 'ms）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
     } catch (e) { out.textContent = 'NG：' + e.message; }
   });
@@ -1487,7 +1614,7 @@ function renderScanAux() {
   if (!G.length) parts.push('<div class="onb-card"><b>原簿がまだ空です</b><p>まずサンプル原簿で、判定から音声までの流れを試せます。</p><div class="row wrap"><button type="button" class="btn go" id="oSam">サンプル原簿で試す</button><button type="button" class="btn" data-go="genbo">原簿を登録</button></div></div>');
   const needKey = (S.engine === 'gemini' && !S.gKey) || (S.engine === 'claude' && !S.cKey) || (S.engine === 'openai' && (!S.oKey || !S.oModel));
   if (needKey) parts.push('<div class="onb-card"><b>読み取りAIのキーが未設定です</b><p>設定でAPIキーを入れると、カメラで配達証を読み取れます。キーがなくても「手入力」で判定と音声を試せます。</p><div class="row wrap"><button type="button" class="btn" data-go="set">設定を開く</button><button type="button" class="btn" id="oMan">手入力で試す</button></div></div>');
-  if (S.engine === 'artifact') parts.push('<div class="onb-card"><b>プレビュー版で動いています</b><p>この画面ではカメラの連続スキャンは使えません。「写真」で配達証を撮るとClaudeが読み取ります（テストは自分宛など支障のない伝票で）。本番は自社サーバーに置いた版を使います。</p></div>');
+  if (inArt() || S.engine === 'artifact') parts.push('<div class="onb-card"><b>プレビュー版で動いています</b><p>この画面ではカメラが使えません。かざすだけで読む連続スキャンは、公開版をスマホのSafariやChromeで開いて使います。ここでは「写真」か「手入力」で判定を試せます。</p><div class="row wrap"><a class="btn go" href="' + PUBLIC_URL + '" target="_blank" rel="noopener">公開版を開く</a></div></div>');
   const o = $('#onb'); o.innerHTML = parts.join('');
   $$('[data-go]', o).forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
   const s = $('#oSam', o); if (s) s.addEventListener('click', () => { addSamples(); manualSheet(); });
@@ -1508,7 +1635,7 @@ $('#setHelp').innerHTML = $('#helpTpl').innerHTML;
 tts.init(); bindSettings(); syncSettings(); renderScanAux(); setResult({ v: 'idle' }); updCtrl();
 if (!store.ok) toast('この端末では保存できません（プライベートモード等）');
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, decide, startScan, stopScan };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, decide, startScan, stopScan };
 }
 </script>
 </body>
