@@ -23,7 +23,7 @@
    PICTURE カメラのファインダー（黄色い枠）と、その下の判定札。
    COLOUR and TYPE 倉庫の黒・安全ベストの黄・判定4色（緑/赤/橙/青）。BIZ UDPゴシック。
    LAYOUT スマホ縦・片手。ファインダー → 判定札 → 操作 → タブ。 */
-:root{--bg:#f2f3f5;--card:#fff;--ink:#121417;--mute:#5b6470;--line:#d8dce2;--night:#121417;--night2:#1e2127;--y:#ffd21f;--live:#0d8f43;--moved:#dd2429;--check:#ffa21a;--none:#2563eb;--err:#5f6874;color-scheme:light}
+:root{--bg:#f2f3f5;--card:#fff;--ink:#121417;--mute:#5b6470;--line:#d8dce2;--night:#121417;--night2:#1e2127;--y:#ffd21f;--live:#0d8f43;--moved:#dd2429;--check:#ffa21a;--none:#2563eb;--err:#5f6874;--retry:#7c2fd6;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}
@@ -33,7 +33,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}.btn.pri,.btn.go{background:var(--y);border-color:var(--y);color:#121417}.btn.danger{background:var(--moved);border-color:var(--moved);color:#fff}.btn.ghost{background:transparent}
 .btn:focus-visible,.tab:focus-visible,.item:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .nw{white-space:nowrap}
-.badge{flex:none;display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}.badge.live{background:var(--live)}.badge.moved{background:var(--moved)}.badge.check{background:var(--check);color:#1d1300}.badge.none{background:var(--none)}.badge.error{background:var(--err)}
+.badge{flex:none;display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}.badge.live{background:var(--live)}.badge.moved{background:var(--moved)}.badge.check{background:var(--check);color:#1d1300}.badge.none{background:var(--none)}.badge.error{background:var(--retry)}
 .row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.end{justify-content:flex-end}.center{justify-content:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -63,6 +63,9 @@ body:not(.scanning) .stage video{visibility:hidden}
 body:not(.scanning) .ring{display:none}
 .ring circle{fill:none;stroke-width:4}.ring .rb{stroke:rgba(255,255,255,.22)}.ring .rf{stroke:var(--y);stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .15s linear}
 .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;font-size:16px;text-shadow:0 1px 4px #000;pointer-events:none}
+.hint.retry{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--retry);padding:5px 16px;border-radius:999px;text-shadow:none;font-size:17px}
+.rpill{position:absolute;left:8px;top:8px;font-size:16px;font-weight:700;padding:4px 12px;border-radius:999px;color:#fff;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
+.rpill.live{background:var(--live)}.rpill.moved{background:var(--moved)}.rpill.check{background:var(--check);color:#1d1300}.rpill.none{background:var(--none)}.rpill.error{background:var(--retry)}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.flash.on{animation:fl .35s ease-out}@keyframes fl{from{opacity:.75}to{opacity:0}}
 .diag{position:absolute;left:8px;top:8px;right:60px;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;pointer-events:none}
 .ph{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
@@ -84,6 +87,7 @@ body:not(.scanning) .ring{display:none}
     <div class="flash" id="flash"></div>
     <div class="diag" id="diag" hidden></div>
     <div class="qbadge" id="qbadge" hidden></div>
+    <div class="rpill" id="rpill" hidden></div>
     <div class="ph" id="ph">
       <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" rx="5" fill="#fff"/><rect x="16" y="23" width="22" height="4" rx="2" fill="#9aa4af"/><rect x="16" y="31" width="34" height="5" rx="2.5" fill="#121417"/><rect x="16" y="40" width="26" height="5" rx="2.5" fill="#121417"/><g fill="#121417"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#ffd21f" stroke-width="3" fill="none"/></svg>
       <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠に入れて一瞬止めるだけで読み取ります（シャッター操作は不要）。</p>
@@ -96,12 +100,12 @@ body:not(.scanning) .ring{display:none}
 .tag::after{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.22);border-radius:10px;pointer-events:none}
 .tag-top{display:flex;align-items:center;gap:14px}
 .hole{flex:none;width:20px;height:20px;border-radius:50%;background:var(--night);box-shadow:0 0 0 4px rgba(255,255,255,.3)}
-.tag-word{font-weight:700;font-size:clamp(46px,15vw,96px);line-height:1.04;letter-spacing:.03em}
+.tag-word{font-weight:700;font-size:clamp(46px,15vw,96px);line-height:1.04;letter-spacing:.03em;white-space:nowrap}.tag-word.long{font-size:clamp(38px,12vw,80px)}
 .tag-why{margin:6px 0 0;font-weight:700;font-size:17px;line-height:1.45}
 .tag-read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:8px 0 0;font-size:14px}.tag-read dt{opacity:.78}.tag-read dd{margin:0;overflow-wrap:anywhere}
 .tag-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
 .tag .btn{background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.4);color:inherit;min-height:40px;font-size:14px;padding:0 12px}
-.tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--err)}
+.tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--retry)}
 .tag[data-v=check]{background:var(--check);color:#1d1300}.tag[data-v=check]::after{border-color:rgba(0,0,0,.28)}.tag[data-v=check] .hole{box-shadow:0 0 0 4px rgba(0,0,0,.25)}.tag[data-v=check] .btn{background:rgba(255,255,255,.35);border-color:rgba(0,0,0,.3)}
 .tag[data-v=reading]{background:repeating-linear-gradient(135deg,#262a31 0 16px,#323741 16px 32px);background-size:45.25px 45.25px;animation:slide .9s linear infinite}@keyframes slide{to{background-position:45.25px 0}}
 .tag.pop{animation:pop .32s ease-out}@keyframes pop{from{transform:scale(.96)}to{transform:none}}
@@ -299,6 +303,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <li><span class="badge moved">転居</span><span>原簿で転居済み。旧住所に置かず、持ち戻って局・元請けの指示に従う。</span></li>
     <li><span class="badge check">要確認</span><span>住所は登録あり、でも名前が違う・同姓の方が転居・差出人と取り違えた疑い・還付や転送のシールあり・読み取りが不確か、など。表札や本人、貼られた宛先を確かめてから。</span></li>
     <li><span class="badge none">登録なし</span><span>原簿にこの住所がない。現地で表札を確認し、分かったら原簿に追加。</span></li>
+    <li><span class="badge error">もう一度</span><span>うまく読めなかった（字が薄い・枠から切れた・名前や番地が読めない・通信できない など）。同じ伝票をもう一度かざす。同じ伝票が3回読めなければ「要確認」にして、目で確かめてもらいます。</span></li>
   </ul>
   <h4>読み取りのしくみ</h4>
   <ul>
@@ -342,8 +347,8 @@ var GC = (function () {
     '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は building と room に分ける。',
     '4. 還付・返送・転送のシールや印があれば relabel を true にする。',
     '次の形式のJSONだけを出力してください（説明文やコードブロックは不要）。',
-    '{"slip":true,"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
-    '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。',
+    '{"slip":true,"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"cut":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
+    '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。cut はお届け先の住所や氏名が画像の端で切れているとき true。',
     '送り状が写っていない場合は slip を false にし、ほかはすべて空文字・confidence 0 で返してください。'
   ].join('\n');
 
@@ -544,7 +549,7 @@ var GC = (function () {
       lines: Array.isArray(t.lines) ? t.lines.map(s).filter(Boolean).slice(0, 6) : [],
       toLabel: s(t.label),
       from: { postal: dig(f.postal), address: s(f.address), name: s(f.name), label: s(f.label) },
-      tracking: dig(o.tracking), handwritten: b(o.handwritten), faded: b(o.faded), relabel: b(o.relabel) || b(o.returned), note: s(o.note)
+      tracking: dig(o.tracking), handwritten: b(o.handwritten), faded: b(o.faded), relabel: b(o.relabel) || b(o.returned), cut: b(o.cut), note: s(o.note)
     };
     var cf = Number(o.confidence);
     r.confidence = isFinite(cf) && o.confidence !== '' && o.confidence != null ? Math.max(0, Math.min(1, cf > 1 ? cf / 100 : cf)) : ((r.name || r.address) ? 0.7 : 0);
@@ -705,7 +710,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const inArt = () => !!(window.claude && typeof window.claude.use === 'function');
 const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
-const WORD = { idle: '待機中', reading: '読み取り中', live: '居住', moved: '転居', check: '要確認', none: '登録なし', error: '読み取れず' };
+const WORD = { idle: '待機中', reading: '読み取り中', live: '居住', moved: '転居', check: '要確認', none: '登録なし', error: 'もう一度' };
 const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
 const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
 const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set' };
@@ -716,11 +721,12 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 300, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 3, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: '読み取れません' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 300, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 4, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
 S.msg = Object.assign({}, DEF.msg, S.msg || {});
+if (!(savedS.ver >= 4)) { if (S.msg.error === '読み取れません') S.msg.error = DEF.msg.error; S.ver = 4; }
 let G = store.get(K.g, []); if (!Array.isArray(G)) G = [];
 let H = store.get(K.h, []); if (!Array.isArray(H)) H = [];
 G.forEach(GC.prepEntry);
@@ -825,7 +831,7 @@ function unlockAudio() {
   try { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {}
   tts.prime();
 }
-const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[200, .3]], tick: [[1500, .03]] };
+const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[440, .1], [0, .04], [660, .18]], tick: [[1500, .03]] };
 function beep(kind) {
   if (!S.beep || !AC) return 0;
   let t = AC.currentTime + .02, total = 0;
@@ -846,12 +852,13 @@ function voiceText(res, read) {
   let t = S.msg[res.v] || '';
   if (res.v === 'live' && res.sub === 'family') t += '、同姓';
   if (res.v === 'check' && SUBV[res.sub]) t += '。' + SUBV[res.sub];
+  if (res.v === 'error' && res.sub === 'cut') t += '。全体を枠に入れて';
   if (S.sayName && read && read.name && res.v !== 'error') t = read.name + '様、' + t;
   return t;
 }
 function announce(res, read) {
   const ms = beep(res.v);
-  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ live: [90], moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [400] }[res.v] || 0); } catch (e) {} }
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ live: [90], moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [120, 60, 120, 60, 120] }[res.v] || 0); } catch (e) {} }
   const tx = voiceText(res, read);
   setTimeout(() => tts.say(tx), Math.min(ms, 900) + 60);
 }
@@ -875,6 +882,7 @@ function setResult(res, read, no) {
   tag.dataset.v = res.v;
   tn.hidden = !no; if (no) tn.textContent = no + '番';
   $('#tagWord').textContent = WORD[res.v] || '';
+  $('#tagWord').classList.toggle('long', (WORD[res.v] || '').length >= 4);
   $('#tagWhy').textContent = res.why || (res.v === 'idle' ? idleWhy() : res.v === 'reading' ? 'AIが配達証を読んでいます…' : '');
   const dl = $('#tagRead'); dl.textContent = '';
   if (read && res.v !== 'reading') {
@@ -887,14 +895,15 @@ function setResult(res, read, no) {
     const memo = [read.faded ? '字が薄い' : '', read.second ? '上位AIで読み直し' : '', read.engine !== 'manual' ? read.note : ''].filter(Boolean).join('／');
     if (memo) addDL(dl, 'AIメモ', memo);
   }
-  renderActs(res, read);
+  renderActs(res, read, no);
   if (res.v !== 'reading' && res.v !== 'idle') { tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); shown = { res, read }; }
   lastRes = res; lastRead = read || null;
 }
-function renderActs(res, read) {
+function renderActs(res, read, no) {
   const box = $('#tagAct'); box.textContent = '';
-  if (!read || res.v === 'reading' || res.v === 'idle') return;
   const add = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.addEventListener('click', fn); box.append(b); };
+  if (res.v === 'error' && no && fastList.some(x => x.no === no)) add('読めたので一覧から消す', () => { fastList = fastList.filter(x => x.no !== no); renderFast(); setResult({ v: 'idle' }); });
+  if (!read || res.v === 'reading' || res.v === 'idle') return;
   if (res.v !== 'error' && !(res.v === 'live' && !res.sub && !res.fuzzy)) add('原簿に登録', () => editEntry(fromRead(read)));
   if (res.m) add('該当の原簿', () => editEntry(res.m));
   add('修正して判定', () => manualSheet(read));
@@ -1034,60 +1043,96 @@ let bgList = [];
 function remember(map, k) { map.delete(k); map.set(k, Date.now()); if (map.size > 400) map.delete(map.keys().next().value); }
 const seenWithin = (map, k, ms) => { const t = map.get(k); return !!t && Date.now() - t < ms; };
 /* fast：どんどん読む（結果が出た順に番号を付ける。背景だけの撮影には番号を使わない） */
-async function processImage(images, how, code, fast, g) {
+/* 読めたかどうか：読めていなければ「もう一度」（紫）にして、かざし直してもらう。
+   転居は読みが多少あやしくても警告として残す。取り違え・還付/転送の要確認もそのまま */
+const RETRY = { lowconf: '読み取りに自信がありません（字が薄い・ピンぼけ・反射など）', noname: 'お届け先の名前が読めません', noaddr: 'お届け先の番地が読めません', cut: 'お届け先が枠から切れています', blank: '配達証の文字が読めません' };
+function retryCheck(res, read) {
+  if (!read || read.engine === 'manual' || res.v === 'moved' || res.v === 'error') return res;
+  if (res.v === 'check' && (res.sub === 'swap' || res.sub === 'relabel')) return res;
+  let sub = '';
+  if (res.sub === 'noname' || res.sub === 'noaddr') sub = res.sub;
+  else if (read.cut && res.v !== 'live') sub = 'cut';
+  else if (res.sub === 'lowconf' || read.confidence < Number(S.minConf)) sub = 'lowconf';
+  if (!sub) return res;
+  return { v: 'error', sub, why: (sub === 'lowconf' && read.faded ? '字が薄くて読み取りに自信がありません' : RETRY[sub]) + '。もう一度かざしてください', raw: res };
+}
+let capSeq = 0, failStreak = 0;
+const failMap = new Map();   /* 問番 → 読めなかった回数（同じ伝票は3回で「要確認」に切り替える） */
+const pendingNo = tr => { const x = tr && fastList.find(e => e.res.v === 'error' && e.tr === tr); return x ? x.no : 0; };
+/* fast：どんどん読む（結果が出た順に番号を付ける。背景だけの撮影には番号を使わない。かざし直しは同じ番号） */
+async function processImage(images, how, code, fast, g, capId) {
   fast = !!fast;
   if (!fast) setResult({ v: 'reading' });
-  let read;
+  let read = null, res;
   try { read = await ocr(images); }
-  catch (e) {
-    const res = { v: 'error', why: (e && e.message) || String(e) }, no = fast ? ++seq : 0;
-    if (fast) showFast(res, null, no);
-    else { setResult(res); if (isAuto(how)) { beep('error'); toast(res.why); } else announce(res); }
-    logH(res, null, how, no);
-    return;
+  catch (e) { res = { v: 'error', sub: 'sys', why: (e && e.message) || String(e) }; }
+  if (read) {
+    if (code) read.tracking = code;
+    if (!read.name && !read.address) {
+      if (how === '自動' && !code && !read.slip) {
+        /* 伝票が写っていない（背景など）。この景色を覚えて、次からは撮らない */
+        if (g) { bgList.unshift(g); if (bgList.length > 3) bgList.length = 3; }
+        if (fast) holdHint('伝票は写っていませんでした', 1500);
+        else if (shown) setResult(shown.res, shown.read); else setResult({ v: 'idle' });
+        return;
+      }
+      res = { v: 'error', sub: 'blank', why: RETRY.blank + '。文字が読める向きで、枠いっぱいに入れてもう一度かざしてください' };
+    } else res = retryCheck(decide(read), read);
   }
-  if (code) read.tracking = code;
-  if (!read.name && !read.address) {
-    if (how === '自動' && !code && !read.slip) {
-      /* 伝票が写っていない（背景など）。この景色を覚えて、次からは撮らない */
-      if (g) { bgList.unshift(g); if (bgList.length > 3) bgList.length = 3; }
-      if (fast) holdHint('伝票は写っていませんでした', 1500);
-      else if (shown) setResult(shown.res, shown.read); else setResult({ v: 'idle' });
-      return;
+  const tr = (read && read.tracking) || code || '';
+  if (res.v === 'error') {
+    failStreak++;
+    if (tr) {
+      recentCodes.delete(tr);   /* すぐにかざし直せるように、読み済みの扱いにしない */
+      const f = failMap.get(tr), n = f && Date.now() - f.t < 180000 ? f.n + 1 : 1;
+      failMap.set(tr, { n, t: Date.now() });
+      if (n >= 3 && res.sub !== 'sys' && read && (read.name || read.address)) {
+        /* 同じ伝票が3回読めない：読めた分で「要確認」にして、目で確かめてもらう */
+        const raw = res.raw || decide(read);
+        res = { v: 'check', sub: 'lowconf', why: '3回読んでもはっきりしません（AIの読み：' + (WORD[raw.v] || '') + '）。伝票を目で見て確かめてください', m: raw.m };
+      }
     }
-    const res = { v: 'error', why: '配達証の文字を読み取れませんでした。文字が読める向きで、枠いっぱいに入れてもう一度かざしてください' }, no = fast ? ++seq : 0;
-    if (fast) showFast(res, read, no); else { setResult(res, read); announce(res); }
+  }
+  if (res.v === 'error') {
+    const no = fast ? (pendingNo(tr) || ++seq) : 0;
+    /* まだ同じ伝票を持っていれば、そのまま撮り直せるようにする（続けて3回読めなければ、動かすまで待つ） */
+    if (res.sub !== 'sys' && capId === capSeq && failStreak < 3) { armed = true; sawMove = true; }
+    if (fast) showFast(res, read, no, tr); else { setResult(res, read); announce(res, read); showPill(res, 0); }
+    holdHint((no ? no + '番を' : '') + 'もう一度かざして', 4500, 'retry');
     logH(res, read, how, no);
     return;
   }
+  failStreak = 0;
+  if (tr) failMap.delete(tr);
   /* 同じ伝票の読み直しは知らせない。ただし問番が分からないときは、同じ宛先の別の荷物かもしれないので
      「居住」以外（転居・要確認など）は必ずもう一度知らせる（知らせ漏れより二重のほうが安全） */
-  const res = decide(read);
   const key = read.tracking ? 'T' + read.tracking : 'N' + GC.prep(read.name) + '|' + GC.prep(read.address), prev = recentKeys.get(key);
-  if (isAuto(how) && prev && Date.now() - prev.t < 30000 && (read.tracking || res.v === 'live')) {
+  if (isAuto(how) && prev && Date.now() - prev.t < 30000 && (read.tracking || res.v === 'live') && !pendingNo(tr)) {
     /* もう一度かざした同じ伝票：記録や一覧は増やさず、前と同じ番号でもう一度知らせる */
-    if (fast && prev.no) { setResult(res, read, prev.no); announceFast(res, read, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
-    else { setResult(res, read); announce(res, read); }
+    if (fast && prev.no) { setResult(res, read, prev.no); announceFast(res, read, prev.no); showPill(res, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
+    else { setResult(res, read); announce(res, read); showPill(res, 0); }
     return;
   }
-  const no = fast ? ++seq : 0;
+  const no = fast ? (pendingNo(tr) || ++seq) : 0;
   recentKeys.set(key, { t: Date.now(), no }); if (recentKeys.size > 400) recentKeys.delete(recentKeys.keys().next().value);
   if (read.tracking) remember(recentCodes, read.tracking);
-  if (fast) showFast(res, read, no); else { setResult(res, read); announce(res, read); }
+  if (fast) showFast(res, read, no, tr); else { setResult(res, read); announce(res, read); showPill(res, 0); }
   logH(res, read, how, no);
 }
 
 /* どんどん読む：結果を待たずに次を受け付け、例外だけ番号と名前で知らせる */
 let seq = 0, jobs = 0, fastList = [], fastLive = 0;
-function showFast(res, read, no) {
+function showFast(res, read, no, tr) {
+  /* かざし直した伝票（同じ番号）は、前の「もう一度」を新しい結果で置き換える */
+  fastList = fastList.filter(x => x.no !== no);
+  if (res.v === 'live') fastLive++; else { fastList.unshift({ no, res, read: read || null, tr: tr || '' }); if (fastList.length > 200) fastList.length = 200; }
   setResult(res, read, no);
-  if (res.v === 'live') fastLive++; else { fastList.unshift({ no, res, read: read || null }); if (fastList.length > 200) fastList.length = 200; }
-  renderFast(); announceFast(res, read, no);
+  renderFast(); announceFast(res, read, no); showPill(res, no);
 }
 function announceFast(res, read, no) {
   if (res.v === 'live') { beep('live'); if (S.sayLive) tts.say(no + '番、' + voiceText(res, null), true); return; }
   const ms = beep(res.v);
-  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [400] }[res.v] || 0); } catch (e) {} }
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate({ moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [120, 60, 120, 60, 120] }[res.v] || 0); } catch (e) {} }
   const who = read && read.name ? read.name + '様、' : '';
   setTimeout(() => tts.say(no + '番、' + who + voiceText(res, null), true), Math.min(ms, 900) + 60);
 }
@@ -1096,7 +1141,7 @@ function renderFast() {
   $('#fastBox').hidden = !(fastList.length || fastLive);
   $('#fbCount').textContent = fastList.length + '件';
   $('#fbLive').textContent = fastLive ? '居住' + fastLive + '件は省略' : '';
-  $('#fbList').innerHTML = fastList.map((x, i) => '<li><button type="button" class="fb-item" data-i="' + i + '"><span class="fb-no">' + x.no + '<small>番</small></span><span class="badge ' + esc(x.res.v) + '">' + esc(WORD[x.res.v] || '') + '</span><b>' + esc(x.read && x.read.name ? x.read.name : '（氏名なし）') + '</b><span class="fb-addr">' + nw(x.read ? (readAddr(x.read) || x.res.why) : x.res.why) + '</span></button></li>').join('');
+  $('#fbList').innerHTML = fastList.map((x, i) => '<li><button type="button" class="fb-item" data-i="' + i + '"><span class="fb-no">' + x.no + '<small>番</small></span><span class="badge ' + esc(x.res.v) + '">' + esc(WORD[x.res.v] || '') + '</span><b>' + esc(x.read && x.read.name ? x.read.name : '（氏名なし）') + '</b><span class="fb-addr">' + nw(x.res.v === 'error' ? x.res.why : (x.read ? (readAddr(x.read) || x.res.why) : x.res.why)) + '</span></button></li>').join('');
 }
 $('#fbList').addEventListener('click', e => {
   const b = e.target.closest('.fb-item'); if (!b) return;
@@ -1144,9 +1189,15 @@ function gray(r) {
 function mad(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 function edge(g) { let s = 0; for (let y = 0; y < 63; y++) for (let x = 0; x < 95; x++) { const i = y * 96 + x; s += Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + 96] - g[i]); } return s / 5985; }
 function setRing(p) { $('#ringF').style.strokeDashoffset = String(RC * (1 - p)); }
-let hintTxt = '', hintHoldUntil = 0;
-function setHint(t) { if (t !== hintTxt) { hintTxt = t; $('#hint').textContent = t; } }
-function holdHint(t, ms) { hintHoldUntil = performance.now() + ms; setHint(t); }
+let hintTxt = '', hintCls = '', hintHoldUntil = 0, pillT = 0;
+function setHint(t, cls) { cls = cls || ''; if (t !== hintTxt || cls !== hintCls) { hintTxt = t; hintCls = cls; const h = $('#hint'); h.textContent = t; h.className = 'hint' + (cls ? ' ' + cls : ''); } }
+function holdHint(t, ms, cls) { hintHoldUntil = performance.now() + ms; setHint(t, cls); }
+/* カメラの左上に、届いた結果を番号と色で一瞬出す（紫＝読めなかった） */
+function showPill(res, no) {
+  if (!scanning) return;
+  const p = $('#rpill'); p.className = 'rpill ' + res.v; p.textContent = (no ? no + '番 ' : '') + (WORD[res.v] || '');
+  p.hidden = false; clearTimeout(pillT); pillT = setTimeout(() => { p.hidden = true; }, res.v === 'error' ? 4500 : 2000);
+}
 function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function fastMode() { return S.flow === 'fast'; }
 function tick() {
@@ -1232,6 +1283,7 @@ async function capture(how, g, code) {
   if (!g && !prevG) { const r0 = guideRect(false); if (r0) { try { g = gray(r0); } catch (e) {} } }
   g = g || prevG;
   armed = false; sawMove = false; lastShotAt = performance.now(); lastShotG = g; stableMs = 0;
+  const capId = ++capSeq;
   if (code) { lastCode = code; lastCodeAt = performance.now(); remember(recentCodes, code); }
   if (!fast) busy = true;
   flash(); beep('tick');
@@ -1245,9 +1297,9 @@ async function capture(how, g, code) {
   calls.push(t);
   if (fast) {
     jobs++; updQueue(); holdHint('受付 → 次の伝票へ', 900);
-    processImage(images, how, code, true, g || null).catch(e => setResult({ v: 'error', why: e.message || String(e) })).finally(() => { jobs--; updQueue(); });
+    processImage(images, how, code, true, g || null, capId).catch(e => setResult({ v: 'error', why: e.message || String(e) })).finally(() => { jobs--; updQueue(); });
   } else {
-    try { await processImage(images, how, code, false, g || null); }
+    try { await processImage(images, how, code, false, g || null, capId); }
     catch (e) { setResult({ v: 'error', why: e.message || String(e) }); }
     finally { busy = false; prevG = null; stableMs = 0; }
   }
@@ -1282,7 +1334,7 @@ async function startScan() {
   $('#torchBtn').hidden = !caps.torch; torchOn = false; $('#torchBtn').setAttribute('aria-pressed', 'false');
   track.addEventListener('ended', () => { if (scanning) { stopScan(false); toast('カメラが止まりました'); } });
   scanning = true; busy = false; armed = true; sawMove = false; prevG = null; lastShotG = null; stableMs = 0; lastTick = performance.now();
-  lastCode = ''; seenCode = ''; stableSince = performance.now(); bgList = []; recentKeys.clear(); recentCodes.clear();
+  lastCode = ''; seenCode = ''; stableSince = performance.now(); bgList = []; recentKeys.clear(); recentCodes.clear(); failMap.clear(); failStreak = 0;
   document.body.classList.add('scanning'); $('#ph').hidden = true; $('#diag').hidden = !S.diag;
   updCtrl(); keepAwake(true); setResult({ v: 'idle' });
   if (S.barcode) initBarcode();
@@ -1294,7 +1346,7 @@ function stopScan(byUser) {
   if (byUser) wantScan = false;
   scanning = false; clearInterval(loopT);
   if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
-  stream = null; track = null; V.srcObject = null; torchOn = false;
+  stream = null; track = null; V.srcObject = null; torchOn = false; $('#rpill').hidden = true;
   document.body.classList.remove('scanning'); $('#ph').hidden = false; $('#torchBtn').hidden = true; $('#diag').hidden = true;
   setRing(0); setHint(''); updCtrl(); keepAwake(false);
   if (!lastRes || lastRes.v === 'idle') setResult({ v: 'idle' });
@@ -1444,7 +1496,7 @@ function addSamples() {
 function afterGChange() {
   if (cur === 'genbo') renderG();
   renderScanAux();
-  if (lastRead && lastRes && ['live', 'moved', 'check', 'none'].indexOf(lastRes.v) >= 0) setResult(decide(lastRead), lastRead);
+  if (lastRead && lastRes && ['live', 'moved', 'check', 'none'].indexOf(lastRes.v) >= 0) setResult(retryCheck(decide(lastRead), lastRead), lastRead);
 }
 function editEntry(e) {
   const isNew = !!e._new;
