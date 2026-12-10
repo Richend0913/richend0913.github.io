@@ -146,6 +146,24 @@ body:not(.scanning) .ring{display:none}
 .hh-addr{flex:1 1 auto;font-size:17px;line-height:1.4;overflow-wrap:anywhere}.hh-n{display:inline-block;margin-left:8px;font-size:14px;font-weight:700;color:var(--g4)}
 .hh-add{flex:none;min-height:36px;border-radius:var(--r);border:1px solid var(--g3);background:var(--w);color:var(--k);font-size:14px;padding:0 10px;white-space:nowrap}
 .hh .item{padding:10px 2px}
+/* 集合住宅：住所 → 部屋 → 家族。見出しを押すと開く（「>」が下を向く） */
+.pl{border-top:3px solid var(--k);margin-top:18px}.list .pl:first-child{margin-top:0}
+.pl-head,.un-head{width:100%;display:grid;align-items:center;background:none;border:0;text-align:left;color:var(--k)}
+.pl-head{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:9px 0 9px}
+.pl-addr{font-size:17px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.pl-sum{grid-column:1;font-size:14px;font-weight:700;color:var(--g4)}
+.pl-head .chev{grid-column:2;grid-row:1 / span 2}
+.chev{display:block;width:12px;height:12px;margin:0 8px 0 2px;border-right:3px solid var(--k);border-bottom:3px solid var(--k);transform:rotate(-45deg)}
+[aria-expanded=true]>.chev{transform:rotate(45deg);margin-bottom:6px}
+.pl-body{margin:0 0 4px 4px;padding-left:12px;border-left:3px solid var(--k)}
+.un{border-top:1px solid var(--g2)}
+.un-head{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:54px;padding:6px 0}
+.un-room{font-size:19px;white-space:nowrap}.un-sum{font-size:14px;color:var(--g4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.un-body{padding:0 0 12px 2px}
+.fam-row{display:grid;gap:8px;border-top:1px solid var(--g2);padding:10px 2px 12px}
+.fam-sei{font-size:19px}.fam-n{font-size:14px;font-weight:700;color:var(--g4)}
+.fam-mei{display:flex;flex-wrap:wrap;gap:8px}
+.item.mei{width:auto;display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border:2px solid var(--k);border-radius:var(--r);font-size:19px;font-weight:700}
+.hh-add.in{display:block;margin:10px 0 2px}
 .pend{display:flex;align-items:center;gap:10px;border:2px solid var(--k);border-radius:var(--r);padding:10px 12px;margin:10px 0}
 .pend div{flex:1 1 auto;display:grid;gap:2px}.pend span{font-size:14px;color:var(--g4)}.pend .btn{flex:none}
 /* 設定：区切り線で分けた章 */
@@ -411,7 +429,7 @@ body.veil>*{visibility:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.6</p>
+  <p class="small mute">原簿チェッカー 試作版 0.6.1</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -430,6 +448,7 @@ body.veil>*{visibility:hidden}
     <li><b>聞く</b>　居住は短い音だけ。転居・要確認・登録なしは「3番、山田様、転居です」のように番号と宛名で知らせ、「今回の注意」に残ります。紫の「もう一度」は読めなかった伝票です。</li>
     <li><b>確認する</b>　原簿で居住を確かめられなかった宛先は「確認が必要」にたまります。現地で確認が取れたら「居住」、転居していたら「転居」を選ぶだけで原簿に入ります。確かめられなかったら「確認できず」（原簿なし）。次に同じ宛先の荷物が来ると、もう一度「確認が必要」に出ます。</li>
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
+    <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
@@ -555,7 +574,30 @@ var GC = (function () {
       if (rr) { rm = rr[1]; tail = tail.slice(0, rr.index); }
     }
     tail = tail.replace(/号室$/, '').replace(/-+$/, '');
-    return { town: town, nums: nums, bldg: normBldg(tail), room: normRoom(room || rm) };
+    var wj = wingJoin(normBldg(tail), normRoom(room || rm));
+    return { town: town, nums: nums, bldg: wj.bldg, room: wj.room, rc: roomCore(wj.room) };
+  }
+  /* 部屋番号の芯：頭の棟の記号を外した形（A201 → 201）。送る人が棟の記号を書かないこともあるので、
+     「同じ人かどうか」は芯で見る（A201 の山田さんと 201 の山田さんは同じ人）。「同じ部屋かどうか」は記号つきで見る（A201 と B201 は別の部屋） */
+  function roomCore(r) { return String(r || '').replace(/^[A-Z](?=[0-9])/, ''); }
+  /* 部屋番号の合い方：同じ＝1、片方だけ棟の記号が無くて数字が同じ＝0.85（たぶん同じ部屋）、ちがう＝0 */
+  function roomFit(a, b) {
+    if (a === b) return 1;
+    var ca = roomCore(a), cb = roomCore(b);
+    return ca === cb && (ca === a || cb === b) ? 0.85 : 0;
+  }
+  /* 棟の記号（A・B など）は、建物名の終わりに付いていても、部屋番号の頭に付いていても、同じ部屋として扱う。
+     「ハイツA 201」＝「ハイツ A201」＝「ハイツA棟 201号室」＝「ハイツ A-201」 → 建物「ハイツ」・部屋「A201」
+     （同じ人が、書き方のちがいだけで2人ぶん登録されるのを防ぐ）。b・r は、そろえた形の建物名と部屋番号 */
+  var reWing = /(^|[^A-Z0-9])([A-Z])(?:号棟|号館|棟|館)?$/;
+  function wingJoin(b, r) {
+    if (!r) return { bldg: b, room: r };
+    var m = b.match(reWing);
+    if (!m) return { bldg: b, room: r };
+    var w = m[2], base = b.slice(0, m.index + m[1].length);
+    if (/^[0-9]/.test(r)) return { bldg: base, room: w + r };          /* ハイツA ＋ 201 → A201 */
+    if (r.charAt(0) === w && /^[A-Z][0-9]/.test(r)) return { bldg: base, room: r };   /* ハイツA ＋ A201 → A201 */
+    return { bldg: b, room: r };
   }
 
   function sufLen(a, b) { var n = 0; while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++; return n; }
@@ -599,7 +641,7 @@ var GC = (function () {
     var tf = t === true ? 1 : t === 'fuzzy' ? (pe === 1 ? 1 : 0.8) : t === null ? (pe === 1 ? 0.9 : 0.6) : (pe === 1 ? 0.8 : 0);
     if (!tf) return 0;
     var pf = (pe === 1 || pe === -1) ? 1 : (pe === 2 && t === true ? 0.85 : 0.3);
-    var rf = (qr && er) ? (qr === er ? 1 : 0) : ((qr || er) ? 0.85 : 1);
+    var rf = (qr && er) ? roomFit(qr, er) : ((qr || er) ? 0.85 : 1);
     if (!rf) return 0;
     var bf = 1;
     if (q.bldg && e.bldg && 1 - lev(q.bldg, e.bldg) / Math.max(q.bldg.length, e.bldg.length) < 0.5) bf = 0.85;
@@ -852,7 +894,7 @@ var GC = (function () {
   }
   function entryKey(e) {
     if (!e._a) prepEntry(e);
-    return [e._a.town.slice(-2), e._a.nums.join('-'), e._a.room, e._n.full].join('|');
+    return [e._a.town.slice(-2), e._a.nums.join('-'), e._a.rc, e._n.full].join('|');
   }
   /* 1つの欄に書いた住所を「郵便番号・番地まで・建物名・部屋番号」に分ける（かんたん追加用）。town は番地より前の文字 */
   var reZoneTok = new RegExp('^([0-9]+|[' + KN + ']+)(丁目|番地の?|番(?!町)|号(?!室)|-|[のノ](?=[0-9' + KN + '])|ー(?=[0-9]))?');
@@ -962,6 +1004,58 @@ var GC = (function () {
       else { if (e._a.town.length > g.town.length) g.town = e._a.town; if (!g.post && e._p.length === 7) g.post = e._p; if (!g.bl && e._a.bldg) g.bl = e._a.bldg; }
       g.items.push(e);
     }
+    /* 棟の記号を書いていない部屋（201）：同じ番地に、同じ数字で棟の記号つきの部屋（A201）が1つだけあれば、同じ部屋として合わせる。
+       A201 と B201 の両方があるときは、どちらか決められないので、そのまま別にしておく */
+    var drop = [], w, c, t, wing = {}, ws;
+    for (i = 0; i < out.length; i++) { g = out[i]; if (g.nums.length && g.room && roomCore(g.room) !== g.room) { nk = g.nums.join('-') + '|' + roomCore(g.room); (wing[nk] || (wing[nk] = [])).push(g); } }   /* 棟の記号つきの部屋を、番地＋数字で引けるようにしておく */
+    for (i = 0; i < out.length; i++) {
+      g = out[i]; if (!g.nums.length || !g.room || roomCore(g.room) !== g.room) continue;
+      ws = wing[g.nums.join('-') + '|' + g.room]; if (!ws) continue;
+      c = [];
+      for (j = 0; j < ws.length; j++) { w = ws[j]; if (sameTown(w.town, g.town) && postOk(w.post, g.post) && bldOk(w.bl, g.bl)) c.push(w); }
+      if (c.length !== 1) continue;
+      t = c[0];
+      for (j = 0; j < g.items.length; j++) t.items.push(g.items[j]);
+      if (g.town.length > t.town.length) t.town = g.town; if (!t.post && g.post) t.post = g.post; if (!t.bl && g.bl) t.bl = g.bl;
+      drop.push(g);
+    }
+    return drop.length ? out.filter(function (x) { return drop.indexOf(x) < 0; }) : out;
+  }
+  /* 表示用の建物名：棟の記号を部屋番号に寄せたとき（ハイツA ＋ 201 → A201）は、建物名から記号を外した形（ハイツ） */
+  function unitBldg(e) {
+    if (!e._a) prepEntry(e);
+    var b = tidy(e.bldg).replace(/\s*号室$/, ''), m = b.match(/^(.*?)\s*([A-Za-z])\s*(?:号棟|号館|棟|館)?$/);
+    if (m && !/[A-Za-z0-9]$/.test(m[1]) && /^[A-Z][0-9]/.test(e._a.room) && e._a.room.charAt(0) === m[2].toUpperCase()) return m[1].trim();
+    return b;
+  }
+  /* 住所にまとめる：同じ番地（町も同じ）の世帯を1つの住所にまとめる。部屋番号がちがう世帯は、その中に部屋ごとに並ぶ。
+     返す形：[{ town, nums, post, bldg（全部の部屋に共通の建物名。ちがう建物がまじるときは空）, mixed, n（人数）, units: [世帯…] }]
+     世帯には bldgText（表示用の建物名）を付ける */
+  function places(entries) {
+    var hs = households(entries), by = {}, out = [], i, j, h, k, list, p, names, same, bare;
+    for (i = 0; i < hs.length; i++) {
+      h = hs[i]; p = null;
+      if (h.nums.length) {
+        k = h.nums.join('-'); list = by[k] || (by[k] = []);
+        for (j = 0; j < list.length; j++) if (sameTown(list[j].town, h.town) && postOk(list[j].post, h.post)) { p = list[j]; break; }
+      } else { k = '?' + tidy(h.items[0].addr); list = by[k] || (by[k] = []); p = list[0] || null; }
+      if (!p) { p = { town: h.town, nums: h.nums, post: h.post, bldg: '', mixed: false, n: 0, units: [] }; list.push(p); out.push(p); }
+      else { if (h.town.length > p.town.length) p.town = h.town; if (!p.post && h.post) p.post = h.post; }
+      h.bldgText = most(h.items.map(unitBldg));
+      p.units.push(h); p.n += h.items.length;
+    }
+    for (i = 0; i < out.length; i++) {
+      p = out[i];
+      names = []; bare = false;
+      for (j = 0; j < p.units.length; j++) { if (p.units[j].bldgText) names.push(p.units[j].bldgText); else if (!p.units[j].room) bare = true; }
+      same = true;
+      for (j = 1; j < names.length; j++) if (!bldOk(normBldg(names[0]), normBldg(names[j]))) { same = false; break; }
+      /* 建物名が1つにそろう（建物名を書いていない部屋はあってよい）なら、住所の見出しに出す。
+         ちがう建物がまじる・建物名も部屋番号も無い世帯（戸建て）がまじるときは、部屋ごとに建物名を出す */
+      p.mixed = p.units.length > 1 && (!same || (bare && names.length > 0));
+      p.bldg = p.mixed ? '' : most(names);
+      p.units.sort(function (a, b) { return (a.room ? 1 : 0) - (b.room ? 1 : 0) || String(a.bldgText || '').localeCompare(String(b.bldgText || ''), 'ja') || String(a.room).localeCompare(String(b.room), 'ja', { numeric: true }); });
+    }
     return out;
   }
   function most(arr) { var c = {}, b = '', n = 0, i; for (i = 0; i < arr.length; i++) { if (!arr[i]) continue; c[arr[i]] = (c[arr[i]] || 0) + 1; if (c[arr[i]] > n) { n = c[arr[i]]; b = arr[i]; } } return b; }
@@ -1020,6 +1114,8 @@ var GC = (function () {
         if (!nw.memo && od.memo) nw.memo = od.memo;
         if (!nw.postal && od.postal) nw.postal = od.postal;
         if (!nw.bldg && od.bldg) nw.bldg = od.bldg;
+        /* 部屋番号は、棟の記号つきのほう（A201）を残す。記号なし（201）のほうが新しくても、くわしいほうを生かす */
+        if (od._a && nw._a && od._a.room !== nw._a.room && od._a.rc === nw._a.rc && nw._a.room === nw._a.rc) { nw.bldg = od.bldg; nw.room = od.room; }
         /* 町名は、詳しく書いてあるほう（横浜市南区永田東…）を残す */
         if (od._a && nw._a && od._a.town.length > nw._a.town.length && sameTown(od._a.town, nw._a.town) && od._a.nums.join('-') === nw._a.nums.join('-')) nw.addr = od.addr;
         prepEntry(nw);
@@ -1064,7 +1160,7 @@ var GC = (function () {
   }
   function toCSV(rows) { return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n'; }
 
-  return { PROMPT: PROMPT, HEAD: HEAD, earlyObj: earlyObj, tidy: tidy, canonAddr: canonAddr, canonName: canonName, canonEntry: canonEntry, sameTown: sameTown, households: households, harmonize: harmonize, tidyAll: tidyAll, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
+  return { PROMPT: PROMPT, HEAD: HEAD, earlyObj: earlyObj, tidy: tidy, canonAddr: canonAddr, canonName: canonName, canonEntry: canonEntry, sameTown: sameTown, households: households, places: places, unitBldg: unitBldg, wingJoin: wingJoin, roomCore: roomCore, roomFit: roomFit, harmonize: harmonize, tidyAll: tidyAll, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
 })();
 /*CORE-END*/
 </script>
@@ -1427,13 +1523,21 @@ const ready = (async () => {
     D = D.filter(t => t && t.k && t.t >= Date.now() - 180 * 864e5); if (D.length !== nd) persist('del');
     /* 0.5：すでに入っている原簿も、書き方をそろえて世帯にまとめる（1回だけ。内容が変わったら保存し直す） */
     let pre = null;
-    if (G.length && store.get(K.tidy, 0) !== 5) {
+    if (G.length && store.get(K.tidy, 0) !== 6) {   /* 5＝0.5 の書き方そろえ、6＝0.6.1 の「棟の記号（A・B）のちがいだけの二重登録」をまとめる */
       const r = GC.tidyAll(G); G = r.list;
       const sig = l => l.map(e => [e.postal, e.addr, e.bldg, e.room, e.name, e.status].join('\u0001')).sort().join('\u0002');
       if (r.changed || (raw0 && sig(G) !== sig(raw0))) { if (raw0 && raw0.length) pre = raw0; persist('genbo'); }   /* そろえる前の原簿を控えておく（設定の「データの保管」から戻せる） */
     }
     raw0 = null;
-    store.set(K.tidy, 5);
+    /* 0.6.1：同じ人の鍵の決め方を変えた（部屋番号は、棟の記号を外した形で見る）。削除の記録・「確認できず」の控えの鍵も、同じ決め方に直す */
+    if (store.get(K.tidy, 0) !== 6) {
+      const rk = x => { try { return x && x.name && x.addr ? GC.entryKey(GC.prepEntry({ postal: x.postal || '', addr: x.addr, bldg: x.bldg || '', room: x.room || '', name: x.name })) : (x && x.k); } catch (e) { return x && x.k; } };
+      let nD = 0, nU = 0;
+      D.forEach(t => { const k = rk(t); if (k && k !== t.k) { t.k = k; nD++; } });
+      U.forEach(u => { const k = rk(u); if (k && k !== u.k) { u.k = k; nU++; } });
+      if (nD) persist('del'); if (nU) persist('unk');
+    }
+    store.set(K.tidy, 6);
     const nu = U.length; U = U.filter(u => u && u.k && u.t >= Date.now() - 180 * 864e5); if (U.length !== nu) persist('unk');
     /* だれが登録したかの印が無い分（0.5 までに入れた分）は、この端末の利用者が登録したものとして扱う */
     if (vault.on) { let nOwn = 0; const me = meRef(); G.forEach(e => { if (!e.own) { e.own = me; nOwn++; } }); if (nOwn) persist('genbo'); }
@@ -1723,7 +1827,7 @@ function renderActs(res, read, no) {
   if (res.reg === 'new' && res.undo) { add('登録を取り消す', () => { const u = res.undo; res.undo = null; undoAdd(u); regStat.add = Math.max(0, regStat.add - 1); renderRegBar(); setResult({ v: 'idle' }); }); if (res.m) add('内容を直す', () => editEntry(res.m)); return; }
   if (res.reg === 'same') { if (res.m) add('該当の原簿', () => editEntry(res.m)); return; }
   if (res.sub === 'regMoved' && res.m) { add('居住に直す', () => { quickReg(read, 'live'); setResult({ v: 'live', reg: 'same', word: '登録済み', why: '居住に直しました', m: res.m }, read, no); }); add('該当の原簿', () => editEntry(res.m)); return; }
-  if (res.sub === 'regFuzzy') { add('別の人として原簿に入れる', () => quickReg(read, 'live')); if (res.m) add('該当の原簿', () => editEntry(res.m)); return; }
+  if (res.sub === 'regFuzzy' || res.sub === 'regRoom') { add(res.sub === 'regRoom' ? 'この部屋番号で原簿に入れる' : '別の人として原簿に入れる', () => quickReg(read, 'live')); if (res.m) add('該当の原簿', () => editEntry(res.m)); return; }
   /* 原簿で確かめられなかった宛先は、確認が取れていればここから1タップで原簿に入れられる */
   if (needsConfirm(res) && read.name && read.address) { add('居住で登録', () => quickReg(read, 'live')); add('転居で登録', () => quickReg(read, 'moved')); }
   else if (res.v === 'live' && res.sub === 'family' && !res.fuzzy && read.name && read.address) add('家族として原簿に入れる', () => quickReg(read, 'live'));   /* 同じ住所・同じ姓の人：1タップで同じ世帯に入る */
@@ -2182,6 +2286,8 @@ function regApply(res, read) {
   const ne = GC.prepEntry(GC.canonEntry(fromRead(read, 'live'))), nk = ne._a.nums.join('-');
   const near = nk ? G.find(x => x._a && x._n && x._a.nums.join('-') === nk && x._a.room === ne._a.room && GC.sameTown(x._a.town, ne._a.town) && lookalike(x._n.full, ne._n.full)) : null;
   if (near) return hold('regFuzzy', '原簿の「' + near.name + '」と1文字だけちがいます（読みちがいかもしれません）。同じ人なら、このままで大丈夫です。別の人なら「別の人として原簿に入れる」を押してください', near);
+  const other = nk ? G.find(x => x._a && x._n && x._a.nums.join('-') === nk && x._a.room !== ne._a.room && x._n.full === ne._n.full && GC.sameTown(x._a.town, ne._a.town)) : null;
+  if (other) return hold('regRoom', '同じ番地の' + (other._a.room ? fmtRoom(other._a.room) : '、部屋番号のない登録') + 'に、同じ名前の人がいます（部屋番号の読みちがいかもしれません）。同じ人なら、このままで大丈夫です。別の部屋の人なら「この部屋番号で原簿に入れる」を押してください', other);
   const e = fromRead(read, 'live'); delete e._new; e.src = '完了配達証'; e.updatedAt = Date.now(); e.by = S.by || ''; e.cf = e.updatedAt;
   const u = addEntries([e]);
   regStat.add++; renderRegBar(); afterGChange();
@@ -2875,36 +2981,90 @@ function manualSheet(pre) {
 }
 
 /* ---------- 原簿 ---------- */
-let gFilter = 'all', gQuery = '', gLimit = 200;
+let gFilter = 'all', gQuery = '', gLimit = 150;
+const gOpen = new Set();                       /* 開いている住所・部屋（鍵） */
+let gReveal = new Set(), gUnits = new Map();   /* gReveal：次に描くとき開いて見せる人（登録・変更した直後）。gUnits：鍵 → 部屋（開いたときに中身を描く） */
+const reveal = ids => { ids.forEach(i => { if (i) gReveal.add(i); }); while (gReveal.size > 6) gReveal.delete(gReveal.values().next().value); };
 const cmpArr = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
 const cmpEntry = (a, b) => a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
 const metaOf = e => [fmtDate(e.updatedAt), e.own && vault.me && e.own.i !== vault.me.id ? e.own.n + ' 登録' : '', e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・');
 const stLabel = st => (st === 'moved' ? '転居' : '居住');
+const seiMei = nm => { nm = String(nm || '').trim().replace(/\s+/g, ' '); const i = nm.indexOf(' '); return i > 0 ? [nm.slice(0, i), nm.slice(i + 1)] : ['', nm]; };
+const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'ja');
+const itemRow = x => '<button type="button" class="item" data-id="' + esc(x.id) + '" data-name="' + esc(x.name || '') + '"><span class="it-top"><span class="badge ' + (x.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(x.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(x)) + '</span></span>' + (x.memo ? '<span class="it-memo">' + esc(x.memo) + '</span>' : '') + '</button>';
+/* 世帯（同じ家・同じ部屋）の中身。居住の人は姓ごとにまとめる：同じ姓は1回だけ書いて、名を並べる（家族）。
+   姓のちがう同居の人は別の行。転居した人は1人ずつ。名を押すと、その人の登録を開く */
+function famHTML(items) {
+  const live = items.filter(e => e.status !== 'moved').sort(byName), moved = items.filter(e => e.status === 'moved').sort(byName);
+  const groups = [], by = new Map();
+  for (const e of live) { const sei = seiMei(e.name)[0], k = sei || '\u0000' + e.id; let g = by.get(k); if (!g) { g = { sei, list: [] }; by.set(k, g); groups.push(g); } g.list.push(e); }
+  let h = '';
+  for (const g of groups) {
+    if (g.list.length === 1) { h += itemRow(g.list[0]); continue; }
+    const last = g.list.reduce((a, e) => Math.max(a, e.updatedAt || 0), 0), who = [];
+    g.list.forEach(e => { if (e.own && vault.me && e.own.i !== vault.me.id && who.indexOf(e.own.n) < 0) who.push(e.own.n); });
+    h += '<div class="fam-row"><span class="it-top"><span class="badge live">居住</span><b class="fam-sei">' + esc(g.sei) + '</b><span class="fam-n">' + g.list.length + '人</span><span class="it-meta">' + esc([fmtDate(last), who.length ? who.join('・') + ' 登録' : '', g.list[0].src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・')) + '</span></span>' +
+      '<span class="fam-mei">' + g.list.map(e => '<button type="button" class="item mei" data-id="' + esc(e.id) + '" data-name="' + esc(e.name || '') + '" aria-label="' + esc(e.name || '') + '">' + esc(seiMei(e.name)[1]) + '</button>').join('') + '</span>' +
+      g.list.filter(e => e.memo).map(e => '<span class="it-memo">' + esc(seiMei(e.name)[1] + '：' + e.memo) + '</span>').join('') + '</div>';
+  }
+  for (const e of moved) h += itemRow(e);
+  return h;
+}
+/* 閉じているときの要約：居住の人の姓（同じ姓は1回）と人数 */
+function unitSum(items) {
+  const live = items.filter(e => e.status !== 'moved').sort(byName), seis = [];
+  for (const e of live) { const sm = seiMei(e.name), x = sm[0] || sm[1]; if (x && seis.indexOf(x) < 0) seis.push(x); }
+  const nm = items.length - live.length;
+  if (items.length === 1) return (items[0].name || '（氏名なし）') + (nm ? '（転居）' : '');   /* 1人だけの部屋は、開かなくても名前が分かるように */
+  return (seis.length ? seis.slice(0, 3).join('・') + (seis.length > 3 ? ' ほか' : '') + '　' : '') + items.length + '人' + (nm ? (live.length ? '（うち転居' + nm + '）' : '（転居）') : '');
+}
+const unitBody = u => famHTML(u.items) + '<button type="button" class="hh-add in" data-id="' + esc(u.items[0].id) + '">＋ 人を追加</button>';
 function renderG() {
   const raw = GC.prep(gQuery).replace(/\s+/g, ''), q = GC.kata(raw);
   /* 探すときも書き方の違いを気にしなくてよいように、探す言葉もそろえた書き方に直して両方で探す（2丁目16 → 2-16） */
   const q2 = q && /[0-9一二三四五六七八九十]/.test(raw) ? GC.kata(GC.prep(GC.canonAddr(gQuery, '', '').addr).replace(/\s+/g, '')) : '';
   let list = gFilter === 'all' ? G : G.filter(e => e.status === gFilter);
-  if (q) list = list.filter(e => { const hay = GC.kata(GC.prep([e.postal, fmtPostal(e.postal), e.addr, e.bldg, e.room, e.name, e.kana, e.memo].join(' ')).replace(/\s+/g, '')); return hay.indexOf(q) >= 0 || (q2 && hay.indexOf(q2) >= 0); });
+  if (q) list = list.filter(e => { const hay = GC.kata(GC.prep([e.postal, fmtPostal(e.postal), e.addr, e.bldg, e.room, e._a ? e._a.room : '', e.name, e.kana, e.memo].join(' ')).replace(/\s+/g, '')); return hay.indexOf(q) >= 0 || (q2 && hay.indexOf(q2) >= 0); });
   const nm = G.filter(e => e.status === 'moved').length;
   $('#gCount').textContent = GC.households(G).length + '世帯・' + G.length + '人（居住 ' + (G.length - nm) + '・転居 ' + nm + '）';
   renderPend();
   const ul = $('#gList');
   if (!G.length) { ul.innerHTML = '<li class="empty">原簿はまだ空です。<br>「＋ 追加」で登録するか、ほかの人が渡してくれたファイルを「受け取る」で開きます。スキャンした伝票からも、確認が取れたものを登録できます。<div class="row center wrap" style="margin-top:12px"><button type="button" class="btn pri" id="gSam">サンプル原簿を入れる</button></div></li>'; $('#gSam').addEventListener('click', addSamples); return; }
   if (!list.length) { ul.innerHTML = '<li class="empty">条件に合う登録はありません</li>'; return; }
-  /* 世帯（同じ住所）ごとに1つにまとめて表示する。書き方や郵便番号の有無が違っても、同じ住所なら同じ世帯。
-     「＋ 人を追加」で、同じ住所に名前だけ足せる */
-  const hs = GC.households(list).sort((a, b) => cmpEntry(a.items[0], b.items[0]));
+  /* 住所（番地）ごとに1つにまとめる。
+     ・その住所に世帯が1つ（戸建て・部屋が1つだけ）：住所の下に、そのまま家族を並べる
+     ・部屋番号のちがう世帯がいくつもある（集合住宅）：住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出る
+     さがしているとき（名前・住所を打っているとき）は、見つかった所をはじめから開いておく */
+  const ps = GC.places(list).sort((a, b) => cmpEntry(a.units[0].items[0], b.units[0].items[0]));
+  const openAll = !!q;
+  gUnits = new Map();
   let html = '', shown = 0, rest = 0;
-  for (const h of hs) {
-    if (shown >= gLimit) { rest += h.items.length; continue; }
-    const its = h.items.slice().sort((a, b) => (a.status === 'moved') - (b.status === 'moved') || (a.name || '').localeCompare(b.name || '', 'ja')), e = its[0];
-    html += '<li class="hh"><div class="hh-head"><span class="hh-addr">' + nw(fmtAddr(e)) + (its.length > 1 ? '<span class="hh-n">' + its.length + '人</span>' : '') + '</span><button type="button" class="hh-add" data-id="' + esc(e.id) + '">＋ 人を追加</button></div>';
-    for (const x of its) html += '<button type="button" class="item" data-id="' + esc(x.id) + '"><span class="it-top"><span class="badge ' + (x.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(x.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(x)) + '</span></span>' + (x.memo ? '<span class="it-memo">' + esc(x.memo) + '</span>' : '') + '</button>';
-    html += '</li>';
-    shown += its.length;
+  for (const p of ps) {
+    if (shown >= gLimit) { rest++; continue; }
+    shown++;
+    if (p.units.length === 1) {
+      const its = p.units[0].items, e = its[0];
+      html += '<li class="hh"><div class="hh-head"><span class="hh-addr">' + nw(fmtAddr(e)) + (its.length > 1 ? '<span class="hh-n">' + its.length + '人</span>' : '') + '</span><button type="button" class="hh-add" data-id="' + esc(e.id) + '">＋ 人を追加</button></div>' + famHTML(its) + '</li>';
+      continue;
+    }
+    const first = p.units[0].items[0], pk = 'P|' + (p.nums.length ? p.nums.join('-') + '|' + p.town.slice(-3) : '?' + (first.addr || ''));
+    if (p.units.some(u => u.items.some(e => gReveal.has(e.id)))) gOpen.add(pk);
+    const pOpen = openAll || gOpen.has(pk);
+    let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
+    const head = [p.post ? '〒' + fmtPostal(p.post) : '', addr, p.bldg].filter(Boolean).join(' ');
+    html += '<li class="pl" data-k="' + esc(pk) + '"><button type="button" class="pl-head" aria-expanded="' + pOpen + '"><span class="pl-addr">' + nw(head) + '</span><span class="pl-sum">' + p.units.length + (p.mixed ? '世帯・' : '部屋・') + p.n + '人</span><i class="chev" aria-hidden="true"></i></button><div class="pl-body"' + (pOpen ? '' : ' hidden') + '>';
+    for (const u of p.units) {
+      const uk = pk + '|U|' + u.room + '|' + (p.mixed ? GC.prep(u.bldgText || '') : '');
+      if (u.items.some(e => gReveal.has(e.id))) gOpen.add(uk);
+      const uOpen = openAll || gOpen.has(uk);
+      gUnits.set(uk, u);
+      const label = (p.mixed && u.bldgText ? u.bldgText + ' ' : '') + (u.room ? fmtRoom(u.room) : p.mixed ? (u.bldgText ? '' : '建物名なし') : '部屋番号なし');
+      html += '<div class="un" data-k="' + esc(uk) + '"><button type="button" class="un-head" aria-expanded="' + uOpen + '"><b class="un-room">' + esc(label.trim()) + '</b><span class="un-sum">' + esc(unitSum(u.items)) + '</span><i class="chev" aria-hidden="true"></i></button><div class="un-body"' + (uOpen ? ' data-f="1">' + unitBody(u) : ' hidden>') + '</div></div>';
+    }
+    html += '<button type="button" class="hh-add in pl-add" data-addr="' + esc([addr, p.bldg].filter(Boolean).join(' ')) + '" data-postal="' + esc(p.post || '') + '">＋ この住所に部屋を追加</button></div></li>';
   }
-  if (rest) html += '<li><button type="button" class="btn" id="gMore" style="width:100%">さらに表示（残り' + rest + '人）</button></li>';
+  gReveal = new Set();
+  if (rest) html += '<li><button type="button" class="btn" id="gMore" style="width:100%">さらに表示（残り' + rest + 'か所）</button></li>';
   ul.innerHTML = html;
   const more = $('#gMore'); if (more) more.addEventListener('click', () => { gLimit += 300; renderG(); });
 }
@@ -2914,14 +3074,24 @@ function renderPend() {
   const b = $('#gPendGo'); if (b) b.addEventListener('click', () => confirmSheet(n ? 'need' : 'unk'));
 }
 $('#gList').addEventListener('click', e => {
+  const ph = e.target.closest('.pl-head, .un-head');
+  if (ph) {   /* 住所・部屋の見出し：開け閉め。部屋の中身は、はじめて開いたときに描く */
+    const box = ph.parentElement, k = box.dataset.k, open = ph.getAttribute('aria-expanded') !== 'true', body = ph.nextElementSibling;
+    ph.setAttribute('aria-expanded', String(open)); body.hidden = !open;
+    if (open) gOpen.add(k); else gOpen.delete(k);
+    if (open && body.classList.contains('un-body') && !body.dataset.f) { const u = gUnits.get(k); if (u) { body.innerHTML = unitBody(u); body.dataset.f = '1'; } }
+    return;
+  }
+  const pa = e.target.closest('.pl-add');
+  if (pa) { quickAdd({ addr: pa.dataset.addr + ' ', postal: pa.dataset.postal }); return; }
   const a = e.target.closest('.hh-add');
   if (a) { const x = G.find(y => y.id === a.dataset.id); if (x) quickAdd({ addr: [x.addr, x.bldg, fmtRoom(x.room)].filter(Boolean).join(' '), postal: x.postal }); return; }
   const b = e.target.closest('.item'); if (!b) return;
   const x = G.find(y => y.id === b.dataset.id); if (x) editEntry(x);
 });
 let gqT = 0;
-$('#gq').addEventListener('input', e => { clearTimeout(gqT); gqT = setTimeout(() => { gQuery = e.target.value; gLimit = 200; renderG(); }, 150); });
-$$('#gf button').forEach(b => b.addEventListener('click', () => { gFilter = b.dataset.f; gLimit = 200; $$('#gf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderG(); }));
+$('#gq').addEventListener('input', e => { clearTimeout(gqT); gqT = setTimeout(() => { gQuery = e.target.value; gLimit = 150; renderG(); }, 150); });
+$$('#gf button').forEach(b => b.addEventListener('click', () => { gFilter = b.dataset.f; gLimit = 150; $$('#gf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderG(); }));
 $('#gAdd').addEventListener('click', () => quickAdd());
 
 /* --- 原簿に入れる・取り消す --- */
@@ -2937,8 +3107,16 @@ function addEntries(list) {
   for (const e of list) {
     GC.canonEntry(e);   /* 書き方をそろえてから入れる（2丁目16番5号 → 2-16-5 など） */
     const k = GC.entryKey(e), o = idx.get(k);
-    if (o) { undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by, ub: o.ub }); o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; o.ub = me; if (!o.own) o.own = me; if (/\s/.test(e.name) && !/\s/.test(o.name)) { o.name = e.name; GC.prepEntry(o); } }
+    if (o) {
+      undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by, ub: o.ub, bldg: o.bldg, room: o.room, name: o.name });
+      o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; o.ub = me; if (!o.own) o.own = me;
+      if (/\s/.test(e.name) && !/\s/.test(o.name)) o.name = e.name;
+      /* 部屋番号：新しく入れるほうに棟の記号があって、今の登録とちがう（記号が無い・別の記号）ときは、新しいほうに合わせる */
+      if (e._a.room !== o._a.room && e._a.room !== e._a.rc) { o.bldg = e.bldg; o.room = e.room; }
+      GC.prepEntry(o);
+    }
     else { if (!e.own) e.own = me; e.ub = me; G.push(e); idx.set(k, e); undo.added.push(e); }
+    reveal([(o || e).id]);
     if (D.some(t => t.k === k)) D = D.filter(t => t.k !== k);
     if (UIDX().has(k)) setU(U.filter(u => u.k !== k));
   }
@@ -2948,7 +3126,7 @@ function addEntries(list) {
 }
 function undoAdd(u) {
   G = G.filter(e => u.added.indexOf(e) < 0);
-  u.prev.forEach(p => Object.assign(p.o, { status: p.status, movedAt: p.movedAt, updatedAt: p.updatedAt, by: p.by, ub: p.ub }));
+  u.prev.forEach(p => { Object.assign(p.o, { status: p.status, movedAt: p.movedAt, updatedAt: p.updatedAt, by: p.by, ub: p.ub }); if (p.name !== undefined) { Object.assign(p.o, { bldg: p.bldg, room: p.room, name: p.name }); GC.prepEntry(p.o); } });
   D = u.D; setU(u.U);
   saveG(); saveD(); afterGChange(); toast('取り消しました');
 }
@@ -3628,9 +3806,12 @@ function editEntry(e) {
       if (newKey !== oldKey) D.push(old);
       D = D.filter(t => t.k !== newKey);
       if (UIDX().has(newKey)) setU(U.filter(u => u.k !== newKey));
+      const dups = G.filter(x => x !== e && GC.entryKey(x) === newKey);
+      if (dups.length) { dups.forEach(x => { if (!e.kana && x.kana) e.kana = x.kana; if (!e.memo && x.memo) e.memo = x.memo; if (!e.postal && x.postal) e.postal = x.postal; }); G = G.filter(x => dups.indexOf(x) < 0); GC.prepEntry(e); }
       GC.harmonize(G);
+      reveal([e.id]);
       saveG(); saveD(); closeSheet();
-      toast('保存しました');
+      toast(dups.length ? '保存しました。同じ人の登録が2つになったので、1つにまとめました' : '保存しました');
       afterGChange();
     });
     const del = $('#eDel', b);
