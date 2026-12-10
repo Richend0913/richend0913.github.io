@@ -73,6 +73,7 @@ body:not(.scanning) .ring{display:none}
 .diag{position:absolute;left:8px;top:8px;right:60px;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;pointer-events:none}
 .ph{position:absolute;inset:0;background:#05060a;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
 .ph p{margin:0;font-size:15px;line-height:1.7}
+.logl{list-style:none;margin:8px 0;padding:0;font-size:12.5px;line-height:1.5;color:var(--mute);max-height:260px;overflow:auto}.logl li{padding:3px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.logl li b{color:var(--ink);font-weight:600}
 .stall{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:12px;padding:18px 22px;text-align:center;background:rgba(5,6,10,.9);color:#fff}.stall b{font-size:20px;line-height:1.35}.stall p{margin:0;font-size:14px;line-height:1.65;color:#d3d9e0}.stall .stall-d{font-size:11px;line-height:1.4;color:#8b95a1;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .ph svg{width:72px;height:72px;margin:0 auto;opacity:.9}
 </style>
@@ -187,9 +188,10 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .pend div{flex:1 1 auto;display:grid;gap:2px}.pend span{font-size:13px;color:var(--mute)}.pend .btn{flex:none}
 .hh{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .hh-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:rgba(127,127,127,.1);font-size:14px;font-weight:700}
-.hh-addr{flex:1 1 auto;overflow-wrap:anywhere}
+.hh-addr{flex:1 1 auto;overflow-wrap:anywhere}.hh-n{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(127,127,127,.22);font-size:12px;font-weight:700;vertical-align:1px}
 .hh-add{flex:none;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;padding:0 10px;white-space:nowrap}
 .hh .item{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 14px;background:transparent}
+.qprev{margin:2px 2px 10px;font-size:13px;line-height:1.5;color:var(--mute);min-height:1.5em;overflow-wrap:anywhere}
 .sug{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}.sug::-webkit-scrollbar{display:none}
 .sug button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;white-space:nowrap}
 .qnames{display:grid;gap:6px}
@@ -244,7 +246,15 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     <p class="note" id="dNote"></p>
     <div class="row wrap"><button type="button" class="btn" id="dBak">バックアップ</button><button type="button" class="btn" id="dRes">バックアップから戻す</button></div>
     <input type="file" id="dFile" accept=".json,application/json" hidden>
+    <div id="dPreBox" hidden><p class="note">この版から、原簿の住所の書き方を自動でそろえています。そろえる前の原簿は、この端末に控えてあります。</p><div class="row wrap"><button type="button" class="btn sm ghost" id="dPre">そろえる前の原簿に戻す</button></div></div>
     <p class="note">ほかの端末と原簿を合わせるときは、「原簿」の「送る」「取り込む」を使います。</p>
+  </div>
+  <div class="card">
+    <h3>動きの記録</h3>
+    <p class="note">読み取りにかかった時間と、カメラが止まった記録です。調子が悪いときは、この画面を写して送ってください（宛先の名前や住所は入っていません）。</p>
+    <p id="sSpeed" class="small"></p>
+    <ul id="sCamLog" class="logl"></ul>
+    <div class="row wrap"><button type="button" class="btn sm ghost" id="sLogClr">カメラの記録を消す</button></div>
   </div>
   <details class="adv" id="adv">
     <summary>くわしい設定（管理者向け）</summary>
@@ -315,7 +325,7 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.4.1</p>
+  <p class="small mute">原簿チェッカー 試作版 0.5</p>
 </section>
 
 <style>
@@ -343,7 +353,7 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     <li><b>かざす</b>　「スキャン開始」を押して、配達証を枠に入れます。シャッターは不要です。「ピッ」と鳴ったら、次の伝票に替えて大丈夫。読めないときは、映っている間じゅう自動で読み直します。</li>
     <li><b>聞く</b>　居住は短い音だけ。転居・要確認・登録なしは「3番、山田様、転居です」のように番号と宛名で知らせ、「今回の注意」に残ります。紫の「もう一度」は読めなかった伝票です。</li>
     <li><b>確認する</b>　原簿で居住を確かめられなかった宛先は「確認が必要」にたまります。現地で確認が取れたら「居住」、転居していたら「転居」を選ぶだけで原簿に入ります。確かめられなかったら「確認できず」（原簿なし）。次に同じ宛先の荷物が来ると、もう一度「確認が必要」に出ます。</li>
-    <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。同じ住所の人は「＋ 人を追加」で名前だけ足せます。</li>
+    <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>みんなでそろえる</b>　「原簿」の「送る」でほかの端末に渡し、「取り込む」で合わせます。同じ人は、更新が新しいほうを残します。</li>
   </ol>
   <h4>判定の意味</h4>
@@ -362,10 +372,11 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
   </ul>
   <h4>読み取りのしくみ</h4>
   <ul>
-    <li>撮るのは伝票が止まったとき（約0.3秒）。ピントが落ち着くのを待ってから撮ります。バーコードは撮るきっかけに使わず、問番を控えて同じ荷物の見分けと記録に使います。</li>
-    <li>撮った順にAIへ送り、結果は1〜3秒後に届きます。待っている間も次の伝票を読めます（同時に4枚まで）。</li>
+    <li>撮るのは伝票が止まったとき（約0.2秒）。ピントが落ち着くのを待ってから撮ります。バーコードは撮るきっかけに使わず、問番を控えて同じ荷物の見分けと記録に使います。</li>
+    <li>撮った順にAIへ送ります。AIがお届け先を読み終えた時点で原簿と照らし、原簿の登録（居住・転居）とはっきり一致すれば、残り（差出人など）を待たずに結果を出します。待っている間も次の伝票を読めます（同時に4枚まで）。かかった時間は札の「AIメモ」と、設定の「動きの記録」で見られます。</li>
     <li>読み済みの伝票をもう一度見せると、AIには聞かずに結果をくり返します。読み直したいときは画面をタップ。</li>
-    <li>薄い字：まず濃く補正した画像で読み、字が薄い・自信が低いときは元の画像も合わせて上位のAIで読み直します。</li>
+    <li>薄い字：まず濃く補正した画像で読みます。字が薄い・自信が低いうえに、原簿でも確かめられないときだけ、元の画像も合わせて上位のAIで読み直します。</li>
+    <li>カメラの映像が止まったら、自動で再開します。戻らないときはカメラの上にボタンが出ます。止まった記録は、設定の「動きの記録」に残ります。</li>
     <li>途中で改行された住所：つなぎ方を何通りか試し、原簿と合うものを使います。</li>
     <li>お届け先と差出人：両方を別々に読み、取り違えの疑いがあれば「要確認」。</li>
   </ul>
@@ -386,20 +397,24 @@ var GC = (function () {
   var KN = '〇零一二三四五六七八九十百千';
   var KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
   var reKAll = new RegExp('[' + KN + ']+', 'g');
-  var reKZone = new RegExp('[' + KN + ']+(?=丁目|番地|番(?!町)|号|[のノ][0-9' + KN + '])');
+  var reKZone = new RegExp('[' + KN + ']+(?=丁目|番地|番(?!町)|号|[のノ][0-9' + KN + ']|-[0-9])');
+  /* 番地の区切りの書き方をそろえる下ごしらえ：数字の間の「. , ・ 、」はハイフンに、「丁目 16」のような区切り文字のあとの空白は詰める */
+  function sepFix(s) {
+    return s.replace(/([0-9])\s*[.,、。・･]\s*(?=[0-9])/g, '$1-').replace(/(丁目|番地|番|号)\s+(?=[0-9' + KN + '])/g, '$1');
+  }
   var reKTail = new RegExp('[' + KN + ']+(?=号室|号|$)');
 
+  /* AIへの頼み方。返事は短いほど速い：キーは短く、お届け先を先に書かせる（お届け先まで届いた時点で原簿と照らせる） */
   var PROMPT = [
     '画像は日本の宅配便の送り状（ゆうパックの配達証など）です。複写（カーボン）や感熱紙のため、字が薄いことがあります。',
     '画像が2枚あるときは、1枚目が濃さを補正した画像、2枚目が元の画像です。見比べて読んでください。',
     '1. 「お届け先」（受取人）の欄と「ご依頼主」（差出人）の欄を、欄の見出しと位置で見分ける。2つを取り違えないこと。',
     '2. 手書きや薄い字も丁寧に読む。読めない文字は推測せず「?」にする。',
-    '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は building と room に分ける。',
-    '4. 還付・返送・転送のシールや印があれば relabel を true にする。',
-    '次の形式のJSONだけを出力してください（説明文やコードブロックは不要）。',
-    '{"slip":true,"to":{"label":"お届け先の欄の見出しの文字","postal":"郵便番号7桁の数字","address":"都道府県から番地までを1行で","building":"建物名","room":"部屋番号","name":"受取人の氏名または会社名（様・殿・御中は除く）","sei":"氏名のうち姓","lines":["お届け先の住所を、伝票に書かれた改行のとおり1行ずつ（氏名・電話番号は除く）"]},"from":{"label":"ご依頼主の欄の見出しの文字","postal":"","address":"","name":""},"tracking":"お問い合わせ番号12桁の数字","handwritten":false,"faded":false,"relabel":false,"cut":false,"confidence":0.0,"note":"読み取りに不安がある箇所"}',
-    '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。confidence はお届け先の読み取りの確からしさ（0〜1）。faded は字が薄くて読みにくいとき true。handwritten は宛名が手書きなら true。cut はお届け先の住所や氏名が画像の端で切れているとき true。',
-    '送り状が写っていない場合は slip を false にし、ほかはすべて空文字・confidence 0 で返してください。'
+    '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は b と r に分ける。',
+    '次の形式のJSONだけを、キーをこの順番のまま出力してください（説明文やコードブロックは不要。値の説明は書かず、読み取った内容だけを入れる）。',
+    '{"slip":true,"tl":"お届け先の欄の見出しの文字","fl":"ご依頼主の欄の見出しの文字","p":"お届け先の郵便番号7桁","a":"お届け先の住所（都道府県から番地までを1行で）","b":"建物名","r":"部屋番号","n":"受取人の氏名または会社名（様・殿・御中は除く）","s":"氏名のうち姓","t":"お問い合わせ番号12桁","rl":false,"cut":false,"fd":false,"c":0.0,"fp":"差出人の郵便番号","fa":"差出人の住所","fn":"差出人の名前","ln":["お届け先の住所を伝票の改行のとおり1行ずつ"]}',
+    '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。rl は還付・返送・転送のシールや印があれば true。cut はお届け先の住所や氏名が画像の端で切れていれば true。fd は字が薄くて読みにくければ true。c はお届け先の読み取りの確からしさ（0〜1）。ln はお届け先の住所が2行以上に分かれて書かれているときだけ入れ、1行のときは [] にする（氏名・電話番号は入れない）。',
+    '送り状が写っていない場合は {"slip":false} だけを返してください。'
   ].join('\n');
 
   function prep(s) {
@@ -435,6 +450,7 @@ var GC = (function () {
   function parseAddr(addr, bldg, room) {
     var s = prep(addr);
     s = s.replace(/〒\s?[0-9]{3}-?[0-9]{4}/g, '').replace(/^[0-9]{3}-[0-9]{4}\s*/, '');
+    s = sepFix(s);
     s = s.replace(/([0-9])\s+(?=[0-9])/g, '$1-').replace(/\s+/g, '');
     for (var i = 0; i < PREFS.length; i++) if (s.indexOf(PREFS[i]) === 0) { s = s.slice(PREFS[i].length); break; }
     s = s.replace(/大字/g, '').replace(/[ヶケがガ]/g, 'ケ').replace(/[ノ之]/g, 'の');
@@ -593,21 +609,31 @@ var GC = (function () {
     var t = o.to && typeof o.to === 'object' ? o.to : o;
     var f = o.from && typeof o.from === 'object' ? o.from : {};
     function s(v) { return (v == null ? '' : String(v)).trim().slice(0, 160); }
-    function b(v) { return v === true || v === 'true'; }
+    function b(v) { return v === true || v === 'true' || v === 1; }
+    function pk(x, y) { return x != null ? x : y; }   /* 以前の長いキー → なければ短いキー */
+    var ln = pk(t.lines, o.ln);
     var r = {
-      postal: dig(t.postal), address: s(t.address), building: s(t.building), room: s(t.room), name: s(t.name), sei: s(t.sei),
-      lines: Array.isArray(t.lines) ? t.lines.map(s).filter(Boolean).slice(0, 6) : [],
-      toLabel: s(t.label),
-      from: { postal: dig(f.postal), address: s(f.address), name: s(f.name), label: s(f.label) },
-      tracking: dig(o.tracking), handwritten: b(o.handwritten), faded: b(o.faded), relabel: b(o.relabel) || b(o.returned), cut: b(o.cut), note: s(o.note)
+      postal: dig(pk(t.postal, o.p)), address: s(pk(t.address, o.a)), building: s(pk(t.building, o.b)), room: s(pk(t.room, o.r)), name: s(pk(t.name, o.n)), sei: s(pk(t.sei, o.s)),
+      lines: Array.isArray(ln) ? ln.map(s).filter(Boolean).slice(0, 6) : [],
+      toLabel: s(pk(t.label, o.tl)),
+      from: { postal: dig(pk(f.postal, o.fp)), address: s(pk(f.address, o.fa)), name: s(pk(f.name, o.fn)), label: s(pk(f.label, o.fl)) },
+      tracking: dig(pk(o.tracking, o.t)), handwritten: b(o.handwritten), faded: b(pk(o.faded, o.fd)), relabel: b(pk(o.relabel, o.rl)) || b(o.returned), cut: b(o.cut), note: s(o.note)
     };
-    var cf = Number(o.confidence);
-    r.confidence = isFinite(cf) && o.confidence !== '' && o.confidence != null ? Math.max(0, Math.min(1, cf > 1 ? cf / 100 : cf)) : ((r.name || r.address) ? 0.7 : 0);
+    var cv = pk(o.confidence, o.c), cf = Number(cv);
+    r.confidence = isFinite(cf) && cv !== '' && cv != null ? Math.max(0, Math.min(1, cf > 1 ? cf / 100 : cf)) : ((r.name || r.address) ? 0.7 : 0);
     if (r.postal.length !== 7) r.postal = '';
     if (r.from.postal.length !== 7) r.from.postal = '';
     if (r.tracking && !validTracking(r.tracking)) r.tracking = '';
     r.slip = (o.slip == null || o.slip === '') ? !!(r.name || r.address || r.tracking) : (b(o.slip) || !!(r.name || r.address));
     return r;
+  }
+  /* 返事が届いている途中でも、お届け先の部分（"c" まで）が出そろったら取り出す */
+  function earlyObj(text) {
+    var m = /"c"\s*:\s*-?[0-9.]+\s*(?=[,}])/.exec(String(text || ''));
+    if (!m) return null;
+    var head = text.slice(0, m.index + m[0].length), a = head.indexOf('{');
+    if (a < 0) return null;
+    try { var o = JSON.parse(head.slice(a) + '}'); return o && typeof o === 'object' && (o.a != null || o.n != null) ? o : null; } catch (e) { return null; }
   }
 
   /* 途中で改行された住所：つなぎ方の候補を作る（数字どうしの境目は「つなぐ」「区切る」の両方） */
@@ -644,8 +670,8 @@ var GC = (function () {
   }
   function swapCheck(read, entries, area) {
     var f = read.from || {};
-    if (!f.address && !f.name) return '';
     if (/依頼主|差出|発送元|送り主/.test(prep(read.toLabel)) || /届け?先|受取人|宛先/.test(prep(f.label))) return 'label';
+    if (!f.address && !f.name) return '';
     if (area && read.postal && f.postal && !area[read.postal.slice(0, 3)] && area[f.postal.slice(0, 3)]) return 'area';
     return '';
   }
@@ -752,29 +778,181 @@ var GC = (function () {
     if ((m = s.match(/〒\s?([0-9]{3})-?([0-9]{4})/)) || (m = s.match(/^([0-9]{3})-([0-9]{4})(?![0-9-])/)) || (m = s.match(/^([0-9]{3})([0-9]{4})(?![0-9-])/))) {
       postal = m[1] + m[2]; s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).trim();
     }
+    s = sepFix(s);
     var i1 = s.search(/[0-9]/), i2 = s.search(reKZone), st = i1 < 0 ? i2 : (i2 < 0 ? i1 : Math.min(i1, i2));
-    if (st < 0) return { postal: postal, addr: s, bldg: '', room: '', town: s };
+    if (st >= 0) {   /* 番地を空白で区切った書き方（2 16 5）：番地のところだけ、数字の間の空白をハイフンにする（建物名の前の空白は残す） */
+      var z = s.slice(st).match(/^[0-9]+(?: [0-9]+){1,3}(?= |$|-[0-9])/);   /* うしろが「-301」のように続いていても、番地の数字はひとまとまり */
+      if (z) s = s.slice(0, st) + z[0].replace(/ /g, '-') + s.slice(st + z[0].length);
+    }
+    if (st < 0) return { postal: postal, addr: s, bldg: '', room: '', town: s, rest: '' };
     var pos = st, n = 0, t;
     while (n < 3 && (t = s.slice(pos).match(reZoneTok))) {
       n++; pos += t[0].length;
       if (!t[2] || t[2] === '号') break;
+      if (/^(?:丁目|番地|番)$/.test(t[2]) && /^[-のノ][0-9]/.test(s.slice(pos))) pos++;   /* 「7番地-301」「2丁目-16」のように区切りが重なっている書き方は、続きも番地 */
     }
     var addr = s.slice(0, pos).replace(/[-のノ]$/, '').trim(), rest = s.slice(pos).replace(/^[-\s]+/, '').trim(), bldg = '', room = '';
     if ((m = rest.match(/^([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(?:号室|号)?(?:\s+(.*))?$/))) { room = m[1]; bldg = (m[2] || '').trim(); }
     else if ((m = rest.match(/(^|[^第0-9A-Za-z])([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(?:号室|号)?$/))) { room = m[2]; bldg = rest.slice(0, m.index + m[1].length).replace(/[-\s]+$/, ''); }
     else bldg = rest;
-    return { postal: postal, addr: addr, bldg: bldg, room: room, town: s.slice(0, st).trim() };
+    return { postal: postal, addr: addr, bldg: bldg, room: room, town: s.slice(0, st).trim(), rest: rest };
   }
 
   /* 別の端末の原簿（incoming）を今の原簿（local）に合わせる計画を作る。
      同じ人は更新日の新しいほうを残す。削除の記録（tombs）も新しいほうを優先する。prefer='file' ならファイルの内容を優先 */
   var MERGE_F = ['postal', 'addr', 'bldg', 'room', 'name', 'kana', 'status', 'movedAt', 'memo'];
+  /* ================= 登録するときに書き方をそろえる・同じ住所を1つの世帯にまとめる =================
+     送る人によって「2丁目16番5号」「2-16-5」「２－１６－５」「神奈川県…」と書き方が違っても、原簿には同じ書き方で入れる。 */
+  function tidy(s) { return String(s == null ? '' : s).normalize('NFKC').replace(/[‐-―−─━]/g, '-').replace(/\s+/g, ' ').trim(); }
+  function stripPref(s) { for (var i = 0; i < PREFS.length; i++) if (s.indexOf(PREFS[i]) === 0) return s.slice(PREFS[i].length).trim(); return s; }
+  function canonName(n) { return tidy(n).replace(/\s*(様方|様|殿|御中|さま|サマ)$/, '').trim(); }
+  /* 番地のうしろに残った文字を、建物名と部屋番号に分ける（表示用。文字はそのまま） */
+  function tailSplit(rest) {
+    rest = tidy(rest).replace(/^[-\s]+/, '');
+    var m;
+    if ((m = rest.match(/^([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(?:号室|号)?$/))) return { bldg: '', room: m[1] };   /* 数字だけ → 部屋番号 */
+    /* 建物名のあとの数字：「号室」が付く・空白やハイフンで離れている・3桁以上、のどれかなら部屋番号。「メゾン21」のような名前の一部は分けない */
+    if ((m = rest.match(/^(.*?)([\s-]*)([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(号室|号)?$/)) && m[1] && !/[第0-9A-Za-z]$/.test(m[1]) && (m[4] || m[2] || /[0-9]{3}/.test(m[3])))
+      return { bldg: m[1].replace(/[-\s]+$/, ''), room: m[3] };
+    return { bldg: rest.replace(/\s*号室$/, ''), room: '' };
+  }
+  /* 住所をそろえる：都道府県は省き、番地は数字をハイフンでつなぐ（2丁目16番5号 → 2-16-5）。町名・建物名の文字は変えない。
+     番地がうまく読み取れない書き方（北3条西4丁目 など）は、空白を整えるだけにして、内容は変えない */
+  function canonAddr(addr, bldg, room) {
+    var a = stripPref(tidy(addr).replace(/〒\s?[0-9]{3}-?[0-9]{4}\s*/g, '').replace(/^[0-9]{3}-[0-9]{4}\s+/, '')), b = tidy(bldg), r = normRoom(room);
+    var keep = { addr: a, bldg: b, room: r, ok: false };
+    var t = sepFix(a), i1 = t.search(/[0-9]/), i2 = t.search(reKZone), st = i1 < 0 ? i2 : (i2 < 0 ? i1 : Math.min(i1, i2));
+    if (st < 0) return keep;
+    var sp = splitAddr(a), pa = parseAddr(sp.addr, '', '');
+    if (!pa.nums.length) return keep;
+    /* 番地のあとに、まだ住所らしい続き（条・線・丁目 など）が残っているときは、手を付けない */
+    if (/^[条線通丁番号棟館]|[0-9](?:丁目|番地|番|号|条)/.test(sp.bldg)) return keep;
+    var town = t.slice(0, st).replace(/\s+/g, ''), ts;
+    if (sp.rest) {   /* 住所の欄に、建物名や部屋番号まで書かれていたとき */
+      ts = tailSplit(sp.rest);
+      if (!b && ts.bldg) b = ts.bldg;
+      if (!r && ts.room) r = normRoom(ts.room);
+    }
+    if (!r && pa.room) r = pa.room;   /* 番地の4つ目の数字（2-16-5-101）は部屋番号 */
+    if (b && !r) { ts = tailSplit(b); if (ts.room && ts.bldg) { b = ts.bldg; r = normRoom(ts.room); } }
+    else if (b) b = b.replace(/\s*号室$/, '');
+    /* 念のための確認：そろえた形が、元の書き方と同じ番地・同じ部屋番号として読めるときだけ採用する。
+       少しでも読み方が変わるなら（「5号1階」「2F」など）、そろえずに元の書き方のまま残す */
+    var out = { addr: town + pa.nums.join('-'), bldg: b, room: r, ok: true };
+    var p0 = parseAddr(addr, bldg, room), p1 = parseAddr(out.addr, out.bldg, out.room);
+    if (p0.nums.join('-') !== p1.nums.join('-') || p0.room !== p1.room) return keep;
+    return out;
+  }
+  function canonEntry(e) {
+    var c = canonAddr(e.addr, e.bldg, e.room), p = dig(e.postal);
+    e.addr = c.addr; e.bldg = c.bldg; e.room = c.room;
+    e.postal = p.length === 7 ? p : '';
+    e.name = canonName(e.name);
+    return prepEntry(e);
+  }
+  /* 同じ町か：まったく同じ、または片方が「市・区・郡」までを省いただけ（横浜市南区永田東 と 永田東）。
+     「見本町」と「本町」のように、たまたま後ろが同じだけの別の町は、同じにしない */
+  var reAdmin = /(?:市|区|郡)$|郡.{1,6}(?:町|村)$/;
+  function sameTown(a, b) {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    var L = a.length >= b.length ? a : b, S = L === a ? b : a;
+    if (L.length === S.length || L.slice(L.length - S.length) !== S) return false;
+    return reAdmin.test(L.slice(0, L.length - S.length));
+  }
+  function postOk(p, q) { return !p || !q || p.length !== 7 || q.length !== 7 || p === q || lev(p, q) <= 1; }
+  function bldOk(a, b) { return !a || !b || a === b || 1 - lev(a, b) / Math.max(a.length, b.length) >= 0.5; }   /* 建物名が両方にあって大きく違えば、別の建物 */
+  /* 世帯にまとめる：番地・部屋番号が同じで、町も同じ（上の意味で）なら1つの世帯。郵便番号が両方にあって大きく違えば別の世帯 */
+  function households(entries) {
+    var by = {}, out = [], i, j, e, nk, list, g;
+    for (i = 0; i < entries.length; i++) {
+      e = entries[i]; if (!e._a) prepEntry(e);
+      g = null;
+      if (e._a.nums.length) {
+        nk = e._a.nums.join('-') + '|' + e._a.room; list = by[nk] || (by[nk] = []);
+        for (j = 0; j < list.length; j++) if (sameTown(list[j].town, e._a.town) && postOk(list[j].post, e._p) && bldOk(list[j].bl, e._a.bldg)) { g = list[j]; break; }
+      } else {
+        nk = '?' + tidy(e.addr) + '|' + e._a.room; list = by[nk] || (by[nk] = []);
+        g = list[0] || null;
+      }
+      if (!g) { g = { town: e._a.town, nums: e._a.nums, room: e._a.room, post: e._p.length === 7 ? e._p : '', bl: e._a.bldg || '', items: [] }; list.push(g); out.push(g); }
+      else { if (e._a.town.length > g.town.length) g.town = e._a.town; if (!g.post && e._p.length === 7) g.post = e._p; if (!g.bl && e._a.bldg) g.bl = e._a.bldg; }
+      g.items.push(e);
+    }
+    return out;
+  }
+  function most(arr) { var c = {}, b = '', n = 0, i; for (i = 0; i < arr.length; i++) { if (!arr[i]) continue; c[arr[i]] = (c[arr[i]] || 0) + 1; if (c[arr[i]] > n) { n = c[arr[i]]; b = arr[i]; } } return b; }
+  function townText(e) { var ns = e._a.nums.join('-'); return ns && e.addr.slice(-ns.length) === ns ? e.addr.slice(0, e.addr.length - ns.length) : ''; }
+  /* 世帯の中で書き方をそろえる：町名はいちばん詳しい書き方に、郵便番号・建物名は分かっているものを全員に入れる。
+     さらに、町名だけの住所（永田東…）は、同じ町の詳しい書き方（横浜市南区永田東…）が原簿に1通りだけあれば、それにそろえる。
+     変えた件数を返す（照合に使う番地・部屋番号・名前は変えない） */
+  function harmonize(entries) {
+    var hs = households(entries), changed = 0, i, j, g, e, best, tt, post, bl, long = {}, k, cand, ok, x;
+    function setAddr(e, town) { var v = town + e._a.nums.join('-'); if (e.addr !== v) { e.addr = v; prepEntry(e); changed++; } }
+    for (i = 0; i < hs.length; i++) {
+      g = hs[i]; if (!g.nums.length) continue;
+      best = null;
+      for (j = 0; j < g.items.length; j++) { e = g.items[j]; if (townText(e) && (!best || e._a.town.length > best._a.town.length)) best = e; }
+      tt = best ? townText(best) : '';
+      post = most(g.items.map(function (x) { return x._p.length === 7 ? x._p : ''; }));
+      bl = most(g.items.map(function (x) { return x.bldg; }));
+      for (j = 0; j < g.items.length; j++) {
+        e = g.items[j];
+        if (tt && townText(e)) setAddr(e, tt);
+        if (post && e.postal !== post && postOk(post, e._p)) { e.postal = post; e._p = post; changed++; }
+        if (bl && !e.bldg) { e.bldg = bl; prepEntry(e); changed++; }
+      }
+      g.tt = tt;
+      if (tt) { k = g.town; (long[k] || (long[k] = { text: tt, post: post })); }
+    }
+    /* 町名だけ → 詳しい書き方へ（候補が1通りのときだけ） */
+    var towns = Object.keys(long);
+    for (i = 0; i < hs.length; i++) {
+      g = hs[i]; if (!g.nums.length || !g.tt) continue;
+      cand = [];
+      for (j = 0; j < towns.length; j++) if (towns[j].length > g.town.length && sameTown(towns[j], g.town) && postOk(long[towns[j]].post, g.post)) cand.push(towns[j]);
+      if (!cand.length) continue;
+      cand.sort(function (a, b) { return b.length - a.length; });
+      ok = true;
+      for (j = 1; j < cand.length; j++) if (!sameTown(cand[0], cand[j])) { ok = false; break; }
+      if (!ok) continue;
+      x = long[cand[0]];
+      for (j = 0; j < g.items.length; j++) { setAddr(g.items[j], x.text); if (x.post && !g.items[j].postal) { g.items[j].postal = x.post; g.items[j]._p = x.post; changed++; } }
+    }
+    return changed;
+  }
+  /* 原簿ぜんたいを整える：書き方をそろえ、同じ人の二重登録を1つにし（新しいほうを残す）、世帯の中の書き方を合わせる */
+  function tidyAll(entries) {
+    var seen = {}, out = [], i, e, k, o, n = 0, before;
+    for (i = 0; i < entries.length; i++) {
+      e = entries[i]; before = [e.postal, e.addr, e.bldg, e.room, e.name].join('|');
+      canonEntry(e);
+      if (before !== [e.postal, e.addr, e.bldg, e.room, e.name].join('|')) n++;
+      k = entryKey(e); o = seen[k];
+      if (o) {   /* 同じ人の二重登録：新しいほうの状態を残し、名前は姓と名の間が空いているほう、空欄は埋まっているほうを生かす */
+        n++;
+        var nw = (e.updatedAt || 0) > (o.updatedAt || 0) ? e : o, od = nw === e ? o : e;
+        if (/\s/.test(od.name) && !/\s/.test(nw.name)) nw.name = od.name;
+        if (!nw.kana && od.kana) nw.kana = od.kana;
+        if (!nw.memo && od.memo) nw.memo = od.memo;
+        if (!nw.postal && od.postal) nw.postal = od.postal;
+        if (!nw.bldg && od.bldg) nw.bldg = od.bldg;
+        prepEntry(nw);
+        if (nw === e) { out[out.indexOf(o)] = e; seen[k] = e; }
+        continue;
+      }
+      seen[k] = e; out.push(e);
+    }
+    n += harmonize(out);
+    return { list: out, changed: n };
+  }
+
   function mergePlan(local, tombs, incoming, prefer) {
     var idx = {}, tix = {}, plan = { add: [], upd: [], del: [], tomb: [], unk: [], same: 0 }, i, e, k, o, t, f, diff;
     for (i = 0; i < local.length; i++) idx[entryKey(local[i])] = local[i];
     for (i = 0; i < (tombs || []).length; i++) tix[tombs[i].k] = tombs[i];
     for (i = 0; i < incoming.length; i++) {
-      e = incoming[i]; prepEntry(e); k = entryKey(e); o = idx[k]; t = e.updatedAt || 0;
+      e = incoming[i]; if (e.status !== 'deleted' && e.status !== 'unknown') canonEntry(e); else prepEntry(e); k = entryKey(e); o = idx[k]; t = e.updatedAt || 0;
       if (e.status === 'unknown') { plan.unk.push(e); continue; }   /* 「確認できず」は原簿には入れず、別に控える */
       if (e.status === 'deleted') {
         if (o && plan.add.indexOf(o) < 0 && ((o.updatedAt || 0) <= t || prefer === 'file')) { plan.del.push(o); idx[k] = null; }
@@ -801,7 +979,7 @@ var GC = (function () {
   }
   function toCSV(rows) { return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n'; }
 
-  return { PROMPT: PROMPT, HEAD: HEAD, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
+  return { PROMPT: PROMPT, HEAD: HEAD, earlyObj: earlyObj, tidy: tidy, canonAddr: canonAddr, canonName: canonName, canonEntry: canonEntry, sameTown: sameTown, households: households, harmonize: harmonize, tidyAll: tidyAll, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
 })();
 /*CORE-END*/
 </script>
@@ -821,7 +999,7 @@ const UNREG = ['other', 'onlyMoved', 'familyMoved', 'partial'];
 const needsConfirm = res => res.v === 'none' || (res.v === 'check' && UNREG.indexOf(res.sub) >= 0);
 const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
 const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
-const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint' };
+const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint', cam: 'gc1.cam', tidy: 'gc1.tidy', pre: 'gc1.pre05' };
 const PUBLIC_URL = 'https://richend0913.github.io/genbo/';
 const store = {
   ok: true,
@@ -829,12 +1007,13 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 300, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 4, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
 S.msg = Object.assign({}, DEF.msg, S.msg || {});
 if (!(savedS.ver >= 4)) { if (S.msg.error === '読み取れません') S.msg.error = DEF.msg.error; S.ver = 4; }
+if (!(savedS.ver >= 5)) { if (Number(S.stableMs) === 300) S.stableMs = 200; S.ver = 5; }   /* 0.5：止める時間の初期値を短くした */
 /* ---------- 保存 ----------
    原簿・履歴・削除の記録は IndexedDB（容量が大きい保存先）に置く。使えない端末だけ localStorage。設定は localStorage。 */
 const idb = {
@@ -863,15 +1042,18 @@ const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () =
 /* 取り込みや移行の計画（GC.mergePlan の結果）を原簿に反映する */
 function applyPlan(plan, src) {
   const now = Date.now();
-  for (const e of plan.add) { if (!e.id) e.id = uid(); if (src) e.src = src; G.push(GC.prepEntry(e)); }
-  for (const u of plan.upd) { GC.MERGE_F.forEach(f => { u.o[f] = u.e[f] || ''; }); u.o.updatedAt = u.e.updatedAt || now; u.o.by = u.e.by || u.o.by || ''; GC.prepEntry(u.o); }
+  for (const e of plan.add) { if (!e.id) e.id = uid(); if (src) e.src = src; G.push(GC.canonEntry(e)); }
+  for (const u of plan.upd) { const nm = u.o.name; GC.MERGE_F.forEach(f => { u.o[f] = u.e[f] || ''; }); if (/\s/.test(nm) && !/\s/.test(u.o.name)) u.o.name = nm;   /* 名前は、姓と名の間が空いている書き方を生かす */
+    u.o.updatedAt = u.e.updatedAt || now; u.o.by = u.e.by || u.o.by || ''; GC.canonEntry(u.o); }
   if (plan.del.length) G = G.filter(e => plan.del.indexOf(e) < 0);
+  GC.harmonize(G);   /* 世帯の中で書き方を合わせる */
   const tk = new Map(D.map(t => [t.k, t]));
   for (const t of plan.tomb) tk.set(t.k, t);
   for (const e of plan.add) tk.delete(GC.entryKey(e));
   for (const u of plan.upd) tk.delete(GC.entryKey(u.o));
   D = Array.from(tk.values());
 }
+let raw0 = null;
 const ready = (async () => {
   await null;
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null);
@@ -881,6 +1063,7 @@ const ready = (async () => {
     const got = await Promise.all([idb.get('genbo'), idb.get('hist'), idb.get('del'), idb.get('unk')]);
     G = arr(got[0]) || []; H = arr(got[1]) || []; D = arr(got[2]) || []; U = arr(got[3]) || [];
     G.forEach(GC.prepEntry);
+    raw0 = G.map(strip).concat((lg || []).map(strip));   /* 書き方をそろえる前の内容（0.5で初めて開いたときに控える。あとで中身が書き換わらないよう写しを取る） */
     /* 以前の保存先（localStorage）に残っている分を移す。両方にあれば新しいほうを残して合わせる */
     if (lg || lh || ld) {
       if (ld && ld.length) { const tk = new Map(D.map(t => [t.k, t])); ld.forEach(t => { const o = tk.get(t.k); if (!o || o.t < t.t) tk.set(t.k, t); }); D = Array.from(tk.values()); }
@@ -894,11 +1077,26 @@ const ready = (async () => {
     bootErr = true;   /* 前は IndexedDB に保存していたのに開けない。空の原簿のまま動かさない */
   } else {
     G = lg || []; H = lh || []; D = ld || []; U = arr(store.get(K.u, null)) || [];
+    raw0 = G.map(strip);
     G.forEach(GC.prepEntry);
   }
   const cut = Date.now() - Math.max(1, Number(S.keepDays) || 7) * 864e5, n = H.length, nd = D.length;
   H = H.filter(h => h.t >= cut); if (H.length !== n) persist('hist');
   D = D.filter(t => t && t.k && t.t >= Date.now() - 180 * 864e5); if (D.length !== nd) persist('del');
+  /* 0.5：すでに入っている原簿も、書き方をそろえて世帯にまとめる（1回だけ。内容が変わったら保存し直す） */
+  if (!bootErr && G.length && store.get(K.tidy, 0) !== 5) {
+    const r = GC.tidyAll(G); G = r.list;
+    const sig = l => l.map(e => [e.postal, e.addr, e.bldg, e.room, e.name, e.status].join('\u0001')).sort().join('\u0002');
+    if (r.changed || (raw0 && sig(G) !== sig(raw0))) {
+      if (raw0 && raw0.length) {   /* そろえる前の原簿を控えておく（設定の「データの保管」から戻せる） */
+        if (mode === 'idb') await idb.set('genbo_pre05', raw0);
+        else { try { localStorage.setItem(K.pre, JSON.stringify(raw0)); } catch (e) {} }
+      }
+      persist('genbo');
+    }
+  }
+  raw0 = null;
+  if (!bootErr) store.set(K.tidy, 5);
   const nu = U.length; U = U.filter(u => u && u.k && u.t >= Date.now() - 180 * 864e5); if (U.length !== nu) persist('unk');
   gVer++; hVer++; uVer++;
 })();
@@ -920,7 +1118,7 @@ function persist(k) {
 }
 async function wipeAll() {
   await ready;
-  if (mode === 'idb') await Promise.all([idb.del('genbo'), idb.del('hist'), idb.del('del'), idb.del('unk')]);
+  if (mode === 'idb') await Promise.all([idb.del('genbo'), idb.del('hist'), idb.del('del'), idb.del('unk'), idb.del('genbo_pre05')]);
   Object.keys(K).forEach(k => store.del(K[k]));
 }
 if (inArt() && !S.gKey && !S.cKey && !S.oKey && S.engine !== 'none') S.engine = 'artifact';
@@ -943,6 +1141,7 @@ const TRY = [
   { label: '渡辺 直樹 様（見本町9-9-9）', postal: '0000001', address: 'サンプル市見本町9-9-9', name: '渡辺 直樹' }
 ];
 
+const getPre = async () => (mode === 'idb' ? await idb.get('genbo_pre05') : store.get(K.pre, null));   /* 0.5で書き方をそろえる前の原簿の控え */
 const strip = e => { const o = {}; for (const k in e) if (k[0] !== '_') o[k] = e[k]; return o; };
 const saveS = () => store.set(K.s, S);
 const saveG = () => persist('genbo'), saveD = () => persist('del');
@@ -959,6 +1158,8 @@ const ymd = () => { const d = new Date(); return '' + d.getFullYear() + pad(d.ge
 const fmtRoom = r => r ? (/[号室]$/.test(r) ? r : r + '号室') : '';
 const fmtAddr = e => [e.postal ? '〒' + fmtPostal(e.postal) : '', e.addr, e.bldg, fmtRoom(e.room)].filter(Boolean).join(' ');
 const readAddr = r => [r.postal ? '〒' + fmtPostal(r.postal) : '', r.address, r.building, fmtRoom(r.room)].filter(Boolean).join(' ');
+/* そろえた書き方で見せる（確認の一覧など。札には伝票のとおりに出す） */
+const showAddr = r => { const c = GC.canonAddr(r.address, r.building, r.room); return [r.postal ? '〒' + fmtPostal(r.postal) : '', c.addr, c.bldg, fmtRoom(c.room)].filter(Boolean).join(' '); };
 
 /* ---------- 共通UI ---------- */
 let toastT = 0, onSheetClose = null;
@@ -1003,7 +1204,7 @@ function copySheet(name, text) {
 }
 
 /* ---------- 音 ---------- */
-let AC = null;
+let AC = null, soundAt = 0;   /* soundAt：最後に音や声を出した時刻（映像が止まったときに、音との関係を記録する） */
 const tts = {
   ja: [], primed: false, held: [],
   init() {
@@ -1020,6 +1221,7 @@ const tts = {
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = Number(S.rate) || 1;
       const v = this.pick(); if (v) u.voice = v;
+      soundAt = performance.now();
       if (queue) { speechSynthesis.speak(u); return; }
       speechSynthesis.cancel();
       setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 40);
@@ -1052,6 +1254,7 @@ function audioRestore() {
 const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[440, .1], [0, .04], [660, .18]], tick: [[1500, .03]] };
 function beep(kind) {
   if (!S.beep || !AC || audioHeld) return 0;
+  soundAt = performance.now();
   let t = AC.currentTime + .02, total = 0;
   try {
     for (const [f, d] of (TONES[kind] || [])) {
@@ -1111,7 +1314,8 @@ function setResult(res, read, no) {
     if (f.name || f.address) addDL(dl, '差出人', [f.name, f.address].filter(Boolean).join('　'));
     if (read.tracking) addDL(dl, '問番', fmtTrack(read.tracking));
     if (res.m) addDL(dl, '原簿', (res.m.name || '') + '（' + (res.m.status === 'moved' ? '転居' : '居住') + (res.m.movedAt ? ' ' + res.m.movedAt : '') + '）' + (res.m.memo ? '　' + res.m.memo : ''));
-    const memo = [read.faded ? '字が薄い' : '', read.second ? '上位AIで読み直し' : '', read.engine !== 'manual' ? read.note : ''].filter(Boolean).join('／');
+    const secs = read.total || read.ms;
+    const memo = [secs ? '読み取り ' + (secs / 1000).toFixed(1) + '秒' : '', read.faded ? '字が薄い' : '', read.second ? '上位AIで読み直し' : '', read.engine !== 'manual' ? read.note : ''].filter(Boolean).join('／');
     if (memo) addDL(dl, 'AIメモ', memo);
   }
   renderActs(res, read, no);
@@ -1126,6 +1330,7 @@ function renderActs(res, read, no) {
   if (!read || res.v === 'reading' || res.v === 'idle') return;
   /* 原簿で確かめられなかった宛先は、確認が取れていればここから1タップで原簿に入れられる */
   if (needsConfirm(res) && read.name && read.address) { add('居住で登録', () => quickReg(read, 'live')); add('転居で登録', () => quickReg(read, 'moved')); }
+  else if (res.v === 'live' && res.sub === 'family' && !res.fuzzy && read.name && read.address) add('家族として原簿に入れる', () => quickReg(read, 'live'));   /* 同じ住所・同じ姓の人：1タップで同じ世帯に入る */
   else if (res.v === 'check' || (res.v === 'live' && (res.sub || res.fuzzy))) add('原簿に登録', () => editEntry(fromRead(read)));
   if (res.m) add('該当の原簿', () => editEntry(res.m));
   add('修正して判定', () => manualSheet(read));
@@ -1149,7 +1354,7 @@ function logH(res, read, how, no) {
   const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
   if (no) h.no = no;
   if (res.sub) h.sub = res.sub;
-  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.ms || 0, fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
+  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
   H.unshift(h); if (H.length > 3000) H.length = 3000;
   hVer++; saveH(); renderCounts(); if (!scanning) chips();
@@ -1175,20 +1380,102 @@ async function post(url, headers, body) {
   return j || {};
 }
 const mdl = m => String(m || '').trim().replace(/^models\//, '');
-async function viaGemini(b64s, model, second) {
-  if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(model)) + ':generateContent';
-  const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
-  if (second) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
-  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey };
-  let j;
-  try { j = await post(url, h, body); }
-  catch (e) { if (second && e.status === 400) { delete body.generationConfig; j = await post(url, h, body); } else throw e; }   /* 思考の設定が使えないモデルなら、設定なしでもう一度 */
-  const cand = j.candidates && j.candidates[0];
-  const parts = (cand && cand.content && cand.content.parts) || [];
-  const text = parts.filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
-  if (!text) throw new Error('AIの応答が空です' + (cand && cand.finishReason ? '（' + cand.finishReason + '）' : ''));
+/* 返事を少しずつ受け取る（ストリーム）。early(途中までの内容) が結果を返したら、残りを待たずに打ち切る */
+async function gemStream(url, headers, body, early, meta) {
+  if (framed && inArt()) throw new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください');
+  warmAt = Date.now();
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000), tS = performance.now();
+  let r, got = null, text = '', fin = '';
+  try {
+    try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); }
+    catch (e) { const tmo = !!(e && e.name === 'AbortError'), err = new Error(tmo ? 'AIの応答がタイムアウトしました' : '通信できません（電波・URL・キーを確認）'); err.net = !tmo; throw err; }
+    if (!r.ok) {
+      const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+      const m = j && j.error ? (j.error.message || j.error.type || JSON.stringify(j.error)) : txt.slice(0, 200);
+      const err = new Error('AIエラー ' + r.status + '：' + String(m).slice(0, 200)); err.status = r.status; err.cfg = [400, 401, 403, 404].indexOf(r.status) >= 0; throw err;
+    }
+    if (!r.body || !r.body.getReader) { const e = new Error('ストリームを使えません'); e.noStream = true; throw e; }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', raw = '', tried = false;
+    const feed = line => {
+      if (line.indexOf('data:') !== 0) return;
+      const pay = line.slice(5).trim(); if (!pay || pay === '[DONE]') return;
+      let j; try { j = JSON.parse(pay); } catch (e) { return; }
+      if (j.error) { const err = new Error('AIエラー：' + String(j.error.message || j.error.status || '').slice(0, 200)); err.status = j.error.code; throw err; }
+      const cand = j.candidates && j.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
+      for (const pt of parts) if (pt && typeof pt.text === 'string' && !pt.thought) text += pt.text;
+      if (cand && cand.finishReason) fin = cand.finishReason;
+    };
+    for (;;) {
+      let chunk;
+      try { chunk = await reader.read(); }
+      catch (e) { const tmo = !!(e && e.name === 'AbortError'), err = new Error(tmo ? 'AIの応答がタイムアウトしました' : '通信が途中で切れました'); err.net = !tmo; throw err; }
+      if (chunk.done) break;
+      if (meta && meta.ttf == null) meta.ttf = Math.round(performance.now() - tS);   /* 送ってから、返事が届きはじめるまで（電波・画像の重さ・AIの考える時間） */
+      const piece = dec.decode(chunk.value, { stream: true });
+      buf += piece; if (raw.length < 200000) raw += piece;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1); feed(line); }
+      /* 宛先のところまで届いたら、原簿とはっきり一致するかを1回だけ確かめる（確かめる途中で何か起きても、残りを待つだけ） */
+      if (early && !tried) { const o = GC.earlyObj(text); if (o) { tried = true; try { got = early(o) || null; } catch (e) { got = null; } } }
+      if (got) { try { ac.abort(); } catch (e) {} break; }
+    }
+    if (!got && buf.trim()) feed(buf.replace(/\r$/, ''));   /* 最後の行が改行なしで終わっていたとき */
+    /* 少しずつの形式（data: …）で届かなかったとき：まとめて届いたJSON（1件、または配列）として読む */
+    if (!got && !text && raw.trim()) {
+      let j = null; try { j = JSON.parse(raw); } catch (e) {}
+      (Array.isArray(j) ? j : j ? [j] : []).forEach(x => {
+        const cand = x && x.candidates && x.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
+        for (const pt of parts) if (pt && typeof pt.text === 'string' && !pt.thought) text += pt.text;
+        if (cand && cand.finishReason) fin = cand.finishReason;
+      });
+    }
+  } finally { clearTimeout(tm); }
+  if (got) return { early: got };
+  if (!text) { const err = new Error('AIの応答が空です' + (fin ? '（' + fin + '）' : '')); err.empty = !fin; throw err; }
   return text;
+}
+/* Geminiの呼び出し。速さのための指定（JSONだけを返す・少しずつ受け取る）が使えないモデルや端末では、指定を外してやり直す */
+const gemOff = { json: {}, stream: false, okStream: false, doubt: 0 };
+async function viaGemini(b64s, model, second, early, meta) {
+  if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
+  const name = mdl(model), base = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(name);
+  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey };
+  const mk = plain => {
+    const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
+    if (!plain) { body.generationConfig = { responseMimeType: 'application/json' }; if (second) body.generationConfig.thinkingConfig = { thinkingLevel: 'low' }; }
+    return body;
+  };
+  const once = async plain => {
+    let doubt = null;
+    if (!gemOff.stream && window.ReadableStream && window.TextDecoder) {
+      const t0 = Date.now();
+      try { const out = await gemStream(base + ':streamGenerateContent?alt=sse', h, mk(plain), early, meta); gemOff.okStream = true; gemOff.doubt = 0; return out; }
+      catch (e) {
+        if (e.noStream) gemOff.stream = true;
+        /* この端末でまだ一度も通っていない方式が、すぐに失敗した（通信・空の応答・その方式が無い）→ 念のため普通の方式でも試す */
+        else if (!gemOff.okStream && Date.now() - t0 < 8000 && (e.net || e.empty || e.status === 404 || e.status === 405 || e.status === 501)) doubt = e;
+        else throw e;
+      }
+    }
+    let j;
+    try { j = await post(base + ':generateContent', h, mk(plain)); }
+    catch (e) { throw doubt && !e.status ? doubt : e; }
+    const cand = j.candidates && j.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
+    const text = parts.filter(pt => pt && typeof pt.text === 'string' && !pt.thought).map(pt => pt.text).join('');
+    if (!text) throw new Error('AIの応答が空です' + (cand && cand.finishReason ? '（' + cand.finishReason + '）' : ''));
+    /* 普通の方式なら通った。たまたまの通信の乱れかもしれないので、2回続いたら、以後は普通の方式で読む */
+    if (doubt && ++gemOff.doubt >= 2) { gemOff.stream = true; camLog('nostream', String(doubt.message || '').slice(0, 40)); }
+    return text;
+  };
+  if (gemOff.json[name]) return once(true);
+  try { return await once(false); }
+  catch (e) {
+    if (e.status !== 400) throw e;
+    const out = await once(true);   /* 指定を外したら通った → このモデルでは次から指定しない（通らなければ、そのエラーを出す） */
+    gemOff.json[name] = true;
+    return out;
+  }
 }
 async function viaClaude(b64s, model) {
   if (!S.cKey) throw cfgError('Claude APIキーが未設定です');
@@ -1224,20 +1511,22 @@ async function viaArtifact(blobs, n) {
 }
 const hasM2 = eng => eng === 'gemini' ? !!S.gModel2 : eng === 'claude' ? !!S.cModel2 : eng === 'openai' ? !!S.oModel2 : eng === 'artifact';
 const quality = r => (r.confidence || 0) + (r.name ? .2 : 0) + (r.address ? .2 : 0) + (r.postal ? .1 : 0);
-async function callAI(eng, n, blobs) {
+async function callAI(eng, n, blobs, early, meta) {
   if (eng === 'artifact') return GC.cleanRead(await viaArtifact(blobs, n));
   const b64s = await Promise.all(blobs.map(toB64));
+  if (meta) meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024);   /* 送る画像の重さ（KB） */
   let text;
-  if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2);
+  if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2, early, meta);
   else if (eng === 'claude') text = await viaClaude(b64s, n === 1 ? S.cModel : S.cModel2);
   else if (eng === 'openai') text = await viaOpenAI(b64s, n === 1 ? S.oModel : S.oModel2);
   else throw cfgError('読み取りAIが未設定です');
+  if (text && text.early) { text.early.early = true; return text.early; }
   return GC.cleanRead(GC.parseLoose(text));
 }
 /* スキャン中はAIへの通信路を温めておく（最初の1枚の待ち時間を減らす。モデル情報の取得は無料） */
 function warmUp() {
   if (framed && inArt()) return;
-  const now = Date.now(); if (now - warmAt < 45000) return; warmAt = now;
+  const now = Date.now(); if (now - warmAt < 25000) return; warmAt = now;
   let url = '', headers = {};
   if (S.engine === 'gemini' && S.gKey) { url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(S.gModel)); headers = { 'x-goog-api-key': S.gKey }; }
   else if (S.engine === 'claude' && S.cKey) { url = 'https://api.anthropic.com/v1/models?limit=1'; headers = { 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
@@ -1245,29 +1534,41 @@ function warmUp() {
   if (!url) return;
   try { fetch(url, { headers, cache: 'no-store' }).catch(() => {}); } catch (e) {}
 }
+/* 読み取った宛先が、原簿の登録（居住・転居）とはっきり一致したか。
+   一致していれば、読み取りの残り（差出人など）や読み直しを待たずに結果を出せる（原簿と一致すること自体が、読み取りの裏づけになる） */
+function solidRead(r) {
+  if (!r || !r.name || !r.address) return false;
+  const res = retryCheck(decide(r), r);
+  return (res.v === 'live' || res.v === 'moved') && !!res.m && !res.sub && !res.fuzzy;
+}
 async function ocr(images) {
   const eng = S.engine, t0 = performance.now();
   if (eng === 'none') throw cfgError('読み取りAIを使わない設定になっています');
-  let r = await callAI(eng, 1, images.first);
+  const early = o => { const x = GC.cleanRead(o); return solidRead(x) ? x : null; };
+  const meta = {};
+  let r = await callAI(eng, 1, images.first, early, meta);
   const unsure = r.confidence < Number(S.retryBelow) || (r.faded && r.confidence < 0.8);
-  if (unsure && (r.name || r.address) && hasM2(eng)) {
-    try { const r2 = await callAI(eng, 2, images.both); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
+  /* 読みに自信がなく、原簿でも確かめられないときだけ、上位のAIで読み直す */
+  if (unsure && (r.name || r.address) && hasM2(eng) && !r.early && !solidRead(r)) {
+    try { const r2 = await callAI(eng, 2, await images.both(), early); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
   }
   r.ms = Math.round(performance.now() - t0); r.engine = eng;
+  if (meta.ttf != null) r.ttf = meta.ttf; if (meta.kb) r.kb = meta.kb;
   return r;
 }
-/* 画像の準備：1回目は薄い字を濃くした画像1枚で速く読み、読みにくいときだけ元の画像も足して読み直す */
-const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', .82));
+/* 画像の準備：1回目は薄い字を濃くした画像1枚で速く読む。元の画像は、読み直すときにだけ作る */
+const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', .8));
 async function makeImages(cv) {
-  const orig = await jpeg(cv);
-  if (S.enh === 'off') return { first: [orig], both: [orig] };
+  let orig = null;
+  const getOrig = async () => orig || (orig = await jpeg(cv));
+  if (S.enh === 'off') { const o = await getOrig(); return { first: [o], both: async () => [o] }; }
   const e = document.createElement('canvas'); e.width = cv.width; e.height = cv.height;
   const x = e.getContext('2d'); x.drawImage(cv, 0, 0);
   const img = x.getImageData(0, 0, e.width, e.height); GC.enhancePixels(img.data, e.width * e.height); x.putImageData(img, 0, 0);
   const eb = await jpeg(e);
-  if (S.enh === 'both') return { first: [eb, orig], both: [eb, orig] };
-  if (S.enh === 'enh') return { first: [eb], both: [eb] };
-  return { first: [eb], both: [eb, orig] };
+  if (S.enh === 'both') { const o = await getOrig(); return { first: [eb, o], both: async () => [eb, o] }; }
+  if (S.enh === 'enh') return { first: [eb], both: async () => [eb] };
+  return { first: [eb], both: async () => [eb, await getOrig()] };
 }
 const isAuto = how => how === '自動';
 const recentKeys = new Map(), recentCodes = new Map(), doneCodes = new Map();   /* doneCodes：問番 → 読めた結果（もう一度見せられたら、AIに聞かずに結果をくり返す） */
@@ -1334,6 +1635,7 @@ async function processImage(images, how, code, fast, g, st) {
   let read = null, res;
   try { read = await ocr(images); }
   catch (e) { res = { v: 'error', sub: 'sys', cfg: !!(e && e.cfg), why: (e && e.message) || String(e) }; }
+  if (read && images.t0) read.total = Math.round(performance.now() - images.t0);   /* 撮ってから結果が出るまで */
   if (st) st.inflight--;
   const auto = isAuto(how);
   const here = !!(st && auto && st === sight && !st.gone && scanning);   /* この伝票がまだ映っている（撮り直せる） */
@@ -1559,9 +1861,11 @@ function tick() {
   /* 映像が生きているか：端末から「新しい絵が出た」という知らせがあるか、絵が少しでも変わっていれば生きている
      （本物のカメラは止まった景色でもわずかに揺らぐ）。知らせが使えない端末で、何も写っていない真っ平らな絵のときは判定しない */
   const liveTick = vfN !== vfSeen || motion > 0; vfSeen = vfN;
+  if (V.currentTime !== lastCT) { lastCT = V.currentTime; ctAt = now; }
+  if (!wl && now - wakeAt > 10000) { wakeAt = now; keepAwake(true); }   /* 画面を消さない設定は、切れたら取り直す */
   if (liveTick) { liveT.push(now); if (liveT.length > 3) liveT.shift(); }
   if (liveTick || (detail < 1 && liveEver && vfN < 3)) liveAt = now;
-  if (liveNow(now)) liveSeen = liveEver = true;   /* 映像が動いていると確かめられるまでは撮らない（固まった最初の1枚をAIに送らない） */
+  if (liveNow(now)) { if (!liveEver) camLog('live', V.videoWidth + 'x' + V.videoHeight + ' ' + Math.round(now - camStartAt) + 'ms' + (hasVFC ? '' : ' n')); liveSeen = liveEver = true; }   /* 映像が動いていると確かめられるまでは撮らない（固まった最初の1枚をAIに送らない） */
   if (videoWatch(now)) { setRing(0); if (S.diag) $('#diag').textContent = camCode(); return; }
   /* 止まっているか：1つ前との差（動き）と、止まり始めの絵との差（ずれ）の両方で見る。
      同じ場所で小刻みに揺れているだけなら「止まっている」と数え、動かしている途中や、少しずつ流れていくときは数え直す。
@@ -1582,7 +1886,7 @@ function tick() {
   const same = !!codeNow && seenWithin(recentCodes, codeNow, SAME_MS);
   /* 「バーコード必須」は、バーコードが写っている伝票だけ読む（人の出入りが多い場所向け）。バーコードは撮るきっかけにはしない */
   const trigOK = S.trig !== 'code' || !!codeNow;
-  const need = Number(S.stableMs) || 300;
+  const need = Number(S.stableMs) || 200;
   const cur = sight && !sight.done && !sight.gone ? sight : null;   /* 読んでいる途中の伝票 */
   let sharp = false;
   if (!present || stableMs === 0) focusReset(); else if (still) sharp = focusSettled(r);   /* ピントは、揺れの小さい瞬間どうしで比べる */
@@ -1597,14 +1901,14 @@ function tick() {
       : !trigOK ? 'バーコードも枠に入れて'
       : stableMs === 0 ? '少し止めてください' : 'そのまま…');
   }
-  if (Date.now() - warmAt > 45000) warmUp();
+  if (Date.now() - warmAt > 25000) warmUp();
   if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  ずれ ' + Math.min(99, drift).toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (armed ? '次OK' : cur ? '読取中' + cur.tries : '済') + (isBg ? ' 背景' : '') + (sharp ? ' ピント○' : '') + '  AI待ち ' + jobs + '  映像 ' + V.videoWidth + '×' + V.videoHeight + (act ? '（絵 ' + Math.round(act.w) + '×' + Math.round(act.h) + '）' : '') + '  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '') + '  ' + camCode();
   if (det && S.barcode && !bcBusy && (fast || tickN++ % 2 === 0)) readCode(r);
   if (!S.auto || !present || !trigOK || !liveSeen) return;
   if (cur) {
     /* 同じ伝票を読み直す（前の返事を待ってから。少し止まっていれば撮る） */
     if (!cur.manual && cur.inflight === 0 && cur.tries < MAXTRY && now >= cur.retryAt && still && stableMs >= Math.min(need, 200)) capture('自動', g, codeNow, cur);
-  } else if (armed && !same && still && stableMs >= need && (sharp || stableMs >= need + 400) && now - lastShotAt > (fast ? 400 : 1000)) capture('自動', g, codeNow, null);   /* 撮るのは揺れの小さい瞬間 */
+  } else if (armed && !same && still && stableMs >= need && (sharp || stableMs >= need + 240) && now - lastShotAt > (fast ? 400 : 1000)) capture('自動', g, codeNow, null);   /* 撮るのは揺れの小さい瞬間 */
   else if (armed && same && stableMs >= need) {
     /* 読み済みの伝票をもう一度見せた：AIには聞かず、いまの原簿で判定し直して結果をくり返す（画面タップで読み直しもできる） */
     armed = false; sawMove = false; lastShotAt = now; lastShotG = g;
@@ -1674,11 +1978,12 @@ async function capture(how, g, code, st) {
   if (!fast) busy = true;
   if (first) { flash(); beep('tick'); }
   let images;
+  const shotAt = performance.now();
   try {
     const sc = Math.min(1, 1600 / Math.max(r.w, r.h));
     const c = document.createElement('canvas'); c.width = Math.round(r.w * sc); c.height = Math.round(r.h * sc);
     c.getContext('2d').drawImage(V, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
-    images = await makeImages(c);
+    images = await makeImages(c); images.t0 = shotAt;
   } catch (e) { st.inflight--; busy = false; setResult({ v: 'error', why: e.message || String(e) }); return; }
   calls.push(t);
   if (fast) {
@@ -1691,11 +1996,14 @@ async function capture(how, g, code, st) {
   }
 }
 let wl = null;
+let wlFail = false;
 async function keepAwake(on) {
   try {
-    if (on && 'wakeLock' in navigator) { if (!wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } }
-    else if (!on && wl) { const w = wl; wl = null; await w.release(); }
-  } catch (e) {}
+    if (on) {
+      if (!('wakeLock' in navigator)) { if (!wlFail) { wlFail = true; camLog('wake', '使えない端末'); chips(); } return; }
+      if (!wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); if (wlFail) { wlFail = false; chips(); } }
+    } else if (wl) { const w = wl; wl = null; await w.release(); }
+  } catch (e) { if (on && !wlFail && !document.hidden) { wlFail = true; camLog('wake', (e && e.name) || '失敗'); chips(); } }
 }
 function camFallback(msg, open) { $('#phMsg').textContent = msg; $('#phAlt').hidden = false; $('#phOpen').hidden = !open; toast(msg); }
 /* ---------- 映像の見張り ----------
@@ -1703,6 +2011,28 @@ function camFallback(msg, open) { $('#phMsg').textContent = msg; $('#phAlt').hid
    新しい絵が届いているかを毎回確かめ、止まっていたら自動で再開を試す。だめなら理由とボタンを出す。止まった絵はAIに送らない。 */
 const hasVFC = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const FIX = ['再生', '音', 'つなぎ直し'];
+/* カメラの記録：止まった・戻った・画面が隠れた などを端末に残す（設定の「動きの記録」で見られる。原因を調べるためのもの） */
+let camEvents = store.get(K.cam, []) || [], stallRec = null, camStartAt = 0, selfPauseAt = -1e9, lastCT = -1, ctAt = 0, wakeAt = 0;
+function camLog(w, x) {
+  const ev = { t: Date.now(), w }; if (x) ev.x = String(x).slice(0, 160);
+  camEvents.push(ev); if (camEvents.length > 40) camEvents = camEvents.slice(-40);
+  store.set(K.cam, camEvents);
+  return ev;
+}
+const camSave = () => store.set(K.cam, camEvents);
+/* 端末やブラウザーが映像を一時停止させたら、その場で再生し直す（見張りが気づくのを待たない） */
+let autoPlayAt = -1e9;
+V.addEventListener('pause', () => {
+  const now = performance.now();
+  if (!scanning || document.hidden || now - selfPauseAt < 300) return;
+  const last = camEvents[camEvents.length - 1];
+  if (stallRec) stallRec.p = (stallRec.p || 0) + 1;
+  else if (last && last.w === 'pause' && Date.now() - last.t < 15000) { last.n = (last.n || 1) + 1; camSave(); }   /* 続けて止められたら、記録は1行にまとめる */
+  else camLog('pause');
+  if (now - autoPlayAt < 500) return;   /* 立て続けに止められるときは、見張りに任せる */
+  autoPlayAt = now;
+  playVideo(false);
+});
 let vfN = 0, vfSeen = -1, vfH = 0, liveAt = 0, liveSeen = false, liveEver = false, liveT = [], stalled = false, stallSaid = false, fixStep = 0, fixAt = 0, fixTried = [], playErr = '', playSeq = 0, camRestarts = [];
 function vfLoop() { vfN++; vfH = 0; armVf(); }
 function liveNow(now) { return liveT.length === 3 && now - liveT[0] <= 1500; }   /* 直近1.5秒に3回、新しい絵を確かめた（1枚だけ絵が変わったのは「動いている」に数えない） */
@@ -1710,7 +2040,7 @@ function armVf() { if (hasVFC && scanning && !vfH) { try { vfH = V.requestVideoF
 function playVideo(repause) {
   const my = ++playSeq;
   try {
-    if (repause && !V.paused) V.pause();   /* 「再生」だけでは戻らず、いったん止めてから再生すると動き出すことがある */
+    if (repause && !V.paused) { selfPauseAt = performance.now(); V.pause(); }   /* 「再生」だけでは戻らず、いったん止めてから再生すると動き出すことがある */
     const pr = V.play();
     if (pr && pr.then) pr.then(() => { if (my === playSeq) playErr = ''; }, e => { if (my === playSeq) playErr = (e && e.name) || 'Error'; });
   } catch (e) { playErr = (e && e.name) || 'Error'; }
@@ -1721,6 +2051,9 @@ function bindStream(st) {
   V.muted = true; V.setAttribute('playsinline', ''); V.removeAttribute('autoplay');
   if (V.srcObject !== st) V.srcObject = st;
   playVideo(false); armVf();
+  const tk = track;
+  tk.addEventListener('mute', () => { if (scanning && track === tk) camLog('mute'); });
+  tk.addEventListener('unmute', () => { if (scanning && track === tk) { camLog('unmute'); playVideo(false); } });
   act = null; barSeen = ''; lay = ''; layoutVideo(); watchBars();
   let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
   /* ピントの設定を変えるのはAndroidだけ（iPhoneは最初から自動で合わせ続ける。設定を触ると映像が組み直されるので触らない） */
@@ -1732,15 +2065,18 @@ async function restartCamera() {
   try { st = await navigator.mediaDevices.getUserMedia(camWant()); } catch (e) { playErr = 'cam:' + ((e && e.name) || 'Error'); return false; }
   if (!scanning) { st.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); return false; }
   const old = stream;
+  camLog('restart');
   bindStream(st);
   if (old && old !== st) old.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
   return true;
 }
+const spk = () => { try { return !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { return false; } };
 function camCode() {
   const as = navigator.audioSession;
-  return 'v0.4.1 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
+  return 'v0.5 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
     ' F' + vfN + (hasVFC ? '' : 'n') + ' G' + (liveEver ? 1 : 0) + ' A' + (AC ? String(AC.state).slice(0, 3) : '-') + (as ? '/' + String(as.state || '-').slice(0, 3) : '') + (audioHeld ? 'h' : '') + (audioBlocked ? 'b' : '') +
-    ' E' + (playErr || '-') + ' T' + (fixTried.join('>') || '-');
+    ' W' + (wl ? 1 : wlFail ? 'x' : 0) + ' E' + (playErr || '-') + ' T' + (fixTried.join('>') || '-') +
+    ' S' + (soundAt ? Math.min(999, Math.round((performance.now() - soundAt) / 100)) : '-') + (spk() ? 's' : '') + ' B' + (busy ? 1 : 0) + (bgList.length ? '+' + bgList.length : '');
 }
 function stallUI(muted, ended) {
   const auto = !muted && !ended && fixStep <= FIX.length;   /* 最後の手順の結果を待っている間も「自動で直し中」 */
@@ -1748,11 +2084,13 @@ function stallUI(muted, ended) {
   $('#stallMsg').textContent = (ended ? 'カメラが切れました。' : muted ? (isIOS ? 'iPhone' : '端末') + 'がカメラを一時停止しています（通話の着信や、ほかのアプリがカメラを使ったときに起きます）。少し待つと戻ることがあります。' : '自動では再開できませんでした。') +
     '「映像を再開する」を押してください。戻らないときは「写真で読む」で1枚ずつ読めます。';
   $('#stallD').textContent = camCode();
+  if ($('#stall').hidden && stallRec) { stallRec.o = 1; camSave(); }
   $('#stall').hidden = false; setHint('');
   if (!stallSaid) { stallSaid = true; beep('error'); tts.say('カメラの映像が止まっています。画面のボタンを押してください'); }
 }
 function stallEnd(now) {
   stalled = false; $('#stall').hidden = true; hintHoldUntil = 0;
+  if (stallRec) { stallRec.d = Date.now() - stallRec.t + (stallRec.g || 0); stallRec.h = fixTried[fixTried.length - 1] || '自然に'; stallRec = null; camSave(); }
   /* 止まっていた間は景色を見ていない：動きがあったものとして扱い、撮ったときと景色が違えば次の伝票として読む */
   prevG = null; anchorG = null; stableMs = 0; sawMove = true; focusReset();
   if (audioHeld && !audioBlocked) audioProbeAt = now + 1500;   /* 音を止めて直したときは、少し置いて音を戻してみる（原因が音かどうかを確かめる） */
@@ -1765,8 +2103,13 @@ function videoWatch(now) {
   if (!stalled) {
     if (audioProbeAt && now >= audioProbeAt && liveSeen) { audioProbeAt = 0; audioProbeEnd = now + 3000; audioRestore(); }
     else if (audioProbeEnd && now >= audioProbeEnd) audioProbeEnd = 0;   /* 音を戻しても映像は動いている → 音は原因ではなかった */
-    if (dead < (!liveEver ? 3000 : vfN >= 3 ? 1500 : 4000) && !ended) return false;   /* 起動直後は最初の絵が来るまで長めに待つ。「新しい絵」の知らせが使えない端末でも長めに待つ */
+    /* どれだけ待つか：起動直後は最初の絵が来るまで長め。「新しい絵が出た」の知らせが使える端末なら1秒で十分。
+       知らせが使えない端末で、再生は進んでいる（景色が止まっているだけかもしれない）ときは、長く待つ */
+    const ctMoving = now - ctAt < 700 && !V.paused;
+    if (dead < (!liveEver ? 3000 : vfN >= 3 ? 1000 : ctMoving && !muted ? 8000 : 2500) && !ended) return false;
     stalled = true; stallSaid = false; fixStep = 0; fixAt = now; liveSeen = false; liveT = []; leaveSight();
+    stallRec = camLog('stall', (ended ? '切れた' : muted ? '一時停止(端末)' : V.paused ? '一時停止' : !V.videoWidth ? '映像なし' : '絵が来ない') + ' ' + camCode());
+    stallRec.g = Math.round(dead);   /* 気づくまでの時間（止まっていた長さに足す） */
     if (audioProbeEnd) {   /* 音を戻した直後にまた止まった → 音を出すと映像が止まる状態（通話中など）。このスキャンの間は音を止める */
       audioProbeEnd = 0; audioHeld = false; audioHold(); audioBlocked = true; chips();
       toast('通話中などで音を出せないため、音なしで読み取ります（結果は画面で確認してください）');
@@ -1830,7 +2173,7 @@ async function startScan() {
   void stageEl.offsetWidth;
   scanning = true; busy = false; armed = true; sawMove = false; absentMs = 0; sight = null; prevG = null; anchorG = null; lastShotG = null; stableMs = 0; lastTick = performance.now(); focusReset();
   lastCode = ''; seenCode = ''; stableSince = performance.now(); bgList = []; recentKeys.clear(); recentCodes.clear(); doneCodes.clear(); failMap.clear();
-  vfN = 0; vfSeen = -1; liveAt = performance.now(); liveSeen = false; liveEver = false; liveT = []; stalled = false; fixStep = 0; fixTried = []; playErr = ''; camRestarts = [];
+  vfN = 0; vfSeen = -1; liveAt = camStartAt = ctAt = performance.now(); lastCT = -1; wakeAt = performance.now(); liveSeen = false; liveEver = false; liveT = []; stalled = false; stallRec = null; fixStep = 0; fixTried = []; playErr = ''; camRestarts = [];
   if (vfH && V.cancelVideoFrameCallback) { try { V.cancelVideoFrameCallback(vfH); } catch (e) {} } vfH = 0;
   /* iPhone：音の準備ができていない（通話中など）ときは、まず音を止めて映像を優先する。映像が動き出してから音を戻してみる。
      音の準備は少しだけ待つ（ふつうは一瞬で整う） */
@@ -1868,8 +2211,8 @@ function updCtrl() {
   chips();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { if (scanning) keepAwake(true); else if (wantScan && cur === 'scan') startScan(); }
-  else if (scanning) stopScan(false);
+  if (document.visibilityState === 'visible') { if (scanning) keepAwake(true); else if (wantScan && cur === 'scan') { camLog('visible'); startScan(); } }
+  else if (scanning) { camLog('hidden'); stopScan(false); }
 });
 $('#startBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) stopScan(true); else { wantScan = true; startScan(); } });
 $('#shotBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning && !stalled) capture('手動', prevG); });
@@ -1943,30 +2286,34 @@ function manualSheet(pre) {
 /* ---------- 原簿 ---------- */
 let gFilter = 'all', gQuery = '', gLimit = 200;
 const cmpArr = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
-const cmpEntry = (a, b) => (a._p || '').localeCompare(b._p || '') || a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
-const akey = e => (e._p || '') + '|' + e._a.town.slice(-2) + '|' + e._a.nums.join('-') + '|' + e._a.room;
+const cmpEntry = (a, b) => a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
 const metaOf = e => [fmtDate(e.updatedAt), e.by, e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・');
 const stLabel = st => (st === 'moved' ? '転居' : '居住');
 function renderG() {
   const raw = GC.prep(gQuery).replace(/\s+/g, ''), q = GC.kata(raw);
+  /* 探すときも書き方の違いを気にしなくてよいように、探す言葉もそろえた書き方に直して両方で探す（2丁目16 → 2-16） */
+  const q2 = q && /[0-9一二三四五六七八九十]/.test(raw) ? GC.kata(GC.prep(GC.canonAddr(gQuery, '', '').addr).replace(/\s+/g, '')) : '';
   let list = gFilter === 'all' ? G : G.filter(e => e.status === gFilter);
-  if (q) list = list.filter(e => { const hay = GC.kata(GC.prep([e.postal, fmtPostal(e.postal), e.addr, e.bldg, e.room, e.name, e.kana, e.memo].join(' ')).replace(/\s+/g, '')); return hay.indexOf(q) >= 0; });
-  list = list.slice().sort(cmpEntry);
+  if (q) list = list.filter(e => { const hay = GC.kata(GC.prep([e.postal, fmtPostal(e.postal), e.addr, e.bldg, e.room, e.name, e.kana, e.memo].join(' ')).replace(/\s+/g, '')); return hay.indexOf(q) >= 0 || (q2 && hay.indexOf(q2) >= 0); });
   const nm = G.filter(e => e.status === 'moved').length;
-  $('#gCount').textContent = G.length + '件（居住 ' + (G.length - nm) + '・転居 ' + nm + '）';
+  $('#gCount').textContent = GC.households(G).length + '世帯・' + G.length + '人（居住 ' + (G.length - nm) + '・転居 ' + nm + '）';
   renderPend();
   const ul = $('#gList');
   if (!G.length) { ul.innerHTML = '<li class="empty">原簿はまだ空です。<br>「＋ 追加」で登録するか、ほかの端末の原簿を「取り込む」で受け取ります。スキャンした伝票からも、確認が取れたものを登録できます。<div class="row center wrap" style="margin-top:12px"><button type="button" class="btn pri" id="gSam">サンプル原簿を入れる</button></div></li>'; $('#gSam').addEventListener('click', addSamples); return; }
   if (!list.length) { ul.innerHTML = '<li class="empty">条件に合う登録はありません</li>'; return; }
-  /* 住所（世帯）ごとにまとめて表示する。「＋ 人を追加」で同じ住所に名前だけ足せる */
-  let html = '', last = null;
-  for (const e of list.slice(0, gLimit)) {
-    const k = akey(e);
-    if (k !== last) { if (last !== null) html += '</li>'; html += '<li class="hh"><div class="hh-head"><span class="hh-addr">' + nw(fmtAddr(e)) + '</span><button type="button" class="hh-add" data-id="' + esc(e.id) + '">＋ 人を追加</button></div>'; last = k; }
-    html += '<button type="button" class="item" data-id="' + esc(e.id) + '"><span class="it-top"><span class="badge ' + (e.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(e.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(e)) + '</span></span>' + (e.memo ? '<span class="it-memo">' + esc(e.memo) + '</span>' : '') + '</button>';
+  /* 世帯（同じ住所）ごとに1つにまとめて表示する。書き方や郵便番号の有無が違っても、同じ住所なら同じ世帯。
+     「＋ 人を追加」で、同じ住所に名前だけ足せる */
+  const hs = GC.households(list).sort((a, b) => cmpEntry(a.items[0], b.items[0]));
+  let html = '', shown = 0, rest = 0;
+  for (const h of hs) {
+    if (shown >= gLimit) { rest += h.items.length; continue; }
+    const its = h.items.slice().sort((a, b) => (a.status === 'moved') - (b.status === 'moved') || (a.name || '').localeCompare(b.name || '', 'ja')), e = its[0];
+    html += '<li class="hh"><div class="hh-head"><span class="hh-addr">' + nw(fmtAddr(e)) + (its.length > 1 ? '<span class="hh-n">' + its.length + '人</span>' : '') + '</span><button type="button" class="hh-add" data-id="' + esc(e.id) + '">＋ 人を追加</button></div>';
+    for (const x of its) html += '<button type="button" class="item" data-id="' + esc(x.id) + '"><span class="it-top"><span class="badge ' + (x.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(x.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(x)) + '</span></span>' + (x.memo ? '<span class="it-memo">' + esc(x.memo) + '</span>' : '') + '</button>';
+    html += '</li>';
+    shown += its.length;
   }
-  html += '</li>';
-  if (list.length > gLimit) html += '<li><button type="button" class="btn" id="gMore" style="width:100%">さらに表示（残り' + (list.length - gLimit) + '件）</button></li>';
+  if (rest) html += '<li><button type="button" class="btn" id="gMore" style="width:100%">さらに表示（残り' + rest + '人）</button></li>';
   ul.innerHTML = html;
   const more = $('#gMore'); if (more) more.addEventListener('click', () => { gLimit += 300; renderG(); });
 }
@@ -1997,13 +2344,14 @@ function keepStorage() {   /* 端末の空きが減っても消されにくく�
 function addEntries(list) {
   const idx = new Map(G.map(e => [GC.entryKey(e), e])), undo = { added: [], prev: [], U: U.slice(), D: D.slice() };
   for (const e of list) {
-    GC.prepEntry(e);
+    GC.canonEntry(e);   /* 書き方をそろえてから入れる（2丁目16番5号 → 2-16-5 など） */
     const k = GC.entryKey(e), o = idx.get(k);
-    if (o) { undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by }); o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; }
+    if (o) { undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by }); o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; if (/\s/.test(e.name) && !/\s/.test(o.name)) { o.name = e.name; GC.prepEntry(o); } }
     else { G.push(e); idx.set(k, e); undo.added.push(e); }
     if (D.some(t => t.k === k)) D = D.filter(t => t.k !== k);
     if (UIDX().has(k)) setU(U.filter(u => u.k !== k));
   }
+  GC.harmonize(G);   /* 同じ住所の人どうしで、町名・郵便番号・建物名の書き方を合わせる */
   saveG(); saveD(); keepStorage();
   return undo;
 }
@@ -2063,15 +2411,17 @@ function confirmSheet(tab) {
   const sel = new Map();
   const seg3 = (a, b, c) => '<div class="p-seg"><button type="button" data-s="live" aria-pressed="false">居住</button><button type="button" data-s="moved" aria-pressed="false">転居</button><button type="button" data-s="' + a + '" aria-pressed="false"' + (c ? ' aria-label="' + c + '"' : '') + '>' + b + '</button></div>';
   const draw = b => {
-    const need = confirmList(), unk = unkList();
+    const hk = x => { const c = GC.canonAddr(x.read.address, x.read.building, x.read.room); return c.addr + '|' + c.room; };
+    const near = list => { const at = new Map(); list.forEach((x, i) => { const k = hk(x); if (!at.has(k)) at.set(k, i); }); return list.slice().sort((p, q) => at.get(hk(p)) - at.get(hk(q))); };
+    const need = near(confirmList()), unk = unkList();
     $$('#cTab button', b).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.t === cur)));
     $('#cTabN', b).textContent = need.length; $('#cTabU', b).textContent = unk.length;
     $('#cNote', b).textContent = cur === 'need'
       ? '読み取ったのに、原簿で居住を確かめられなかった宛先です。現地で確認が取れたら「居住」、転居していたら「転居」、確かめられなかったら「確認できず」を選びます。'
       : '確認が取れなかった宛先です（原簿には入っていません）。次に同じ宛先の荷物が来ると、もう一度「確認が必要」に出ます。あとで確認が取れたら、ここからも原簿に入れられます。';
     const rows = cur === 'need'
-      ? need.slice(0, 150).map(x => '<li data-k="' + esc(x.k) + '"><div class="p-main"><b>' + (x.h.no && x.h.t >= today0() ? '<span class="p-no">' + x.h.no + '番</span>' : '') + esc(x.read.name) + '</b><span class="it-addr">' + nw(readAddr(x.read)) + '</span><span class="it-meta">' + esc(fmtTime(x.h.t) + '・' + (x.res.v === 'none' ? '原簿に住所なし' : x.res.why)) + '</span>' + (x.again ? '<span class="p-again">前回 ' + esc(fmtDate(x.again.t).slice(5)) + ' は確認できず' + (x.again.n > 1 ? '（' + x.again.n + '回）' : '') + '</span>' : '') + '</div>' + seg3('unk', '確認<br>できず') + '</li>')
-      : unk.slice(0, 150).map(u => '<li data-k="' + esc(u.k) + '"><div class="p-main"><b>' + esc(u.name) + '</b><span class="it-addr">' + nw(fmtAddr(u)) + '</span><span class="it-meta">' + esc(fmtDate(u.t) + ' 確認できず' + (u.n > 1 ? '（' + u.n + '回）' : '') + (u.by ? '・' + u.by : '')) + '</span></div>' + seg3('drop', '消す', '一覧から消す') + '</li>');
+      ? need.slice(0, 150).map(x => '<li data-k="' + esc(x.k) + '"><div class="p-main"><b>' + (x.h.no && x.h.t >= today0() ? '<span class="p-no">' + x.h.no + '番</span>' : '') + esc(GC.canonName(x.read.name)) + '</b><span class="it-addr">' + nw(showAddr(x.read)) + '</span><span class="it-meta">' + esc(fmtTime(x.h.t) + '・' + (x.res.v === 'none' ? '原簿に住所なし' : x.res.why)) + '</span>' + (x.again ? '<span class="p-again">前回 ' + esc(fmtDate(x.again.t).slice(5)) + ' は確認できず' + (x.again.n > 1 ? '（' + x.again.n + '回）' : '') + '</span>' : '') + '</div>' + seg3('unk', '確認<br>できず') + '</li>')
+      : unk.slice(0, 150).map(u => '<li data-k="' + esc(u.k) + '"><div class="p-main"><b>' + esc(u.name) + '</b><span class="it-addr">' + nw(showAddr({ postal: u.postal, address: u.addr, building: u.bldg, room: u.room })) + '</span><span class="it-meta">' + esc(fmtDate(u.t) + ' 確認できず' + (u.n > 1 ? '（' + u.n + '回）' : '') + (u.by ? '・' + u.by : '')) + '</span></div>' + seg3('drop', '消す', '一覧から消す') + '</li>');
     $('#cList', b).innerHTML = rows.join('') || '<li class="empty" style="display:block">' + (cur === 'need' ? '確認が必要な宛先はありません' : '確認できずの宛先はありません') + '</li>';
     $('#cAll', b).hidden = cur !== 'need' || !need.length;
     paint(b);
@@ -2104,7 +2454,7 @@ function confirmSheet(tab) {
       for (const x of src) {
         const v = sel.get(x.k); if (!v) continue;
         if (v === 'live' || v === 'moved') { const e = fromRead(x.read, v); delete e._new; e.src = '確認'; e.updatedAt = now; e.by = S.by || ''; adds.push(e); }
-        else if (v === 'unk') { const o = um.get(x.k); um.set(x.k, { k: x.k, t: now, n: ((o && o.n) || 0) + 1, name: x.read.name || '', postal: x.read.postal || '', addr: x.read.address || '', bldg: x.read.building || '', room: x.read.room || '', by: S.by || '' }); nUnk++; }
+        else if (v === 'unk') { const o = um.get(x.k), c = GC.canonAddr(x.read.address, x.read.building, x.read.room); um.set(x.k, { k: x.k, t: now, n: ((o && o.n) || 0) + 1, name: GC.canonName(x.read.name), postal: x.read.postal || '', addr: c.addr, bldg: c.bldg, room: c.room, by: S.by || '' }); nUnk++; }
         else if (v === 'drop') { um.delete(x.k); nDrop++; }
       }
       if (nUnk || nDrop) setU(Array.from(um.values()).slice(-2000));
@@ -2137,24 +2487,46 @@ function townList() {
   townCache = { g: gVer, list };
   return list;
 }
+let lastTown = '';   /* 直前に登録した町名。番地だけ打てば、この町名を付けて登録できる */
 function quickAdd(pre) {
   pre = pre || {};
   const nameRow = (v, ph) => '<input class="qN" autocomplete="off" enterkeyhint="done" value="' + esc(v || '') + '" placeholder="' + esc(ph) + '">';
   sheet('<h3>原簿に追加</h3>' +
-    '<label class="f"><span>住所（建物名・部屋番号もつづけて書けます）</span><input id="qA" autocomplete="off" enterkeyhint="next" value="' + esc(pre.addr || '') + '" placeholder="例 永田東2-16-5 サンプルハイツ201"></label>' +
+    '<label class="f"><span>住所（町名から。県や市は書かなくて大丈夫です）</span><input id="qA" autocomplete="off" enterkeyhint="next" value="' + esc(pre.addr || '') + '" placeholder="例 永田東2-16-5 サンプルハイツ201"></label>' +
     '<div class="sug" id="qSug" hidden></div>' +
+    '<p class="qprev" id="qPrev"></p>' +
     '<div class="f"><span>名前（姓と名の間にスペース）</span><div id="qNames" class="qnames">' + nameRow(pre.name, '例 山田 太郎') + '</div></div>' +
     '<button type="button" class="btn sm ghost" id="qMore">＋ 同じ住所の人をもう1人</button>' +
     '<details class="more"><summary>郵便番号・メモ（入れなくても大丈夫）</summary><div class="grid2"><label class="f"><span>郵便番号</span><input id="qP" inputmode="numeric" autocomplete="off" value="' + esc(fmtPostal(pre.postal)) + '" placeholder="例 232-0072"></label><label class="f"><span>メモ</span><input id="qO" autocomplete="off" placeholder="例 表札で確認"></label></div></details>' +
     '<label class="chk"><input type="checkbox" id="qKeep">登録したあと、続けて次の人を入力する</label>' +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>閉じる</button><button type="button" class="btn mv" id="qMoved">転居で登録</button><button type="button" class="btn pri" id="qLive">居住で登録</button></div>', b => {
-    const A = $('#qA', b), P = $('#qP', b), sug = $('#qSug', b);
+    const A = $('#qA', b), P = $('#qP', b), sug = $('#qSug', b), prev = $('#qPrev', b);
     let shown = [];
+    /* 打った住所を、登録される形（そろえた書き方）に直す。番地から打ったときは、直前の町名を付ける。
+       町名だけの書き方は、原簿に同じ町の詳しい書き方が1通りあれば、それに合わせる */
+    const build = () => {
+      let text = A.value.trim(), used = '';
+      if (lastTown && /^[0-9０-９]/.test(text)) { text = lastTown + text; used = lastTown; }
+      const sp = GC.splitAddr(text), c = GC.canonAddr(sp.addr, sp.bldg, sp.room), pa = GC.parseAddr(c.addr, c.bldg, c.room);
+      let addr = c.addr;
+      if (c.ok && pa.town) {
+        const long = townList().filter(t => t.key.length > pa.town.length && GC.sameTown(t.key, pa.town));
+        if (long.length && long.every(t => GC.sameTown(t.key, long[0].key) || t.key === long[0].key)) { const top = long.slice().sort((x, y) => y.key.length - x.key.length)[0]; addr = top.text + pa.nums.join('-'); }
+      }
+      return { sp, c, pa, addr, used, ok: c.ok && pa.nums.length > 0 };
+    };
+    const paintPrev = () => {
+      const x = build();
+      prev.textContent = !A.value.trim() ? (lastTown ? '番地から打つと「' + lastTown + '」を付けて登録します（例 2-16-5）。番地は「2 16 5」と空白で区切っても入ります' : '番地は「2-16-5」のほか「2 16 5」「2丁目16番5号」と書いても、同じ形にそろえて登録します')
+        : x.ok ? '登録される住所：' + [x.addr, x.c.bldg, fmtRoom(x.c.room)].filter(Boolean).join(' ') : '';
+    };
     const paintSug = () => {
       const sp = GC.splitAddr(A.value), q = GC.parseAddr(sp.town).town;
       shown = sp.addr !== sp.town ? [] : townList().filter(t => t.key !== q && (!q || t.key.indexOf(q) >= 0)).slice(0, 8);
-      sug.innerHTML = shown.map((t, i) => '<button type="button" data-i="' + i + '">' + esc(t.text.replace(/^(?:東京都|北海道|(?:京都|大阪)府|.{2,3}県)/, '')) + '</button>').join('');
+      /* 町名のボタンは短く見せる（市・区までは省く）。押すと、原簿にある詳しい書き方で入る */
+      sug.innerHTML = shown.map((t, i) => '<button type="button" data-i="' + i + '">' + esc(t.text.replace(/^(?:東京都|北海道|(?:京都|大阪)府|.{2,3}県)/, '').replace(/^.*?(?:市|郡)(?=.)/, '').replace(/^.{1,4}?区(?=.)/, '')) + '</button>').join('');
       sug.hidden = !shown.length;
+      paintPrev();
     };
     sug.addEventListener('click', e => {
       const x = e.target.closest('button'); if (!x) return;
@@ -2170,9 +2542,9 @@ function quickAdd(pre) {
       const x = $$('.qN', b).pop(); x.focus(); try { x.setSelectionRange(x.value.length, x.value.length); } catch (err) {}
     });
     const go = st => {
-      const sp = GC.splitAddr(A.value), pa = GC.parseAddr(sp.addr, sp.bldg, sp.room);
+      const bx = build(), sp = { addr: bx.addr, bldg: bx.c.bldg, room: bx.c.room, postal: bx.sp.postal, town: GC.splitAddr(bx.addr).town }, pa = bx.pa;
       const names = $$('.qN', b).map(x => x.value.trim().replace(/\s+/g, ' ')).filter(Boolean);
-      if (!pa.nums.length) { toast('住所は番地（数字）まで入れてください'); A.focus(); return; }
+      if (!bx.ok) { toast('住所は番地（数字）まで入れてください'); A.focus(); return; }
       if (!names.length) { toast('名前を入れてください'); $('.qN', b).focus(); return; }
       let po = String(P.value || '').normalize('NFKC').replace(/\D/g, '');
       if (po.length !== 7) po = sp.postal || '';
@@ -2180,7 +2552,8 @@ function quickAdd(pre) {
       const now = Date.now(), memo = $('#qO', b).value.trim();
       const list = names.map(name => ({ id: uid(), postal: po, addr: sp.addr, bldg: sp.bldg, room: sp.room, name, kana: '', status: st, movedAt: '', memo, src: '手入力', updatedAt: now, by: S.by || '' }));
       const u = addEntries(list);
-      if ($('#qKeep', b).checked) { $('#qNames', b).innerHTML = nameRow('', '例 山田 太郎'); A.value = sp.town; $('#qO', b).value = ''; A.focus(); }
+      lastTown = GC.splitAddr(list[0].addr).town || lastTown;   /* 次は番地から打てる */
+      if ($('#qKeep', b).checked) { $('#qNames', b).innerHTML = nameRow('', '例 山田 太郎'); A.value = ''; $('#qO', b).value = ''; A.focus(); }
       else closeSheet();
       afterGChange();
       if (!$('#sheet').hidden && $('#qA')) paintSug();
@@ -2270,7 +2643,8 @@ function applyImport(ents, how) {
 }
 function addSamples() {
   const now = Date.now();
-  SAMPLE.forEach(x => { const e = Object.assign({ id: uid(), bldg: '', room: '', kana: '', movedAt: '', memo: '', src: 'サンプル', by: '', updatedAt: now }, x); GC.prepEntry(e); G.push(e); });
+  SAMPLE.forEach(x => { const e = Object.assign({ id: uid(), bldg: '', room: '', kana: '', movedAt: '', memo: '', src: 'サンプル', by: '', updatedAt: now }, x); GC.canonEntry(e); G.push(e); });
+  GC.harmonize(G);
   saveG(); afterGChange(); toast('サンプル原簿を' + SAMPLE.length + '件入れました');
 }
 /* 原簿が変わったあと：表示・確認リスト・スキャン中の一覧を今の原簿でやり直す */
@@ -2321,11 +2695,12 @@ function editEntry(e) {
       /* 名前や住所を直すと別の人として扱われるので、前の内容は「削除」として記録し、ほかの端末にも伝わるようにする */
       const oldKey = GC.entryKey(e), old = tombOf(e, now);
       Object.assign(e, o, { updatedAt: now, by: S.by || e.by || '' });
-      GC.prepEntry(e);
+      GC.canonEntry(e);
       const newKey = GC.entryKey(e);
       if (newKey !== oldKey) D.push(old);
       D = D.filter(t => t.k !== newKey);
       if (UIDX().has(newKey)) setU(U.filter(u => u.k !== newKey));
+      GC.harmonize(G);
       saveG(); saveD(); closeSheet();
       toast('保存しました');
       afterGChange();
@@ -2384,6 +2759,23 @@ function fillVoices() {
   sel.innerHTML = '<option value="">自動（日本語の声）</option>' + tts.ja.map(v => '<option value="' + esc(v.name) + '">' + esc(v.name) + '</option>').join('');
   sel.value = want; if (sel.value !== want) sel.value = '';
 }
+/* 動きの記録：読み取りの速さ（直近20枚）と、カメラの記録 */
+const CAMW = { stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りを普通の受け取り方に切り替えた' };
+function renderLog() {
+  const hs = H.filter(h => h.ms > 0 && h.engine && h.engine !== 'manual').slice(0, 20), ms = hs.map(h => h.ms);
+  const sec = v => (v / 1000).toFixed(1) + '秒', avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const tf = hs.filter(h => h.ttf != null && h.ttf >= 0).map(h => h.ttf), kb = hs.filter(h => h.kb > 0).map(h => h.kb);
+  $('#sSpeed').innerHTML = ms.length
+    ? '<b>読み取りの速さ（直近' + ms.length + '枚）：平均 ' + sec(avg(ms)) + '</b>（最短 ' + sec(Math.min.apply(null, ms)) + '〜最長 ' + sec(Math.max.apply(null, ms)) + '）' +
+      (tf.length || kb.length ? '<br>' + [tf.length ? '送ってから返事が届きはじめるまで 平均 ' + sec(avg(tf)) : '', kb.length ? '送った画像 平均 ' + Math.round(avg(kb)) + 'KB' : ''].filter(Boolean).join('／') : '') +
+      '<br>原簿と一致して早く確定 ' + hs.filter(h => h.early).length + '枚／上位AIで読み直し ' + hs.filter(h => h.second).length + '枚'
+    : '読み取りの速さ：まだ記録がありません';
+  const hm = t => { const d = new Date(t); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
+  $('#sCamLog').innerHTML = camEvents.length ? camEvents.slice().reverse().map(ev => '<li><b>' + hm(ev.t) + '</b> ' + esc(CAMW[ev.w] || ev.w) +
+    (ev.w === 'stall' ? (ev.d != null ? ' → ' + sec(ev.d) + 'で復帰（' + esc(ev.h || '') + '）' : ' → 未復帰') + (ev.o ? '・ボタン表示' : '') + (ev.p ? '・一時停止' + ev.p + '回' : '') : '') + (ev.n > 1 ? '（' + ev.n + '回）' : '') +
+    (ev.x ? '<br>' + esc(ev.x) : '') + '</li>').join('') : '<li>カメラの記録はありません</li>';
+}
+$('#sLogClr').addEventListener('click', () => { camEvents = []; camSave(); renderLog(); toast('カメラの記録を消しました'); });
 function showVals() {
   $('#sRateV').textContent = '×' + Number(S.rate).toFixed(1);
   $('#sStillV').textContent = (Number(S.stableMs) / 1000).toFixed(1) + '秒';
@@ -2427,13 +2819,20 @@ function bindSettings() {
     saveText('原簿チェッカー_バックアップ_' + ymd() + '.json', JSON.stringify({ app: 'genbo-checker', v: 2, at: new Date().toISOString(), genbo: G.map(strip), deleted: D, unknown: U, settings: s }, null, 1), 'application/json');
   });
   $('#dRes').addEventListener('click', () => $('#dFile').click());
+  $('#dPre').addEventListener('click', async () => {
+    const v = await getPre();
+    if (!Array.isArray(v) || !v.length) { toast('控えがありません'); return; }
+    if (!await ask('そろえる前の原簿に戻す', '今の原簿' + G.length + '人を、書き方をそろえる前の' + v.length + '件に置き換えます。そのあとに登録・変更した内容は消えます。', '戻す', true)) return;
+    G = v.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)));
+    await saveG(); afterGChange(); showVals(); toast('そろえる前の原簿に戻しました');
+  });
   $('#dFile').addEventListener('change', async ev => {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
     if (!f) return;
     let j; try { j = JSON.parse(await f.text()); } catch (e) { toast('バックアップを読めませんでした'); return; }
     if (!j || j.app !== 'genbo-checker' || !Array.isArray(j.genbo)) { toast('原簿チェッカーのバックアップではありません'); return; }
     if (!await ask('バックアップから戻す', '今の原簿' + G.length + '件を、バックアップの' + j.genbo.length + '件に置き換えます。設定も戻します（APIキーはそのまま）。', '戻す', true)) return;
-    G = j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)));
+    G = GC.tidyAll(j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)))).list;
     D = Array.isArray(j.deleted) ? j.deleted.filter(t => t && t.k) : []; U = Array.isArray(j.unknown) ? j.unknown.filter(u => u && u.k) : [];
     if (j.settings && typeof j.settings === 'object') { const keys = { gKey: S.gKey, cKey: S.cKey, oKey: S.oKey }; S = Object.assign({}, DEF, j.settings, keys); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS(); }
     await Promise.all([saveG(), saveD(), persist('unk')]); location.reload();
@@ -2447,7 +2846,10 @@ function bindSettings() {
     if (await ask('すべて削除', '原簿・履歴・設定（APIキーを含む）をこの端末から消します。元に戻せません。', 'すべて削除', true)) { stopScan(true); await wipeAll(); location.reload(); }
   });
 }
-function renderS() { fillVoices(); syncSettings(); showVals(); if (needKey()) $('#adv').open = true; }
+function renderS() {
+  fillVoices(); syncSettings(); showVals(); renderLog(); if (needKey()) $('#adv').open = true;
+  getPre().then(v => { $('#dPreBox').hidden = !(Array.isArray(v) && v.length); }).catch(() => {});
+}
 function testImage() {
   const c = document.createElement('canvas'); c.width = 1100; c.height = 700;
   const x = c.getContext('2d');
@@ -2492,6 +2894,7 @@ function chips() {
   }
   if (needKey()) c.push('<button type="button" class="chip warn" data-go="key">読み取りAIが未設定</button>');
   if (scanning && audioBlocked) c.push('<span class="chip warn">音なしで動作中（通話中など）</span>');
+  if (scanning && wlFail) c.push('<button type="button" class="chip warn" data-go="wake">画面が自動で消えるかも</button>');
   if (!S.auto) c.push('<button type="button" class="chip" data-go="set">撮影 <b>手動</b></button>');
   if (S.diag) {
     const bcTxt = !S.barcode ? 'オフ' : detKind || (scanning ? '準備中' : '開始時に準備');
@@ -2499,7 +2902,7 @@ function chips() {
   }
   $('#chips').innerHTML = c.join('');
 }
-function go(v) { if (v === 'confirm') confirmSheet('need'); else if (v === 'unk') confirmSheet('unk'); else if (v === 'key') keySheet(); else show(v); }
+function go(v) { if (v === 'confirm') confirmSheet('need'); else if (v === 'unk') confirmSheet('unk'); else if (v === 'key') keySheet(); else if (v === 'wake') toast('この端末では、アプリから画面の自動ロックを止められません。' + (isIOS ? 'iPhoneの「設定」→「画面表示と明るさ」→「自動ロック」を「なし」にしてください' : '端末の設定で、画面が消えるまでの時間を長くしてください')); else show(v); }
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 function renderScanAux() {
   chips(); renderCounts();
