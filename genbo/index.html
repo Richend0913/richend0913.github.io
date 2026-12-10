@@ -44,7 +44,6 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <style>
 .scan{background:var(--night);color:#f3f5f7;min-height:calc(100vh - 58px);min-height:calc(100dvh - 58px - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 @media (min-width:820px){.scan{padding-left:calc(50% - 390px);padding-right:calc(50% - 390px)}}
-body:not(.scanning) .stage video{visibility:hidden}
 .sh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
 .brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px;white-space:nowrap}.brand svg{width:24px;height:24px;flex:none}
 .counts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
@@ -66,13 +65,15 @@ body:not(.scanning) .stage video{visibility:hidden}
 body:not(.scanning) .ring{display:none}
 .ring circle{fill:none;stroke-width:4}.ring .rb{stroke:rgba(255,255,255,.22)}.ring .rf{stroke:var(--y);stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .15s linear}
 .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;font-size:16px;text-shadow:0 1px 4px #000;pointer-events:none}
+.hint.warn{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;background:#5a3a00;color:#ffe2b0;padding:5px 16px;border-radius:999px;text-shadow:none}
 .hint.retry{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--retry);padding:5px 16px;border-radius:999px;text-shadow:none;font-size:17px}
 .rpill{position:absolute;left:8px;top:8px;font-size:16px;font-weight:700;padding:4px 12px;border-radius:999px;color:#fff;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
 .rpill.live{background:var(--live)}.rpill.moved{background:var(--moved)}.rpill.check{background:var(--check);color:#1d1300}.rpill.none{background:var(--none)}.rpill.error{background:var(--retry)}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.flash.on{animation:fl .35s ease-out}@keyframes fl{from{opacity:.75}to{opacity:0}}
 .diag{position:absolute;left:8px;top:8px;right:60px;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;pointer-events:none}
-.ph{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
+.ph{position:absolute;inset:0;background:#05060a;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
 .ph p{margin:0;font-size:15px;line-height:1.7}
+.stall{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:12px;padding:18px 22px;text-align:center;background:rgba(5,6,10,.9);color:#fff}.stall b{font-size:20px;line-height:1.35}.stall p{margin:0;font-size:14px;line-height:1.65;color:#d3d9e0}.stall .stall-d{font-size:11px;line-height:1.4;color:#8b95a1;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .ph svg{width:72px;height:72px;margin:0 auto;opacity:.9}
 </style>
 <main id="v-scan" class="view scan">
@@ -83,7 +84,7 @@ body:not(.scanning) .ring{display:none}
   </header>
   <div class="chips" id="chips"></div>
   <div class="stage" id="stage">
-    <video id="cam" playsinline muted autoplay></video>
+    <video id="cam" playsinline muted></video>
     <div class="frame" id="frame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
     <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="rb"/><circle cx="18" cy="18" r="15" class="rf" id="ringF"/></svg>
     <div class="hint" id="hint"></div>
@@ -91,6 +92,12 @@ body:not(.scanning) .ring{display:none}
     <div class="diag" id="diag" hidden></div>
     <div class="qbadge" id="qbadge" hidden></div>
     <div class="rpill" id="rpill" hidden></div>
+    <div class="stall" id="stall" hidden>
+      <b>カメラの映像が止まっています</b>
+      <p id="stallMsg"></p>
+      <div class="row center wrap"><button type="button" class="btn pri" id="stallGo">映像を再開する</button><button type="button" class="btn" id="stallPhoto">写真で読む</button></div>
+      <p class="stall-d" id="stallD"></p>
+    </div>
     <div class="ph" id="ph">
       <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" rx="5" fill="#fff"/><rect x="16" y="23" width="22" height="4" rx="2" fill="#9aa4af"/><rect x="16" y="31" width="34" height="5" rx="2.5" fill="#121417"/><rect x="16" y="40" width="26" height="5" rx="2.5" fill="#121417"/><g fill="#121417"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#ffd21f" stroke-width="3" fill="none"/></svg>
       <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠に入れて一瞬止めるだけで読み取ります（シャッター操作は不要）。</p>
@@ -308,7 +315,7 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.4</p>
+  <p class="small mute">原簿チェッカー 試作版 0.4.1</p>
 </section>
 
 <style>
@@ -998,7 +1005,7 @@ function copySheet(name, text) {
 /* ---------- 音 ---------- */
 let AC = null;
 const tts = {
-  ja: [], primed: false,
+  ja: [], primed: false, held: [],
   init() {
     if (!('speechSynthesis' in window)) return;
     const load = () => { try { this.ja = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); fillVoices(); } catch (e) {} };
@@ -1008,6 +1015,7 @@ const tts = {
   pick() { return this.ja.find(v => v.name === S.voiceName) || this.ja.find(v => /Kyoko|Otoya|O-ren|Google|Nanami|Haruka|Ayumi|Sayaka/i.test(v.name)) || this.ja[0] || null; },
   prime() { if (this.primed || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance('　'); u.volume = 0; u.lang = 'ja-JP'; speechSynthesis.speak(u); this.primed = true; } catch (e) {} },
   say(text, queue) {
+    if (audioHeld) { if (!audioBlocked && S.voice && text && text !== 'スキャンを開始します') { this.held.push(text); if (this.held.length > 3) this.held.shift(); } return; }   /* 一時的に止めている間の知らせは、取っておく */
     if (!S.voice || !text || !('speechSynthesis' in window)) return;
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = Number(S.rate) || 1;
@@ -1018,14 +1026,32 @@ const tts = {
     } catch (e) {}
   }
 };
+/* 音を出すと映像が止まる状態（通話中など）のときは、音を止めて映像を優先する */
+let audioHeld = false, audioBlocked = false, audioProbeAt = 0, audioProbeEnd = 0;
 function unlockAudio() {
+  if (scanning && audioBlocked) return;   /* 音を出すと映像が止まると分かっている間は、音を戻さない（次の「スキャン開始」で戻す） */
+  audioHeld = false; audioBlocked = false; audioProbeAt = 0; audioProbeEnd = 0; tts.held = [];
   try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
-  try { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === 'suspended') AC.resume(); } catch (e) {}
+  try { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state !== 'running') AC.resume(); } catch (e) {}
   tts.prime();
+}
+function audioHold() {
+  if (audioHeld) return;
+  audioHeld = true;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  try { if (AC && AC.state === 'running') AC.suspend(); } catch (e) {}
+}
+function audioRestore() {
+  if (!audioHeld || audioBlocked) return;
+  audioHeld = false;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { if (AC && AC.state !== 'running') AC.resume(); } catch (e) {}
+  const q = tts.held; tts.held = []; q.forEach(t => tts.say(t, true));   /* 止めていた間の知らせを、まとめて話す */
 }
 const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[440, .1], [0, .04], [660, .18]], tick: [[1500, .03]] };
 function beep(kind) {
-  if (!S.beep || !AC) return 0;
+  if (!S.beep || !AC || audioHeld) return 0;
   let t = AC.currentTime + .02, total = 0;
   try {
     for (const [f, d] of (TONES[kind] || [])) {
@@ -1520,14 +1546,23 @@ function focusSettled(r) {
   return !(v > pv * 1.2 + 0.5 || v < mx * 0.6);
 }
 function tick() {
-  if (!scanning || !V.videoWidth) return;
+  if (!scanning) return;
+  const now = performance.now();
+  if (!V.videoWidth) { if (videoWatch(now)) setRing(0); return; }   /* 映像がまだ来ていない（来ないままなら見張りが動く） */
   layoutVideo();
-  const fast = fastMode(), now = performance.now(), dt = Math.min(500, now - lastTick); lastTick = now;
+  const fast = fastMode(), dt = Math.min(500, now - lastTick); lastTick = now;
   if (busy && !fast) { setRing(0); return; }
   const r = guideRect(false); if (!r) return;
   let g; try { g = gray(r); } catch (e) { return; }
   const motion = prevG ? mad(g, prevG) : 0; prevG = g;
   const detail = edge(g), change = lastShotG ? mad(g, lastShotG) : 99;
+  /* 映像が生きているか：端末から「新しい絵が出た」という知らせがあるか、絵が少しでも変わっていれば生きている
+     （本物のカメラは止まった景色でもわずかに揺らぐ）。知らせが使えない端末で、何も写っていない真っ平らな絵のときは判定しない */
+  const liveTick = vfN !== vfSeen || motion > 0; vfSeen = vfN;
+  if (liveTick) { liveT.push(now); if (liveT.length > 3) liveT.shift(); }
+  if (liveTick || (detail < 1 && liveEver && vfN < 3)) liveAt = now;
+  if (liveNow(now)) liveSeen = liveEver = true;   /* 映像が動いていると確かめられるまでは撮らない（固まった最初の1枚をAIに送らない） */
+  if (videoWatch(now)) { setRing(0); if (S.diag) $('#diag').textContent = camCode(); return; }
   /* 止まっているか：1つ前との差（動き）と、止まり始めの絵との差（ずれ）の両方で見る。
      同じ場所で小刻みに揺れているだけなら「止まっている」と数え、動かしている途中や、少しずつ流れていくときは数え直す。
      （文字が多いほど同じ揺れでも差が大きく出るため、細部の量に合わせて許容を広げる） */
@@ -1563,9 +1598,9 @@ function tick() {
       : stableMs === 0 ? '少し止めてください' : 'そのまま…');
   }
   if (Date.now() - warmAt > 45000) warmUp();
-  if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  ずれ ' + Math.min(99, drift).toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (armed ? '次OK' : cur ? '読取中' + cur.tries : '済') + (isBg ? ' 背景' : '') + (sharp ? ' ピント○' : '') + '  AI待ち ' + jobs + '  映像 ' + V.videoWidth + '×' + V.videoHeight + (act ? '（絵 ' + Math.round(act.w) + '×' + Math.round(act.h) + '）' : '') + '  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '');
+  if (S.diag) $('#diag').textContent = '動き ' + motion.toFixed(1) + '  細部 ' + detail.toFixed(1) + '  ずれ ' + Math.min(99, drift).toFixed(1) + '  変化 ' + change.toFixed(1) + '  静止 ' + (stableMs | 0) + 'ms  ' + (armed ? '次OK' : cur ? '読取中' + cur.tries : '済') + (isBg ? ' 背景' : '') + (sharp ? ' ピント○' : '') + '  AI待ち ' + jobs + '  映像 ' + V.videoWidth + '×' + V.videoHeight + (act ? '（絵 ' + Math.round(act.w) + '×' + Math.round(act.h) + '）' : '') + '  ' + (detKind || '') + (seenCode ? '  ' + seenCode : '') + '  ' + camCode();
   if (det && S.barcode && !bcBusy && (fast || tickN++ % 2 === 0)) readCode(r);
-  if (!S.auto || !present || !trigOK) return;
+  if (!S.auto || !present || !trigOK || !liveSeen) return;
   if (cur) {
     /* 同じ伝票を読み直す（前の返事を待ってから。少し止まっていれば撮る） */
     if (!cur.manual && cur.inflight === 0 && cur.tries < MAXTRY && now >= cur.retryAt && still && stableMs >= Math.min(need, 200)) capture('自動', g, codeNow, cur);
@@ -1663,34 +1698,149 @@ async function keepAwake(on) {
   } catch (e) {}
 }
 function camFallback(msg, open) { $('#phMsg').textContent = msg; $('#phAlt').hidden = false; $('#phOpen').hidden = !open; toast(msg); }
+/* ---------- 映像の見張り ----------
+   iPhoneは、エラーを出さずに映像だけを止めることがある（最初の1枚で固まる／通話や他のアプリで一時停止 など）。
+   新しい絵が届いているかを毎回確かめ、止まっていたら自動で再開を試す。だめなら理由とボタンを出す。止まった絵はAIに送らない。 */
+const hasVFC = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+const FIX = ['再生', '音', 'つなぎ直し'];
+let vfN = 0, vfSeen = -1, vfH = 0, liveAt = 0, liveSeen = false, liveEver = false, liveT = [], stalled = false, stallSaid = false, fixStep = 0, fixAt = 0, fixTried = [], playErr = '', playSeq = 0, camRestarts = [];
+function vfLoop() { vfN++; vfH = 0; armVf(); }
+function liveNow(now) { return liveT.length === 3 && now - liveT[0] <= 1500; }   /* 直近1.5秒に3回、新しい絵を確かめた（1枚だけ絵が変わったのは「動いている」に数えない） */
+function armVf() { if (hasVFC && scanning && !vfH) { try { vfH = V.requestVideoFrameCallback(vfLoop); } catch (e) {} } }
+function playVideo(repause) {
+  const my = ++playSeq;
+  try {
+    if (repause && !V.paused) V.pause();   /* 「再生」だけでは戻らず、いったん止めてから再生すると動き出すことがある */
+    const pr = V.play();
+    if (pr && pr.then) pr.then(() => { if (my === playSeq) playErr = ''; }, e => { if (my === playSeq) playErr = (e && e.name) || 'Error'; });
+  } catch (e) { playErr = (e && e.name) || 'Error'; }
+}
+function camWant() { return { audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } }; }   /* どの端末にもある大きさを頼む */
+function bindStream(st) {
+  stream = st; track = st.getVideoTracks()[0];
+  V.muted = true; V.setAttribute('playsinline', ''); V.removeAttribute('autoplay');
+  if (V.srcObject !== st) V.srcObject = st;
+  playVideo(false); armVf();
+  act = null; barSeen = ''; lay = ''; layoutVideo(); watchBars();
+  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+  /* ピントの設定を変えるのはAndroidだけ（iPhoneは最初から自動で合わせ続ける。設定を触ると映像が組み直されるので触らない） */
+  if (!isIOS && caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  $('#torchBtn').hidden = !caps.torch; torchOn = false; $('#torchBtn').setAttribute('aria-pressed', 'false');
+}
+async function restartCamera() {
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia(camWant()); } catch (e) { playErr = 'cam:' + ((e && e.name) || 'Error'); return false; }
+  if (!scanning) { st.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); return false; }
+  const old = stream;
+  bindStream(st);
+  if (old && old !== st) old.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+  return true;
+}
+function camCode() {
+  const as = navigator.audioSession;
+  return 'v0.4.1 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
+    ' F' + vfN + (hasVFC ? '' : 'n') + ' G' + (liveEver ? 1 : 0) + ' A' + (AC ? String(AC.state).slice(0, 3) : '-') + (as ? '/' + String(as.state || '-').slice(0, 3) : '') + (audioHeld ? 'h' : '') + (audioBlocked ? 'b' : '') +
+    ' E' + (playErr || '-') + ' T' + (fixTried.join('>') || '-');
+}
+function stallUI(muted, ended) {
+  const auto = !muted && !ended && fixStep <= FIX.length;   /* 最後の手順の結果を待っている間も「自動で直し中」 */
+  if (auto) { $('#stall').hidden = true; setHint('映像が止まりました。再開しています…', 'warn'); return; }   /* 自動で直している間は、小さく知らせるだけ */
+  $('#stallMsg').textContent = (ended ? 'カメラが切れました。' : muted ? (isIOS ? 'iPhone' : '端末') + 'がカメラを一時停止しています（通話の着信や、ほかのアプリがカメラを使ったときに起きます）。少し待つと戻ることがあります。' : '自動では再開できませんでした。') +
+    '「映像を再開する」を押してください。戻らないときは「写真で読む」で1枚ずつ読めます。';
+  $('#stallD').textContent = camCode();
+  $('#stall').hidden = false; setHint('');
+  if (!stallSaid) { stallSaid = true; beep('error'); tts.say('カメラの映像が止まっています。画面のボタンを押してください'); }
+}
+function stallEnd(now) {
+  stalled = false; $('#stall').hidden = true; hintHoldUntil = 0;
+  /* 止まっていた間は景色を見ていない：動きがあったものとして扱い、撮ったときと景色が違えば次の伝票として読む */
+  prevG = null; anchorG = null; stableMs = 0; sawMove = true; focusReset();
+  if (audioHeld && !audioBlocked) audioProbeAt = now + 1500;   /* 音を止めて直したときは、少し置いて音を戻してみる（原因が音かどうかを確かめる） */
+  toast('映像が止まったため、再開しました');
+}
+/* 戻り値 true ＝ 映像が止まっている（読み取りはしない） */
+function videoWatch(now) {
+  if (document.hidden) { liveAt = now; return stalled; }
+  const muted = !!(track && track.muted), ended = !!(track && track.readyState === 'ended'), dead = now - liveAt;
+  if (!stalled) {
+    if (audioProbeAt && now >= audioProbeAt && liveSeen) { audioProbeAt = 0; audioProbeEnd = now + 3000; audioRestore(); }
+    else if (audioProbeEnd && now >= audioProbeEnd) audioProbeEnd = 0;   /* 音を戻しても映像は動いている → 音は原因ではなかった */
+    if (dead < (!liveEver ? 3000 : vfN >= 3 ? 1500 : 4000) && !ended) return false;   /* 起動直後は最初の絵が来るまで長めに待つ。「新しい絵」の知らせが使えない端末でも長めに待つ */
+    stalled = true; stallSaid = false; fixStep = 0; fixAt = now; liveSeen = false; liveT = []; leaveSight();
+    if (audioProbeEnd) {   /* 音を戻した直後にまた止まった → 音を出すと映像が止まる状態（通話中など）。このスキャンの間は音を止める */
+      audioProbeEnd = 0; audioHeld = false; audioHold(); audioBlocked = true; chips();
+      toast('通話中などで音を出せないため、音なしで読み取ります（結果は画面で確認してください）');
+    }
+  } else if (liveNow(now) && !muted && !ended) { stallEnd(now); return false; }
+  if (ended) {
+    /* カメラが切れた：自動で入れ直す（短い間に何度も切れるときは、ボタンを待つ） */
+    if (now >= fixAt) {
+      fixAt = now + 4000; camRestarts = camRestarts.filter(t => now - t < 30000);
+      if (camRestarts.length < 2) { camRestarts.push(now); fixTried.push('入れ直し'); restartCamera(); }
+    }
+  } else if (!muted && fixStep < FIX.length && now >= fixAt) {
+    const step = FIX[fixStep++]; fixAt = now + 1200; fixTried.push(step);
+    if (step === '音') { audioHold(); setTimeout(() => { if (scanning && stalled) playVideo(true); }, 300); }   /* 音を止めてから、少し置いて再生 */
+    else if (step === 'つなぎ直し') { try { const so = V.srcObject; V.srcObject = null; V.srcObject = so; } catch (e) {} playVideo(false); }
+    else playVideo(true);
+  } else if (!muted && fixStep === FIX.length && now >= fixAt) {   /* 最後の手順の結果を待ってから、ボタンを出す */
+    fixStep++;
+    if (audioHeld && !audioBlocked) audioRestore();   /* 音を止めても戻らなかった → 音は原因ではないので戻す（声で知らせるため） */
+  }
+  stallUI(muted, ended && camRestarts.length >= 2);
+  return true;
+}
+$('#stallGo').addEventListener('click', async e => {
+  e.stopPropagation(); e.currentTarget.blur();
+  if (!scanning) return;
+  fixTried.push('ボタン'); $('#stallD').textContent = camCode();
+  playVideo(true);   /* 押したその場での再生（iPhoneで最も通りやすい） */
+  await new Promise(r => setTimeout(r, 1300));
+  if (scanning && stalled) { fixTried.push('入れ直し'); await restartCamera(); if (stalled) $('#stallD').textContent = camCode(); }
+});
+$('#stallPhoto').addEventListener('click', e => { e.stopPropagation(); $('#photoIn').click(); });
+$('#stall').addEventListener('click', e => e.stopPropagation());
+let startSeq = 0;   /* 開始の途中で「停止」されたり、二重に開始されたりしたら、古いほうの開始はやめる */
 async function startScan() {
+  const my = ++startSeq, stale = st => { if (my === startSeq) return false; if (st) st.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); return true; };
   unlockAudio();
+  /* iPhone：ボタンを押したその場で、映像の再生を「許可済み」にしておく（あとからの再生を止められにくくする） */
+  try { V.muted = true; V.removeAttribute('autoplay'); const pr = V.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
   await ready;
-  if (bootErr) return;
+  if (bootErr || stale()) return;
   if (needKey() || S.engine === 'none') { wantScan = false; keySheet(S.engine === 'none' ? '読み取りAIを使わない設定になっています' : ''); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFallback(window.isSecureContext === false ? 'カメラは https:// で開いたときだけ使えます' : 'この画面ではカメラを使えません。「写真」か「手入力」で確認できます'); return; }
   $('#startBtn').disabled = true;
+  let st;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: S.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } });   /* どの端末にもある大きさを頼む（特殊な大きさだと、映像に黒い帯が入る端末がある） */
+    st = await navigator.mediaDevices.getUserMedia(camWant());
   } catch (e) {
-    $('#startBtn').disabled = false; wantScan = false;
+    $('#startBtn').disabled = false;
+    if (stale()) return;
+    wantScan = false;
     const inFrame = framed && e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
     camFallback(inFrame ? 'このプレビュー画面ではカメラを使えません。かざすだけで読む連続スキャンは、公開版をSafariやChromeで開いて使ってください' : e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定で許可してください' : 'カメラを起動できませんでした（' + ((e && e.name) || 'エラー') + '）', inFrame);
     return;
   }
   $('#startBtn').disabled = false;
-  track = stream.getVideoTracks()[0];
-  V.srcObject = stream; V.muted = true; V.setAttribute('playsinline', '');
-  try { await V.play(); } catch (e) {}
-  act = null; barSeen = ''; lay = ''; layoutVideo(); watchBars();
-  stageEl.classList.toggle('mirror', S.facing === 'user');
-  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
-  if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-  $('#torchBtn').hidden = !caps.torch; torchOn = false; $('#torchBtn').setAttribute('aria-pressed', 'false');
-  track.addEventListener('ended', () => { if (scanning) { stopScan(false); toast('カメラが止まりました'); } });
+  if (stale(st)) return;
+  /* 先に映像の枠を「見える状態」にしてから、映像をつないで再生する。
+     iPhoneは、見えていない映像の自動再生を止める。隠したまま再生を始めると、最初の1枚で固まることがある */
+  document.body.classList.add('scanning'); $('#ph').hidden = true; $('#diag').hidden = !S.diag; $('#stall').hidden = true;
+  void stageEl.offsetWidth;
   scanning = true; busy = false; armed = true; sawMove = false; absentMs = 0; sight = null; prevG = null; anchorG = null; lastShotG = null; stableMs = 0; lastTick = performance.now(); focusReset();
   lastCode = ''; seenCode = ''; stableSince = performance.now(); bgList = []; recentKeys.clear(); recentCodes.clear(); doneCodes.clear(); failMap.clear();
-  document.body.classList.add('scanning'); $('#ph').hidden = true; $('#diag').hidden = !S.diag;
+  vfN = 0; vfSeen = -1; liveAt = performance.now(); liveSeen = false; liveEver = false; liveT = []; stalled = false; fixStep = 0; fixTried = []; playErr = ''; camRestarts = [];
+  if (vfH && V.cancelVideoFrameCallback) { try { V.cancelVideoFrameCallback(vfH); } catch (e) {} } vfH = 0;
+  /* iPhone：音の準備ができていない（通話中など）ときは、まず音を止めて映像を優先する。映像が動き出してから音を戻してみる。
+     音の準備は少しだけ待つ（ふつうは一瞬で整う） */
+  if (isIOS && AC) {
+    for (let i = 0; i < 8 && AC.state !== 'running'; i++) await new Promise(r => setTimeout(r, 50));
+    if (stale(st)) return;
+    if (AC.state !== 'running') { audioHold(); audioProbeAt = performance.now() + 2500; }
+  }
+  bindStream(st);
+  stageEl.classList.toggle('mirror', S.facing === 'user');
   updCtrl(); keepAwake(true); setResult({ v: 'idle' });
   if (S.barcode) initBarcode();
   clearInterval(loopT); loopT = setInterval(tick, 120);
@@ -1699,9 +1849,11 @@ async function startScan() {
 }
 function stopScan(byUser) {
   if (byUser) wantScan = false;
+  startSeq++;
   scanning = false; clearInterval(loopT); leaveSight();
+  if (vfH && V.cancelVideoFrameCallback) { try { V.cancelVideoFrameCallback(vfH); } catch (e) {} } vfH = 0;
   if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
-  stream = null; track = null; V.srcObject = null; torchOn = false; $('#rpill').hidden = true;
+  stream = null; track = null; V.srcObject = null; torchOn = false; $('#rpill').hidden = true; stalled = false; $('#stall').hidden = true;
   document.body.classList.remove('scanning'); $('#ph').hidden = false; $('#torchBtn').hidden = true; $('#diag').hidden = true;
   setRing(0); setHint(''); updCtrl(); keepAwake(false);
   if (!lastRes || lastRes.v === 'idle') setResult({ v: 'idle' });
@@ -1720,8 +1872,8 @@ document.addEventListener('visibilitychange', () => {
   else if (scanning) stopScan(false);
 });
 $('#startBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) stopScan(true); else { wantScan = true; startScan(); } });
-$('#shotBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) capture('手動', prevG); });
-stageEl.addEventListener('click', e => { if (scanning && !e.target.closest('button')) capture('手動', prevG); });
+$('#shotBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning && !stalled) capture('手動', prevG); });
+stageEl.addEventListener('click', e => { if (scanning && !stalled && liveSeen && !e.target.closest('button')) capture('手動', prevG); });
 $('#torchBtn').addEventListener('click', async e => {
   if (!track) return;
   torchOn = !torchOn;
@@ -2339,6 +2491,7 @@ function chips() {
     else if (m) c.push('<button type="button" class="chip" data-go="unk">原簿なし <b>' + m + '件</b></button>');
   }
   if (needKey()) c.push('<button type="button" class="chip warn" data-go="key">読み取りAIが未設定</button>');
+  if (scanning && audioBlocked) c.push('<span class="chip warn">音なしで動作中（通話中など）</span>');
   if (!S.auto) c.push('<button type="button" class="chip" data-go="set">撮影 <b>手動</b></button>');
   if (S.diag) {
     const bcTxt = !S.barcode ? 'オフ' : detKind || (scanning ? '準備中' : '開始時に準備');
@@ -2381,7 +2534,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, ready, decide, startScan, stopScan, confirmList, unkList, persist };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist };
 }
 </script>
 </body>
