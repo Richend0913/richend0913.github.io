@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>原簿チェッカー</title>
-<meta name="claude:search" content="配達証の住所をカメラで読み取り、自社の原簿（居住者台帳）と照合して「居住・転居・要確認・登録なし」を音声と色で知らせる配達準備用アプリ。原簿の登録・編集・CSV取込、読み取り履歴、読み取りAIと音声の設定ができる。黒いファインダーと黄色い枠、その下に大きな色付きの荷札型の判定が出る現場向けの業務ツール。誤配達防止チェッカー、転居チェック、宛先照合ツールとも呼べる。">
+<meta name="claude:search" content="配達証の住所をカメラで読み取り、自社の原簿（居住者台帳）と照合して「居住・転居・要確認・登録なし」を音声と色と印（○×△？）で知らせる配達準備用アプリ。完了した配達証を読んで原簿に登録するモード、原簿の登録・編集、相手を決めて暗号化したファイルで渡す・受け取る、受け渡しの記録、暗証番号でのロックと暗号化、読み取り履歴、読み取りAIと音声の設定ができる。黒いスキャン画面に白い枠、その下に画面幅いっぱいの大きな色つきの判定が出る現場向けの業務ツール。誤配達防止チェッカー、転居チェック、宛先照合ツールとも呼べる。">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#121417">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -14,76 +15,219 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
-/* VOICE  現場の業務ツール。短い言葉、太い文字、迷わない色。
-   IDEA   荷物に付ける「荷札」。判定は穴のあいた大きな札として出る。
-   PICTURE カメラのファインダー（黄色い枠）と、その下の判定札。
-   COLOUR and TYPE 倉庫の黒・安全ベストの黄・判定4色（緑/赤/橙/青）。BIZ UDPゴシック。
-   LAYOUT スマホ縦・片手。ファインダー → 判定札 → 操作 → タブ。 */
-:root{--bg:#f2f3f5;--card:#fff;--ink:#121417;--mute:#5b6470;--line:#d8dce2;--night:#121417;--night2:#1e2127;--y:#ffd21f;--live:#0d8f43;--moved:#dd2429;--check:#ffa21a;--none:#2563eb;--err:#5f6874;--retry:#7c2fd6;--link:#1d4ed8;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;--link:#8fb0ff;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0d0f12;--card:#171a1f;--ink:#edf0f3;--mute:#9aa4af;--line:#2c3139;--link:#8fb0ff;color-scheme:dark}
-a{color:var(--link)}a.btn{color:var(--ink)}a.btn.go,a.btn.pri{color:#121417}
+/* デザインの考え方
+   だれが・どこで：配達の現場。スマホを荷台に立てかけ、60〜80cm離れて、伝票をかざしながら見る。
+   いちばんの仕事：居住・転居・要確認・登録なし・もう一度 を、ひと目で、まちがいなく伝える。
+   きまり 1. スキャン画面の色は「判定」だけ。画面の部品は黒・白・灰色。スキャン中に色が見えたら、それは判定。
+             （白い画面では、判定の札のほかに、取り消せない操作の赤と、注意書きの枠の黄だけを使う）
+          2. 判定は「印（○ × △ ？）＋ことば＋色」の3つで伝える（色の見分けが苦手でも分かる）。
+          3. 文字は大きく、太さは2種類だけ。飾り（影・点線・丸い札）は使わない。
+          4. 原簿は帳面。住所を見出しに、住んでいる人を行に並べる。 */
+:root{--k:#000;--w:#fff;--g1:#f4f4f2;--g2:#d6d6d2;--g3:#8c8c88;--g4:#55554f;--live:#087a36;--moved:#d0202a;--check:#ffb400;--none:#1f5fd8;--retry:#6a2bd0;--sys:#55554f;--r:6px;color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip;padding-bottom:calc(58px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--w);color:var(--k);font:17px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(60px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body.on-scan{background:var(--k)}body.locked{background:var(--w)}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:nowrap}
-.btn:disabled{opacity:.45;cursor:default}.btn.pri,.btn.go{background:var(--y);border-color:var(--y);color:#121417}.btn.danger{background:var(--moved);border-color:var(--moved);color:#fff}.btn.ghost{background:transparent}
-.btn:focus-visible,.tab:focus-visible,.item:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
-.nw{white-space:nowrap}
-.badge{flex:none;display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}.badge.live{background:var(--live)}.badge.moved{background:var(--moved)}.badge.check{background:var(--check);color:#1d1300}.badge.none{background:var(--none)}.badge.error{background:var(--retry)}
+a{color:var(--k)}h1,h2,h3,h4{line-height:1.3;margin:0}
+.nw{white-space:nowrap}.small{font-size:14px}.mute{color:var(--g4)}
 .row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.end{justify-content:flex-end}.center{justify-content:center}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px}.scan :focus-visible,.tabs :focus-visible{outline-color:var(--w)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ボタン：主（黒地に白）・ふつう（白地に黒い線）・消す（赤い文字） */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 15px;border-radius:var(--r);border:2px solid var(--k);background:var(--w);color:var(--k);font-weight:700;font-size:16px;white-space:nowrap;text-decoration:none}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.pri,.btn.go{background:var(--k);color:var(--w)}
+.btn.ghost{border-color:var(--g2);font-weight:400}
+.btn.danger{border-color:var(--moved);background:var(--moved);color:var(--w)}
+.btn.mv{border-color:var(--moved);color:var(--moved)}
+.btn.sm{min-height:40px;font-size:15px;padding:0 12px}
+
+/* 判定の小さな札（一覧の中）：色は判定の色 */
+.badge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:3.2em;padding:1px 7px;border-radius:3px;font-size:14px;font-weight:700;color:var(--w);white-space:nowrap}
+.badge.live{background:var(--live)}.badge.moved{background:var(--moved)}.badge.check{background:var(--check);color:var(--k)}.badge.none{background:var(--none)}.badge.error{background:var(--retry)}.badge.sys{background:var(--sys)}
+
+/* ---------- スキャン（黒い画面） ---------- */
+.scan{background:var(--k);color:var(--w);min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+@media (min-width:820px){.scan{padding-left:calc(50% - 390px);padding-right:calc(50% - 390px)}}
+.sh{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.mode{flex:1 1 auto;max-width:360px;display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--w);border-radius:var(--r);overflow:hidden}
+.mode button{min-height:46px;padding:2px 8px;background:var(--k);color:var(--w);border:0;font-weight:700;font-size:17px;line-height:1.15;display:grid;align-content:center;justify-items:center}
+.mode button small{font-size:11px;font-weight:400;white-space:nowrap}
+.mode button[aria-pressed=true]{background:var(--w);color:var(--k)}
+.status{display:flex;align-items:center;gap:12px;padding:0 12px 8px;min-height:42px}
+.counts{flex:none;display:flex;align-items:center;gap:9px;min-height:34px;padding:0;border:0;background:none;color:var(--w)}
+.counts::before{content:"今日";font-size:13px;color:#c8c8c4}
+@media (max-width:379px){.counts::before{display:none}.counts{gap:7px}}
+.cnt{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.cnt b{color:var(--w);font-size:17px;line-height:1}
+.cnt i{flex:none;display:block;width:14px;height:14px}.cnt i svg{display:block;width:100%;height:100%}
+.cnt.live i{color:#35c96f}.cnt.moved i{color:#ff5a62}.cnt.check i{color:var(--check)}.cnt.none i{color:#7aa2ff}
+.icon-btn{flex:none;margin-left:auto;width:46px;height:46px;border-radius:var(--r);border:2px solid #6e6e6a;background:transparent;color:var(--w);font-weight:700;font-size:17px}
+.regbar{margin:0 12px 8px;padding:7px 12px 8px;background:var(--w);color:var(--k);border-radius:var(--r);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:14px;line-height:1.5}
+.regbar b{font-size:17px}.regbar span{margin-left:auto;font-weight:700}.regbar p{flex:1 0 100%;margin:0}
+.chips{flex:1 1 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:14px;min-height:34px;padding:4px 10px;border-radius:var(--r);background:transparent;color:#d8d8d4;border:1px solid #6e6e6a;white-space:nowrap}.chip b{color:var(--w)}
+.chip.hot{background:var(--w);color:var(--k);border-color:var(--w);font-weight:700}.chip.hot b{color:var(--k)}
+.chip.warn{border:2px solid var(--w);color:var(--w);font-weight:700}.chip.warn::before{content:"！";margin-right:2px}
+.stage{position:relative;overflow:hidden;background:#0a0a0a;flex:none;height:46vh;height:clamp(220px,calc(100dvh - 416px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),560px);touch-action:manipulation}
+.stage video{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover}.stage.mirror video{transform:scaleX(-1)}
+.frame{position:absolute;inset:7% 5%;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);pointer-events:none}
+.frame i{position:absolute;width:34px;height:34px;border:var(--fw,5px) solid var(--w)}
+.frame .tl{left:-3px;top:-3px;border-right:0;border-bottom:0}.frame .tr{right:-3px;top:-3px;border-left:0;border-bottom:0}
+.frame .bl{left:-3px;bottom:-3px;border-right:0;border-top:0}.frame .br{right:-3px;bottom:-3px;border-left:0;border-top:0}
+.frame.hit i{animation:hit .4s ease-out}@keyframes hit{from{transform:scale(1.25)}}
+body.regmode .frame{--fw:9px}body.regmode .frame i{border-style:double}
+body.regmode .stage{height:clamp(200px,calc(100dvh - 506px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),560px)}
+body.scanning .stage{height:50vh;height:clamp(230px,50dvh,560px)}
+body.scanning.regmode .stage{height:50vh;height:clamp(230px,calc(50dvh - 48px),560px)}
+body.scanning .regbar p{display:none}
+.ring{position:absolute;left:calc(50% - 16px);top:max(2px,calc(3.5% - 16px));width:32px;height:32px;transform:rotate(-90deg);pointer-events:none}
+body:not(.scanning) .ring{display:none}
+.ring circle{fill:none;stroke-width:5}.ring .rb{stroke:rgba(255,255,255,.3)}.ring .rf{stroke:var(--w);stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .15s linear}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;font-size:17px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none;padding:0 10px}
+.hint.warn,.hint.retry{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:94%;padding:6px 14px;border-radius:var(--r);text-shadow:none}
+.hint.warn{background:var(--w);color:var(--k)}.hint.retry{background:var(--retry);color:var(--w);font-size:18px}
+.rpill{position:absolute;left:8px;top:8px;font-size:18px;font-weight:700;padding:3px 12px;border-radius:var(--r);color:var(--w);pointer-events:none;white-space:nowrap}
+.rpill.live{background:var(--live)}.rpill.moved{background:var(--moved)}.rpill.check{background:var(--check);color:var(--k)}.rpill.none{background:var(--none)}.rpill.error{background:var(--retry)}
+.qbadge{position:absolute;right:8px;top:8px;font-size:14px;font-weight:700;padding:3px 10px;border-radius:var(--r);background:rgba(0,0,0,.78);color:var(--w);pointer-events:none;white-space:nowrap}
+.flash{position:absolute;inset:0;background:var(--w);opacity:0;pointer-events:none}.flash.on{animation:fl .35s ease-out}@keyframes fl{from{opacity:.75}to{opacity:0}}
+.diag{position:absolute;left:8px;top:44px;right:8px;font-size:12px;line-height:1.4;background:rgba(0,0,0,.6);padding:4px 6px;pointer-events:none}
+.ph{position:absolute;inset:0;background:#0a0a0a;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 26px;color:#e6e6e2}
+.ph p{margin:0;font-size:16px;line-height:1.75}.ph svg{width:64px;height:64px;margin:0 auto}
+.stall{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:12px;padding:18px 22px;text-align:center;background:rgba(0,0,0,.92);color:var(--w)}
+.stall b{font-size:21px;line-height:1.35}.stall p{margin:0;font-size:15px;line-height:1.65;color:#deded9}.stall .stall-d{font-size:11px;line-height:1.4;color:var(--g3);overflow-wrap:anywhere}
+.stall .btn,.ph .btn,.onb-card .btn{background:var(--k);color:var(--w);border-color:var(--w)}.stall .btn.pri,.ph .btn.go,.onb-card .btn.go,.onb-card .btn.pri{background:var(--w);color:var(--k)}
+
+/* 判定の札：画面の幅いっぱい。印（○×△？）＋ことば＋色 */
+.tag{position:relative;padding:12px 14px 14px;background:#1c1c1a;color:var(--w);min-height:118px}
+.tag-top{display:flex;align-items:center;gap:12px}
+.mk{flex:none;width:clamp(60px,19vw,104px);height:clamp(60px,19vw,104px)}.mk svg{display:block;width:100%;height:100%}.mk:empty{display:none}
+.tag-word{font-weight:900;font-size:clamp(52px,17vw,104px);line-height:1.05;letter-spacing:.02em;white-space:nowrap}.tag-word.long{font-size:clamp(38px,12vw,76px)}
+.tag-no{margin-left:auto;flex:none;align-self:flex-start;font-weight:900;font-size:clamp(24px,7.5vw,38px);line-height:1.15;padding:2px 10px;border:3px solid currentColor;border-radius:var(--r);white-space:nowrap}
+.tag-why{margin:8px 0 0;font-weight:700;font-size:19px;line-height:1.45}
+.tag-read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:10px 0 0;font-size:16px;line-height:1.5}.tag-read dt{font-size:13px;padding-top:3px}.tag-read dd{margin:0;overflow-wrap:anywhere}
+.tag-read dd:nth-of-type(1){font-size:22px;font-weight:700;line-height:1.3}.tag-read dd:nth-of-type(2){font-size:18px;font-weight:700}
+.tag-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag .btn{background:transparent;border-color:currentColor;color:inherit;min-height:46px;font-size:16px;padding:0 14px}
+.tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--retry)}.tag[data-v=sys]{background:var(--sys)}
+.tag[data-v=check]{background:var(--check);color:var(--k)}
+.tag[data-v=idle] .tag-word,.tag[data-v=reading] .tag-word{font-size:clamp(34px,10vw,56px);color:#c8c8c4}
+.tag[data-v=reading]{background:repeating-linear-gradient(90deg,#1c1c1a 0 24px,#2a2a27 24px 48px);background-size:48px 100%;animation:slide .8s linear infinite}@keyframes slide{to{background-position:48px 0}}
+.tag.pop .mk{animation:pop .28s ease-out}@keyframes pop{from{transform:scale(.7)}to{transform:none}}
+.ctrl{display:flex;gap:8px;padding:10px 12px 12px}
+.ctrl .btn{flex:1 1 0;padding:0 6px;font-size:16px;min-height:56px;background:var(--k);border-color:#8c8c88;color:var(--w)}
+.ctrl .btn.go{flex:2.4 1 0;font-size:19px;background:var(--w);border-color:var(--w);color:var(--k)}.ctrl .btn.stop{flex:2.4 1 0;font-size:19px;background:var(--k);border-color:var(--w);color:var(--w)}
+.ctrl .btn[aria-pressed=true]{background:var(--w);color:var(--k);border-color:var(--w)}
+.fastbox{margin:0 12px 12px;border-top:2px solid var(--w);padding:10px 0 0}
+.fb-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fb-head b{font-size:18px}.fb-count{font-weight:700}.fb-live{font-size:14px;color:#c8c8c4}
+.fb-head .btn{margin-left:auto;min-height:38px;font-size:14px;padding:0 12px;background:transparent;border-color:#8c8c88;color:var(--w);font-weight:400}
+.fb-list{list-style:none;margin:8px 0 0;padding:0;max-height:44vh;overflow:auto}
+.fb-item{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 10px;text-align:left;background:transparent;border:0;border-top:1px solid #4a4a47;padding:10px 0;color:var(--w)}
+.fb-no{font-weight:900;font-size:22px;min-width:2.4em;text-align:right;white-space:nowrap}.fb-no small{font-size:13px;font-weight:700;margin-left:1px}.fb-item b{font-size:18px;overflow-wrap:anywhere}.fb-addr{grid-column:2 / 4;font-size:14px;color:#d8d8d4;overflow-wrap:anywhere}
+.onb{padding:0 12px 14px;display:grid;gap:0}
+.onb-card{border-top:1px solid #4a4a47;padding:14px 0}.onb-card b{font-size:18px}.onb-card p{margin:4px 0 10px;font-size:15px;color:#d8d8d4}
+
+/* ---------- 原簿・履歴・設定（白い画面） ---------- */
+.page{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 32px}
+.vh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--k);padding-bottom:6px}.vh h2{font-size:32px;font-weight:900}
+.pill{font-size:15px;color:var(--g4)}.note{font-size:14px;line-height:1.7;color:var(--g4);margin:6px 0}
+.tools{display:grid;gap:10px;margin:12px 0}
+.gbar{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin:14px 0 10px}.gbar .btn{padding:0 8px;min-height:52px;font-size:17px}
+.list{list-style:none;margin:14px 0 0;padding:0}
+.item{width:100%;text-align:left;display:grid;gap:2px;background:var(--w);border:0;border-top:1px solid var(--g2);padding:12px 2px;color:var(--k)}
+.it-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.it-top b{font-size:19px}.it-addr{font-size:15px;overflow-wrap:anywhere}.it-memo{font-size:14px;color:var(--g4)}.it-meta{font-size:13px;color:var(--g4);margin-left:auto;text-align:right}
+.seg{display:inline-flex;border:2px solid var(--k);border-radius:var(--r);overflow:hidden;background:var(--w)}
+.seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--k);font-weight:700;font-size:16px}.seg button+button{border-left:2px solid var(--k)}.seg button[aria-pressed=true]{background:var(--k);color:var(--w)}
+.empty{padding:28px 8px;color:var(--g4);border-top:1px solid var(--g2);font-size:16px;line-height:1.8}
+/* 世帯：住所を見出しに、住んでいる人を行に */
+.hh{border-top:3px solid var(--k);margin-top:18px}.list .hh:first-child{margin-top:0}
+.hh-head{display:flex;align-items:flex-start;gap:8px;padding:9px 0 7px;font-weight:700}
+.hh-addr{flex:1 1 auto;font-size:17px;line-height:1.4;overflow-wrap:anywhere}.hh-n{display:inline-block;margin-left:8px;font-size:14px;font-weight:700;color:var(--g4)}
+.hh-add{flex:none;min-height:36px;border-radius:var(--r);border:1px solid var(--g3);background:var(--w);color:var(--k);font-size:14px;padding:0 10px;white-space:nowrap}
+.hh .item{padding:10px 2px}
+.pend{display:flex;align-items:center;gap:10px;border:2px solid var(--k);border-radius:var(--r);padding:10px 12px;margin:10px 0}
+.pend div{flex:1 1 auto;display:grid;gap:2px}.pend span{font-size:14px;color:var(--g4)}.pend .btn{flex:none}
+/* 設定：区切り線で分けた章 */
+.card{border-top:3px solid var(--k);padding:14px 0 6px;margin:22px 0 0}.card h3{margin:0 0 8px;font-size:22px;font-weight:900}.card h4{font-size:16px;margin:16px 0 4px}
+.card .card{border-top-width:1px;margin-top:10px}
+.f{display:grid;gap:4px;font-size:14px;color:var(--g4);margin:10px 0}.f>span{font-weight:700;color:var(--k)}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea{width:100%;min-height:50px;padding:8px 12px;font-size:18px;border-radius:var(--r);border:2px solid var(--g3);background:var(--w);color:var(--k)}
+input:focus,select:focus,textarea:focus{border-color:var(--k);outline:0;box-shadow:0 0 0 2px var(--k)}
+textarea{min-height:120px;font-size:15px;line-height:1.5}.card-text{min-height:0;font-size:13px;line-height:1.4;word-break:break-all}
+input[type=range]{width:100%;accent-color:var(--k)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}@media (max-width:440px){.grid2.s{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;font-size:16px}.chk input{width:24px;height:24px;flex:none;accent-color:var(--k)}
+.warnbox{border:2px solid var(--check);border-left-width:8px;border-radius:var(--r);padding:10px 12px;font-size:14px;line-height:1.7;margin:10px 0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0;font-size:16px}.kv dt{color:var(--g4);font-size:14px;padding-top:2px}.kv dd{margin:0;overflow-wrap:anywhere}
+.steps{padding-left:1.4em;margin:6px 0}.steps li{margin:8px 0}.legend{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.legend li{display:flex;gap:10px;align-items:baseline}
+#setHelp{font-size:15px}#setHelp h3{font-size:22px}#setHelp h4,.sheet-card h4{font-size:17px;margin:16px 0 4px}#setHelp ul,.sheet-card ul{padding-left:1.2em;margin:6px 0}
+details.more{margin:8px 0}details.more>summary,details.adv>summary{cursor:pointer;font-weight:700;padding:12px 2px;color:var(--g4)}
+details.adv{margin-top:22px;border-top:3px solid var(--k)}details.adv>summary{font-size:20px;font-weight:900;color:var(--k);padding:14px 0}
+.logl,.plain{list-style:none;margin:8px 0;padding:0;font-size:14px;line-height:1.55}.logl{max-height:300px;overflow:auto;color:var(--g4)}
+.logl li,.plain li{padding:7px 0;border-top:1px solid var(--g2);overflow-wrap:anywhere}.logl li b{color:var(--k)}
+.plain li{display:flex;align-items:center;gap:10px}.p-who{flex:1 1 auto;display:grid}.p-who b{font-size:17px}.plain .it-meta{margin:0;text-align:left}
+/* かんたん追加・確認の一覧・受け渡し */
+.qprev{margin:2px 2px 10px;font-size:14px;line-height:1.5;color:var(--g4);min-height:1.5em;overflow-wrap:anywhere}
+.sug{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}.sug::-webkit-scrollbar{display:none}
+.sug button{flex:none;min-height:40px;padding:0 12px;border-radius:var(--r);border:1px solid var(--g3);background:var(--w);color:var(--k);font-size:15px;white-space:nowrap}
+.qnames{display:grid;gap:6px}
+.plist{list-style:none;margin:10px 0 0;padding:0}
+.plist li{display:grid;gap:8px;border-top:1px solid var(--g2);padding:12px 0}
+.p-main{display:grid;gap:1px}.p-main b{font-size:18px;overflow-wrap:anywhere}
+.p-seg{display:grid;grid-template-columns:1fr 1fr 1fr;border:2px solid var(--k);border-radius:var(--r);overflow:hidden}
+.p-seg button{min-height:48px;padding:2px 6px;border:0;border-left:2px solid var(--k);background:transparent;color:var(--k);font-weight:700;font-size:16px;line-height:1.15}.p-seg button:first-child{border-left:0}
+.p-seg button[aria-pressed=true][data-s=live]{background:var(--live);color:var(--w)}.p-seg button[aria-pressed=true][data-s=moved]{background:var(--moved);color:var(--w)}
+.p-seg button[aria-pressed=true][data-s=unk],.p-seg button[aria-pressed=true][data-s=drop],.p-seg button[aria-pressed=true][data-s=skip]{background:var(--sys);color:var(--w)}
+.p-no{display:inline-block;margin-right:8px;padding:0 8px;border-radius:3px;background:var(--k);color:var(--w);font-size:14px}
+.p-again{font-size:14px;font-weight:700}
+#cTab{display:grid;grid-template-columns:1fr 1fr;width:100%}#cTab b{display:inline-block;min-width:1.6em;margin-left:4px;font-size:14px}
+.pick{display:grid;gap:6px}
+.pick button{display:grid;gap:1px;text-align:left;min-height:54px;padding:8px 12px;border:2px solid var(--g2);border-radius:var(--r);background:var(--w);color:var(--k)}
+.pick button b{font-size:17px}.pick button small{font-size:13px;color:var(--g4)}
+.pick button[aria-pressed=true]{border-color:var(--k);background:var(--k);color:var(--w)}.pick button[aria-pressed=true] small{color:#deded9}
+.give-n{font-size:18px;font-weight:700;margin:12px 0 4px}
+.qrbox{width:min(100%,300px);margin:6px auto 10px;border:2px solid var(--k);padding:6px;background:var(--w);min-height:80px;display:grid;place-items:center}.qrbox svg{display:block;width:100%;height:auto}
+.sheet-foot{position:sticky;bottom:0;background:var(--w);padding:10px 0 4px;margin-top:10px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--g2)}
+
+/* ---------- 下のタブ・重ねる画面・知らせ ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--k);border-top:1px solid #4a4a47;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tab{display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px;background:none;border:0;border-top:4px solid transparent;color:#a8a8a4;font-size:13px;font-weight:700}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}.tab[aria-current=page]{color:var(--w);border-top-color:var(--w)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;align-items:end;z-index:50}
+.sheet-card{background:var(--w);color:var(--k);border-radius:12px 12px 0 0;max-height:92vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:760px;margin:0 auto}
+.sheet-card h3{margin:0 0 10px;font-size:24px;font-weight:900;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sheet-card p{margin:8px 0}
+@media (min-width:720px){.sheet{align-items:center}.sheet-card{border-radius:12px}}
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--k);color:var(--w);border:2px solid var(--w);padding:10px 14px;border-radius:var(--r);z-index:210;width:max-content;max-width:94vw;font-size:15px;font-weight:700;line-height:1.5;pointer-events:none}
+.toast-btn{pointer-events:auto;margin-left:12px;min-height:34px;padding:0 12px;border-radius:var(--r);border:2px solid var(--w);background:var(--w);color:var(--k);font-weight:700}
+
+/* ---------- ロック画面 ---------- */
+.lock{position:fixed;inset:0;z-index:200;background:var(--w);color:var(--k);overflow:auto;-webkit-overflow-scrolling:touch}
+.lock-box{max-width:440px;margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));display:grid;gap:4px}
+.lock-box h1{font-size:34px;font-weight:900;border-bottom:3px solid var(--k);padding-bottom:8px;margin:0 0 10px}
+.lock-lead{font-size:18px;line-height:1.7;margin:0 0 8px;font-weight:700}.lock-note{font-size:14px;line-height:1.7;color:var(--g4);margin:6px 0}
+.lock-err{min-height:1.6em;margin:4px 0 0;font-size:15px;font-weight:700;color:var(--moved)}
+.lock-go{width:100%;min-height:58px;font-size:20px;margin-top:6px}
+.lock-link{background:none;border:0;padding:14px 0;font-size:15px;color:var(--g4);text-decoration:underline;justify-self:start}
+.lock-role{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lock-role button{min-height:62px;border:2px solid var(--g2);background:var(--w);color:var(--k);border-radius:var(--r);font-weight:700;font-size:18px;display:grid;align-content:center;gap:1px}
+.lock-role button small{font-weight:400;font-size:11px;color:var(--g4)}
+.lock-role button[aria-pressed=true]{border-color:var(--k);background:var(--k);color:var(--w)}.lock-role button[aria-pressed=true] small{color:#deded9}
+.lock input{font-size:22px;letter-spacing:.08em}
+body.locked>main,body.locked>section,body.locked>nav{visibility:hidden}
+body.veil>*{visibility:hidden}
 </style>
 </head>
-<body>
+<body class="on-scan">
 
-<style>
-.scan{background:var(--night);color:#f3f5f7;min-height:calc(100vh - 58px);min-height:calc(100dvh - 58px - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-@media (min-width:820px){.scan{padding-left:calc(50% - 390px);padding-right:calc(50% - 390px)}}
-.sh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
-.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:17px;white-space:nowrap}.brand svg{width:24px;height:24px;flex:none}
-.counts{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
-.cnt{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--night2);white-space:nowrap}
-.cnt::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.cnt b{color:#fff}
-.cnt.live{color:#5ee08f}.cnt.moved{color:#ff858a}.cnt.check{color:#ffc266}.cnt.none{color:#8fb0ff}
-.icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #3a3f47;background:transparent;color:#fff;font-weight:700}
-.chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;font-size:13px;min-height:32px;padding:4px 12px;border-radius:8px;background:var(--night2);color:#c4ccd5;border:0}.chip b{color:#fff}
-.chip.hot{background:#1d3a8a;color:#dbe6ff}.chip.warn{background:#5a3a00;color:#ffd9a0}
-.stage{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#05060a;flex:none;height:50vh;height:50dvh;min-height:230px;max-height:560px;touch-action:manipulation}
-.stage video{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover}.stage.mirror video{transform:scaleX(-1)}
-.frame.hit i{animation:hit .4s ease-out}@keyframes hit{from{border-color:#fff;filter:drop-shadow(0 0 8px #fff)}}
-.frame{position:absolute;inset:8% 6%;border-radius:12px;box-shadow:0 0 0 100vmax rgba(0,0,0,.38);pointer-events:none}
-.frame i{position:absolute;width:30px;height:30px;border:4px solid var(--y)}
-.frame .tl{left:-3px;top:-3px;border-right:0;border-bottom:0;border-top-left-radius:12px}.frame .tr{right:-3px;top:-3px;border-left:0;border-bottom:0;border-top-right-radius:12px}
-.frame .bl{left:-3px;bottom:-3px;border-right:0;border-top:0;border-bottom-left-radius:12px}.frame .br{right:-3px;bottom:-3px;border-left:0;border-top:0;border-bottom-right-radius:12px}
-.ring{position:absolute;left:calc(50% - 15px);top:max(2px,calc(4% - 15px));width:30px;height:30px;transform:rotate(-90deg);pointer-events:none}
-body:not(.scanning) .ring{display:none}
-.ring circle{fill:none;stroke-width:4}.ring .rb{stroke:rgba(255,255,255,.22)}.ring .rf{stroke:var(--y);stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .15s linear}
-.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:700;font-size:16px;text-shadow:0 1px 4px #000;pointer-events:none}
-.hint.warn{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;background:#5a3a00;color:#ffe2b0;padding:5px 16px;border-radius:999px;text-shadow:none}
-.hint.retry{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--retry);padding:5px 16px;border-radius:999px;text-shadow:none;font-size:17px}
-.rpill{position:absolute;left:8px;top:8px;font-size:16px;font-weight:700;padding:4px 12px;border-radius:999px;color:#fff;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
-.rpill.live{background:var(--live)}.rpill.moved{background:var(--moved)}.rpill.check{background:var(--check);color:#1d1300}.rpill.none{background:var(--none)}.rpill.error{background:var(--retry)}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.flash.on{animation:fl .35s ease-out}@keyframes fl{from{opacity:.75}to{opacity:0}}
-.diag{position:absolute;left:8px;top:8px;right:60px;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;pointer-events:none}
-.ph{position:absolute;inset:0;background:#05060a;display:grid;place-content:center;gap:14px;text-align:center;padding:24px 28px;color:#d3d9e0}
-.ph p{margin:0;font-size:15px;line-height:1.7}
-.logl{list-style:none;margin:8px 0;padding:0;font-size:12.5px;line-height:1.5;color:var(--mute);max-height:260px;overflow:auto}.logl li{padding:3px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.logl li b{color:var(--ink);font-weight:600}
-.stall{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:12px;padding:18px 22px;text-align:center;background:rgba(5,6,10,.9);color:#fff}.stall b{font-size:20px;line-height:1.35}.stall p{margin:0;font-size:14px;line-height:1.65;color:#d3d9e0}.stall .stall-d{font-size:11px;line-height:1.4;color:#8b95a1;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
-.ph svg{width:72px;height:72px;margin:0 auto;opacity:.9}
-</style>
+<div class="lock" id="lock" hidden><div class="lock-box" id="lockBox"></div></div>
 <main id="v-scan" class="view scan">
   <header class="sh">
-    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 9.5 3H21v18H9.5L3 16.5z" fill="#ffd21f"/><circle cx="8" cy="12" r="1.9" fill="#121417"/><path d="M12.5 12.4l2.2 2.2 4-4.4" stroke="#121417" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>原簿チェッカー</span></div>
-    <div class="counts" id="counts" aria-label="今日の件数"></div>
-    <button type="button" class="icon-btn" id="helpBtn" aria-label="使い方">?</button>
+    <div class="mode" id="modeSeg" role="group" aria-label="読み取りのモード"><button type="button" data-m="judge" aria-pressed="true">判定<small>配達前の配達証</small></button><button type="button" data-m="reg" aria-pressed="false">登録<small>完了した配達証</small></button></div>
+    <button type="button" class="icon-btn" id="helpBtn" aria-label="使い方">？</button>
   </header>
-  <div class="chips" id="chips"></div>
+  <div class="regbar" id="regBar" hidden><b>登録モード</b><span id="regStat"></span><p>配達が完了した配達証だけを読んでください。宛先を「居住」で原簿に入れます。</p></div>
+  <div class="status"><button type="button" class="counts" id="counts"></button><div class="chips" id="chips"></div></div>
   <div class="stage" id="stage">
     <video id="cam" playsinline muted></video>
     <div class="frame" id="frame"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
@@ -100,46 +244,14 @@ body:not(.scanning) .ring{display:none}
       <p class="stall-d" id="stallD"></p>
     </div>
     <div class="ph" id="ph">
-      <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" rx="5" fill="#fff"/><rect x="16" y="23" width="22" height="4" rx="2" fill="#9aa4af"/><rect x="16" y="31" width="34" height="5" rx="2.5" fill="#121417"/><rect x="16" y="40" width="26" height="5" rx="2.5" fill="#121417"/><g fill="#121417"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#ffd21f" stroke-width="3" fill="none"/></svg>
+      <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="16" width="52" height="40" fill="#fff"/><rect x="16" y="23" width="22" height="4" fill="#8c8c88"/><rect x="16" y="31" width="34" height="5" fill="#000"/><rect x="16" y="40" width="26" height="5" fill="#000"/><g fill="#000"><rect x="44" y="46" width="2" height="7"/><rect x="47.5" y="46" width="1" height="7"/><rect x="50" y="46" width="3" height="7"/><rect x="54.5" y="46" width="1" height="7"/><rect x="57" y="46" width="2" height="7"/></g><path d="M4 10V4h6M62 4h6v6M68 62v6h-6M10 68H4v-6" stroke="#fff" stroke-width="4" fill="none"/></svg>
       <p id="phMsg">「スキャン開始」でカメラが起動します。<br>配達証を枠に入れて一瞬止めるだけで読み取ります（シャッター操作は不要）。</p>
       <div class="row center wrap" id="phAlt" hidden><a class="btn go" id="phOpen" href="https://richend0913.github.io/genbo/" target="_blank" rel="noopener" hidden>カメラが使える公開版を開く</a><button type="button" class="btn" id="phPhoto">写真で読み取る</button><button type="button" class="btn" id="phManual">手入力で確認</button></div>
     </div>
   </div>
 
-<style>
-.tag{position:relative;margin:10px 12px 0;border-radius:14px;padding:12px 16px 14px;background:var(--night2);color:#fff;min-height:170px}
-.tag::after{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.22);border-radius:10px;pointer-events:none}
-.tag-top{display:flex;align-items:center;gap:14px}
-.hole{flex:none;width:20px;height:20px;border-radius:50%;background:var(--night);box-shadow:0 0 0 4px rgba(255,255,255,.3)}
-.tag-word{font-weight:700;font-size:clamp(46px,15vw,96px);line-height:1.04;letter-spacing:.03em;white-space:nowrap}.tag-word.long{font-size:clamp(38px,12vw,80px)}
-.tag-why{margin:6px 0 0;font-weight:700;font-size:17px;line-height:1.45}
-.tag-read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:8px 0 0;font-size:14px}.tag-read dt{opacity:.78}.tag-read dd{margin:0;overflow-wrap:anywhere}
-.tag-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
-.tag .btn{background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.4);color:inherit;min-height:40px;font-size:14px;padding:0 12px}
-.tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--retry)}.tag[data-v=sys]{background:var(--err)}
-.tag[data-v=check]{background:var(--check);color:#1d1300}.tag[data-v=check]::after{border-color:rgba(0,0,0,.28)}.tag[data-v=check] .hole{box-shadow:0 0 0 4px rgba(0,0,0,.25)}.tag[data-v=check] .btn{background:rgba(255,255,255,.35);border-color:rgba(0,0,0,.3)}
-.tag[data-v=reading]{background:repeating-linear-gradient(135deg,#262a31 0 16px,#323741 16px 32px);background-size:45.25px 45.25px;animation:slide .9s linear infinite}@keyframes slide{to{background-position:45.25px 0}}
-.tag.pop{animation:pop .32s ease-out}@keyframes pop{from{transform:scale(.96)}to{transform:none}}
-.ctrl{display:flex;gap:6px;padding:10px 12px 12px}
-.ctrl .btn{flex:1 1 0;padding:0 6px;font-size:14px;min-height:50px;background:var(--night2);border-color:#353a43;color:#f3f5f7}
-.ctrl .btn.go{flex:2.3 1 0;font-size:17px;background:var(--y);border-color:var(--y);color:#121417}.ctrl .btn.stop{flex:2.3 1 0;font-size:17px;background:#f3f5f7;color:#121417}
-.ctrl .btn[aria-pressed=true]{background:var(--y);color:#121417}
-.onb{padding:0 12px 14px;display:grid;gap:10px}
-.onb-card{background:var(--night2);border-radius:14px;padding:14px 16px}.onb-card p{margin:4px 0 10px;font-size:14px;color:#c4ccd5}
-.onb-card .btn{background:#2a2e36;border-color:#3a3f48;color:#fff}.onb-card .btn.go{background:var(--y);color:#121417;border-color:var(--y)}
-.tag-no{margin-left:auto;flex:none;align-self:flex-start;font-weight:700;font-size:clamp(22px,7vw,34px);line-height:1.2;padding:2px 12px;border-radius:10px;background:rgba(0,0,0,.28);color:#fff;white-space:nowrap}
-.tag[data-v=check] .tag-no{background:rgba(0,0,0,.16);color:#1d1300}
-.qbadge{position:absolute;right:8px;top:8px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(18,20,23,.8);color:#fff;pointer-events:none;white-space:nowrap}
-.qbadge::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--y);margin-right:6px;vertical-align:1px;animation:blink 1s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}
-.fastbox{margin:0 12px 12px;border-radius:14px;background:var(--night2);padding:10px 12px}
-.fb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fb-head b{font-size:16px}.fb-count{font-weight:700;color:var(--y)}.fb-live{font-size:13px;color:#9aa4af}
-.fb-head .btn{margin-left:auto;min-height:36px;font-size:13px;padding:0 12px;background:transparent;border-color:#3a3f48;color:#f3f5f7}
-.fb-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:42vh;overflow:auto}
-.fb-item{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 8px;text-align:left;background:#2a2e36;border:0;border-radius:10px;padding:8px 10px;color:#fff}
-.fb-no{font-weight:700;font-size:19px;min-width:2.6em;text-align:right;white-space:nowrap}.fb-no small{font-size:12px;margin-left:1px}.fb-item b{font-size:15px;overflow-wrap:anywhere}.fb-addr{grid-column:3;font-size:12px;color:#c4ccd5;overflow-wrap:anywhere}
-</style>
   <section class="tag" id="tag" data-v="idle" aria-live="polite">
-    <div class="tag-top"><span class="hole"></span><span class="tag-word" id="tagWord">待機中</span><span class="tag-no" id="tagNo" hidden></span></div>
+    <div class="tag-top"><span class="mk" id="tagMk"></span><span class="tag-word" id="tagWord">待機中</span><span class="tag-no" id="tagNo" hidden></span></div>
     <p class="tag-why" id="tagWhy"></p>
     <dl class="tag-read" id="tagRead"></dl>
     <div class="tag-act" id="tagAct"></div>
@@ -159,66 +271,14 @@ body:not(.scanning) .ring{display:none}
   <input type="file" id="photoIn" accept="image/*" hidden>
 </main>
 
-<style>
-.page{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 28px}
-.vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vh h2{font-size:28px;line-height:1.15;margin:4px 0}
-.pill{font-size:14px;color:var(--mute)}.note{font-size:13px;color:var(--mute);margin:6px 0}
-.tools{display:grid;gap:10px;margin:12px 0}
-.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.item{width:100%;text-align:left;display:grid;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink)}
-.it-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.it-top b{font-size:17px}.it-addr{font-size:14px;overflow-wrap:anywhere}.it-memo,.it-meta{font-size:13px;color:var(--mute)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
-.seg button{min-height:42px;padding:0 15px;border:0;background:transparent;color:var(--ink);font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.card h3{margin:0 0 8px;font-size:19px}
-.f{display:grid;gap:4px;font-size:13px;color:var(--mute);margin:8px 0}.f>span{font-weight:700}
-input:not([type=checkbox]):not([type=range]):not([type=file]),select{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-textarea{width:100%;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--ink)}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}@media (max-width:440px){.grid2.s{grid-template-columns:minmax(0,1fr)}}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.chk input{width:22px;height:22px;flex:none;accent-color:var(--ink)}
-.warnbox{background:rgba(255,162,26,.16);border:1px solid rgba(255,162,26,.5);border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
-.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
-.steps{padding-left:1.3em;margin:6px 0}.steps li{margin:6px 0}.legend{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}.legend li{display:flex;gap:10px;align-items:baseline}
-.small{font-size:13px}.mute{color:var(--mute)}
-</style>
-<style>
-.gbar{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin:10px 0}.gbar .btn{padding:0 8px;min-height:48px}
-.pend{display:flex;align-items:center;gap:10px;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.45);border-radius:14px;padding:10px 12px;margin:10px 0}
-.pend div{flex:1 1 auto;display:grid;gap:2px}.pend span{font-size:13px;color:var(--mute)}.pend .btn{flex:none}
-.hh{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.hh-head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:rgba(127,127,127,.1);font-size:14px;font-weight:700}
-.hh-addr{flex:1 1 auto;overflow-wrap:anywhere}.hh-n{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(127,127,127,.22);font-size:12px;font-weight:700;vertical-align:1px}
-.hh-add{flex:none;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;padding:0 10px;white-space:nowrap}
-.hh .item{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 14px;background:transparent}
-.qprev{margin:2px 2px 10px;font-size:13px;line-height:1.5;color:var(--mute);min-height:1.5em;overflow-wrap:anywhere}
-.sug{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}.sug::-webkit-scrollbar{display:none}
-.sug button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;white-space:nowrap}
-.qnames{display:grid;gap:6px}
-.btn.sm{min-height:38px;font-size:14px;padding:0 12px}.btn.mv{border-color:var(--moved);color:var(--moved)}
-details.more{margin:8px 0}details.more>summary,details.adv>summary{cursor:pointer;font-weight:700;padding:10px 2px;color:var(--mute)}
-details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv[open]>summary{margin-bottom:-4px}
-.plist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.plist li{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.p-main{display:grid;gap:1px}.p-main b{font-size:16px;overflow-wrap:anywhere}
-.p-seg{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.p-seg button{min-height:46px;padding:2px 6px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:15px;line-height:1.15}.p-seg button:first-child{border-left:0}
-.p-seg button[aria-pressed=true][data-s=unk],.p-seg button[aria-pressed=true][data-s=drop]{background:var(--err);color:#fff}
-.p-no{display:inline-block;margin-right:8px;padding:0 8px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px}
-.p-again{font-size:13px;font-weight:700;color:var(--none)}
-#cTab{display:grid;grid-template-columns:1fr 1fr;width:100%}#cTab b{display:inline-block;min-width:1.6em;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(127,127,127,.25);font-size:13px}
-.p-seg button[aria-pressed=true][data-s=live]{background:var(--live);color:#fff}.p-seg button[aria-pressed=true][data-s=moved]{background:var(--moved);color:#fff}.p-seg button[aria-pressed=true][data-s=skip]{background:var(--err);color:#fff}
-.sheet-foot{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;margin-top:10px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
-.toast-btn{margin-left:12px;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#ffd21f;font-weight:700}
-</style>
 <section id="v-genbo" class="view page" hidden>
   <div class="vh"><h2>原簿</h2><span class="pill" id="gCount"></span></div>
-  <div class="gbar"><button type="button" class="btn pri" id="gAdd">＋ 追加</button><button type="button" class="btn" id="gExp">送る</button><button type="button" class="btn" id="gImp">取り込む</button></div>
+  <div class="gbar"><button type="button" class="btn pri" id="gAdd">＋ 追加</button><button type="button" class="btn" id="gExp">渡す</button><button type="button" class="btn" id="gImp">受け取る</button></div>
   <div id="gPend"></div>
   <div class="tools">
     <input id="gq" type="search" placeholder="名前・住所でさがす" autocomplete="off">
     <div class="row wrap"><div class="seg" id="gf"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="live" aria-pressed="false">居住</button><button type="button" data-f="moved" aria-pressed="false">転居</button></div></div>
-    <input id="gFile" type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" hidden>
+    <input id="gFile" type="file" hidden>
   </div>
   <ul class="list" id="gList"></ul>
 </section>
@@ -226,28 +286,45 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
 <section id="v-hist" class="view page" hidden>
   <div class="vh"><h2>履歴</h2><span class="pill" id="hCount"></span></div>
   <p class="note">読み取った結果の記録です。画像は残しません。<span id="hKeep"></span></p>
-  <div class="row wrap" style="margin:12px 0"><div class="seg" id="hf"><button type="button" data-f="today" aria-pressed="true">今日</button><button type="button" data-f="all" aria-pressed="false">すべて</button></div><button type="button" class="btn" id="hExp">CSV出力</button><button type="button" class="btn ghost" id="hClr">全削除</button></div>
+  <div class="row wrap" style="margin:12px 0"><div class="seg" id="hf"><button type="button" data-f="today" aria-pressed="true">今日</button><button type="button" data-f="all" aria-pressed="false">すべて</button></div><button type="button" class="btn ghost" id="hExp" hidden>CSV出力</button><button type="button" class="btn ghost" id="hClr">全削除</button></div>
   <ul class="list" id="hList"></ul>
 </section>
 
 <section id="v-set" class="view page" hidden>
   <div class="vh"><h2>設定</h2></div>
+  <div class="card" id="meCard">
+    <h3>利用者と安全</h3>
+    <dl class="kv"><dt>名前</dt><dd id="meName"></dd><dt>役割</dt><dd id="meRole"></dd><dt>端末の印</dt><dd id="meMark"></dd></dl>
+    <div class="row wrap" id="meBtns"><button type="button" class="btn sm" id="meEdit">名前・役割を変える</button><button type="button" class="btn sm" id="mePin">暗証番号を変える</button><button type="button" class="btn sm" id="meLock">今すぐロック</button></div>
+    <label class="f"><span>画面を離れてから、自動でロックするまで</span><select data-k="lockMin" data-t="num"><option value="1">1分</option><option value="5">5分</option><option value="15">15分</option><option value="30">30分</option></select></label>
+    <p class="note" id="meNote"></p>
+  </div>
   <div class="card">
     <h3>ふだんの設定</h3>
-    <label class="f"><span>担当者名（原簿の更新者・履歴に残ります）</span><input data-k="by" autocomplete="off" placeholder="例 鈴木"></label>
     <label class="chk"><input type="checkbox" data-k="voice">音声で知らせる</label>
     <label class="f"><span>話す速さ <b id="sRateV"></b></span><input type="range" min="0.7" max="1.6" step="0.1" data-k="rate" data-t="num"></label>
     <label class="chk"><input type="checkbox" data-k="beep">判定ごとに違う効果音を鳴らす</label>
     <div class="row wrap"><button type="button" class="btn" data-say="live">▶ 居住</button><button type="button" class="btn" data-say="moved">▶ 転居</button><button type="button" class="btn" data-say="check">▶ 要確認</button><button type="button" class="btn" data-say="none">▶ 登録なし</button></div>
     <p class="note">iPhoneはマナー（消音）モードだと音声が出ないことがあります。</p>
   </div>
+  <div class="card" id="xCard">
+    <h3>原簿の受け渡し</h3>
+    <p class="note">原簿は、相手を決めて渡します。ファイルは、その相手の端末でしか開けません。渡す・受け取るは「原簿」の画面から。</p>
+    <div class="row wrap"><button type="button" class="btn" id="xCardBtn">自分のカード</button><button type="button" class="btn" id="xAdd">相手を追加</button></div>
+    <h4>登録した相手</h4>
+    <ul class="plain" id="pList"></ul>
+    <h4>受け渡しの記録</h4>
+    <ul class="logl" id="xList"></ul>
+    <p class="note" id="xOwn"></p>
+  </div>
   <div class="card">
     <h3>データの保管</h3>
     <p class="note" id="dNote"></p>
-    <div class="row wrap"><button type="button" class="btn" id="dBak">バックアップ</button><button type="button" class="btn" id="dRes">バックアップから戻す</button></div>
-    <input type="file" id="dFile" accept=".json,application/json" hidden>
+    <div class="row wrap"><button type="button" class="btn" id="dBak">バックアップを作る</button><button type="button" class="btn" id="dRes">バックアップから戻す</button></div>
+    <div class="row wrap" id="dCsvBox" hidden><button type="button" class="btn sm ghost" id="dCsv">表計算用に書き出す（暗号化なし・管理者のみ）</button></div>
+    <input type="file" id="dFile" hidden>
     <div id="dPreBox" hidden><p class="note">この版から、原簿の住所の書き方を自動でそろえています。そろえる前の原簿は、この端末に控えてあります。</p><div class="row wrap"><button type="button" class="btn sm ghost" id="dPre">そろえる前の原簿に戻す</button></div></div>
-    <p class="note">ほかの端末と原簿を合わせるときは、「原簿」の「送る」「取り込む」を使います。</p>
+    <p class="note">バックアップは、合言葉で暗号化したファイルです。端末をなくしたとき・替えるときに、別の端末で戻せます。</p>
   </div>
   <div class="card">
     <h3>動きの記録</h3>
@@ -323,25 +400,20 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
       <p class="note">お届け先がエリア外で差出人がエリア内のとき、または差出人が原簿の居住者でお届け先が未登録のときは、取り違えの可能性として「要確認」にします。</p>
     </div>
     <div class="card">
+      <h3>通信の制限</h3>
+      <label class="chk"><input type="checkbox" data-k="csp">通信先と、動かせるプログラムを制限する（おすすめ）</label>
+      <p class="note">このアプリが通信できる相手を、このサイトと読み取りAIだけにします。ふだんはオンのまま使ってください。0.6 に替えてからカメラや読み取りが動かなくなったときだけ、外して試せます（変えると開き直します）。<span id="cspNow"></span></p>
+    </div>
+    <div class="card">
       <h3>履歴と削除</h3>
       <label class="f"><span>履歴を残す日数</span><input type="number" min="1" max="90" data-k="keepDays" data-t="num" inputmode="numeric"></label>
       <div class="row wrap"><button type="button" class="btn ghost" id="dSam">サンプルを削除</button><button type="button" class="btn danger" id="dAll">すべて削除</button></div>
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.5.1</p>
+  <p class="small mute">原簿チェッカー 試作版 0.6</p>
 </section>
 
-<style>
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0b0c0e;border-top:1px solid #24272d;padding-bottom:env(safe-area-inset-bottom);z-index:20}
-.tab{display:grid;justify-items:center;align-content:center;gap:1px;min-height:58px;background:none;border:0;color:#9aa3ad;font-size:12px;font-weight:700}
-.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tab[aria-current=page]{color:var(--y)}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.52);display:grid;align-items:end;z-index:50}
-.sheet-card{background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;max-height:90vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:760px;margin:0 auto}
-.sheet-card h3{margin:0 0 8px;font-size:21px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-@media (min-width:720px){.sheet{align-items:center}.sheet-card{border-radius:20px}}
-.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#121417;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-</style>
 <nav class="tabs" aria-label="画面切り替え">
   <button type="button" class="tab" data-v="scan" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>スキャン</button>
   <button type="button" class="tab" data-v="genbo"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></svg>原簿</button>
@@ -358,18 +430,21 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     <li><b>聞く</b>　居住は短い音だけ。転居・要確認・登録なしは「3番、山田様、転居です」のように番号と宛名で知らせ、「今回の注意」に残ります。紫の「もう一度」は読めなかった伝票です。</li>
     <li><b>確認する</b>　原簿で居住を確かめられなかった宛先は「確認が必要」にたまります。現地で確認が取れたら「居住」、転居していたら「転居」を選ぶだけで原簿に入ります。確かめられなかったら「確認できず」（原簿なし）。次に同じ宛先の荷物が来ると、もう一度「確認が必要」に出ます。</li>
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
-    <li><b>みんなでそろえる</b>　「原簿」の「送る」でほかの端末に渡し、「取り込む」で合わせます。同じ人は、更新が新しいほうを残します。</li>
+    <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
+    <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
   <h4>判定の意味</h4>
   <ul class="legend">
-    <li><span class="badge live">居住</span><span>原簿で居住を確認。通常どおり配達。</span></li>
-    <li><span class="badge moved">転居</span><span>原簿で転居済み。旧住所に置かず、持ち戻って局・元請けの指示に従う。</span></li>
-    <li><span class="badge check">要確認</span><span>住所は登録あり、でも名前が違う・同姓の方が転居・差出人と取り違えた疑い・還付や転送のシールあり、など。表札や本人、貼られた宛先を確かめてから。</span></li>
-    <li><span class="badge none">登録なし</span><span>原簿にこの住所がない。現地で確かめ、「確認が必要」で居住・転居・確認できずに分ける。</span></li>
-    <li><span class="badge error">もう一度</span><span>うまく読めなかった（字が薄い・枠から切れた・名前や番地が読めない・通信できない など）。映っている間は自動で読み直します。3回読めなければ「要確認」にして、目で確かめてもらいます。</span></li>
+    <li><span class="badge live">○ 居住</span><span>原簿で居住を確認。通常どおり配達。</span></li>
+    <li><span class="badge moved">× 転居</span><span>原簿で転居済み。旧住所に置かず、持ち戻って局・元請けの指示に従う。</span></li>
+    <li><span class="badge check">△ 要確認</span><span>住所は登録あり、でも名前が違う・同姓の方が転居・差出人と取り違えた疑い・還付や転送のシールあり、など。表札や本人、貼られた宛先を確かめてから。</span></li>
+    <li><span class="badge none">？ 登録なし</span><span>原簿にこの住所がない。現地で確かめ、「確認が必要」で居住・転居・確認できずに分ける。</span></li>
+    <li><span class="badge error">↻ もう一度</span><span>うまく読めなかった（字が薄い・枠から切れた・名前や番地が読めない・通信できない など）。映っている間は自動で読み直します。3回読めなければ「要確認」にして、目で確かめてもらいます。</span></li>
   </ul>
+  <p class="note">スキャン画面の色は、判定だけです。印（○ × △ ？）と、ことばでも分かります。上の「今日 ○ × △ ？」は、今日読んだ伝票の数です（押すと履歴）。</p>
   <h4>最初の準備</h4>
   <ul>
+    <li>はじめて開くと、名前・役割・暗証番号を決めます。みんなの原簿をまとめる人は「管理者」、ほかの人は「ドライバー」。開くたびに暗証番号を入れます。</li>
     <li>iPhoneは、先にSafariの共有ボタンから「ホーム画面に追加」し、できたアイコンから開いてください（Safariのままだと、しばらく使わない間に原簿が消えることがあります）。</li>
     <li>読み取りAI：「設定」→「くわしい設定」でAPIキーを入れ、「接続テスト」でOKを確認します。</li>
     <li>スマホを固定し、カメラから20〜30cmの位置に配達証をかざします。暗いときは「ライト」。</li>
@@ -387,8 +462,12 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
   <h4>個人情報について</h4>
   <ul>
     <li>撮影した画像は保存しません。読み取りAIに送り、結果の文字だけを使います。</li>
-    <li>原簿と履歴はこの端末の中だけに保存されます。履歴は設定の日数で自動削除されます。</li>
-    <li>端末の紛失に備え、画面ロックを必ず設定してください。</li>
+    <li>原簿・履歴・APIキーは、暗証番号で暗号化して、この端末の中だけに保存します。暗証番号を入れるまで開けません。画面を離れてしばらくたつと、自動でロックします。</li>
+    <li>履歴は設定の日数で自動削除されます。</li>
+    <li>原簿のファイルは、渡す相手の端末でしか開けない形で作ります。バックアップは合言葉で暗号化します。暗号化しない書き出し（CSV）は、管理者の端末だけでできます。</li>
+    <li>このアプリが通信する相手は、このサイトと読み取りAIだけに制限しています。</li>
+    <li>暗証番号を5回まちがえると、しばらく開けなくなります。忘れたときは、この端末の保存を消してやり直し、管理者から受け取り直します。</li>
+    <li>端末そのものの画面ロックも、必ず設定してください。</li>
   </ul>
 </template>
 
@@ -941,6 +1020,8 @@ var GC = (function () {
         if (!nw.memo && od.memo) nw.memo = od.memo;
         if (!nw.postal && od.postal) nw.postal = od.postal;
         if (!nw.bldg && od.bldg) nw.bldg = od.bldg;
+        /* 町名は、詳しく書いてあるほう（横浜市南区永田東…）を残す */
+        if (od._a && nw._a && od._a.town.length > nw._a.town.length && sameTown(od._a.town, nw._a.town) && od._a.nums.join('-') === nw._a.nums.join('-')) nw.addr = od.addr;
         prepEntry(nw);
         if (nw === e) { out[out.indexOf(o)] = e; seen[k] = e; }
         continue;
@@ -997,13 +1078,25 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const inArt = () => !!(window.claude && typeof window.claude.use === 'function');
 const framed = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+/* 判定の印：○＝居住、×＝転居、△＝要確認、？＝登録なし、やり直し＝もう一度、＋＝登録した。色が分からなくても、形で見分けられる */
+const MKS = v => '<svg viewBox="0 0 100 100" aria-hidden="true">' + v + '</svg>';
+const MK = {
+  live: MKS('<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="15"/>'),
+  moved: MKS('<path d="M17 17 83 83M83 17 17 83" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="square"/>'),
+  check: MKS('<path d="M50 14 90 84H10z" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>'),
+  none: MKS('<path d="M29 35c0-13 9-22 22-22 12 0 21 8 21 19 0 9-5 14-12 19-7 5-10 8-10 15" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="square"/><rect x="42" y="77" width="15" height="15" fill="currentColor"/>'),
+  error: MKS('<path d="M83 52a33 33 0 1 1-12-26" fill="none" stroke="currentColor" stroke-width="14"/><path d="M58 4 88 26 58 46z" fill="currentColor"/>'),
+  sys: MKS('<path d="M50 10v54" fill="none" stroke="currentColor" stroke-width="16"/><rect x="42" y="76" width="16" height="16" fill="currentColor"/>'),
+  plus: MKS('<path d="M50 12v76M12 50h76" fill="none" stroke="currentColor" stroke-width="16"/>')
+};
 const WORD = { idle: '待機中', reading: '読み取り中', live: '居住', moved: '転居', check: '要確認', none: '登録なし', error: 'もう一度', sys: '読み取り不可' };
 /* 原簿で居住を確かめられなかった判定＝現地で確認して、原簿に入れる対象 */
 const UNREG = ['other', 'onlyMoved', 'familyMoved', 'partial'];
+const hWord = h => (h.reg === 'new' ? '登録' : h.reg === 'same' ? '登録済み' : WORD[h.v] || h.v);   /* 履歴に出す言葉（登録モードで入れた分は「登録」） */
 const needsConfirm = res => res.v === 'none' || (res.v === 'check' && UNREG.indexOf(res.sub) >= 0);
 const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
 const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
-const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint', cam: 'gc1.cam', tidy: 'gc1.tidy', pre: 'gc1.pre05', nox: 'gc1.nox' };
+const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint', cam: 'gc1.cam', tidy: 'gc1.tidy', pre: 'gc1.pre05', nox: 'gc1.nox', v: 'gc1.vault' };
 const PUBLIC_URL = 'https://richend0913.github.io/genbo/';
 const store = {
   ok: true,
@@ -1011,13 +1104,35 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: false, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: false, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
 S.msg = Object.assign({}, DEF.msg, S.msg || {});
 if (!(savedS.ver >= 4)) { if (S.msg.error === '読み取れません') S.msg.error = DEF.msg.error; S.ver = 4; }
 if (!(savedS.ver >= 5)) { if (Number(S.stableMs) === 300) S.stableMs = 200; S.ver = 5; }   /* 0.5：止める時間の初期値を短くした */
+/* ---------- 通信先と、動かせるプログラムをしぼる（CSP） ----------
+   このページから通信できる相手を「このサイト」と「読み取りAI」だけにし、このサイトのファイル以外のプログラムは動かさない。
+   原簿の名前や住所に細工した文字がまぎれこんでも、プログラムとして動かない・外へ送れないようにするための二重の守り。
+   claude.ai のプレビューの中では、外側（claude.ai）の決まりに従うので付けない（ほかのサイトの中では、そもそも原簿を開かない）。 */
+const AI_HOSTS = ['https://generativelanguage.googleapis.com', 'https://api.anthropic.com'];
+const extraHost = () => { if (S.engine !== 'openai') return ''; try { const u = new URL(String(S.oBase || '')); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; } };
+const cspKey = () => (S.csp === false ? 'off' : 'on ' + extraHost());   /* いまの設定なら、どんな決まりになるか（開いたあとで、付けた決まりと合っているかを確かめる） */
+const csp = { on: false, hosts: [], key: '', skip: false };
+(() => {
+  let framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  if (framed) { csp.skip = true; return; }
+  csp.key = cspKey();
+  if (S.csp === false) return;   /* くわしい設定で外してある（うまく動かないときの逃げ道） */
+  csp.hosts = AI_HOSTS.concat(extraHost() || []);
+  const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' blob: mediastream:",
+    "connect-src 'self' " + csp.hosts.join(' '), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; ');
+  try { const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = rule; document.head.appendChild(m); csp.on = true; csp.rule = rule; } catch (e) {}
+})();
+/* 決まりが止めたものを「動きの記録」に残す（何を止めたかと、相手のサイトだけ。中身は残さない） */
+document.addEventListener('securitypolicyviolation', e => {
+  try { let h = ''; try { h = new URL(e.blockedURI).origin; } catch (x) { h = String(e.blockedURI || '').slice(0, 24); } camLog('csp', String(e.effectiveDirective || e.violatedDirective || '') + ' ' + h); } catch (x) {}
+});
 /* ---------- 保存 ----------
    原簿・履歴・削除の記録は IndexedDB（容量が大きい保存先）に置く。使えない端末だけ localStorage。設定は localStorage。 */
 const idb = {
@@ -1039,16 +1154,221 @@ const idb = {
   set(k, v) { return new Promise(res => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } }); },
   del(k) { return new Promise(res => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } }); }
 };
+/* ---------- 暗号 ----------
+   端末の中の保存：暗証番号 → PBKDF2（60万回）→ 鍵。その鍵で「鍵束」（データ用の鍵と、この端末の利用者の情報）を暗号化して保存する。
+   原簿・履歴・確認待ち・APIキーなどは、データ用の鍵（AES-GCM 256ビット）で暗号化して保存する。
+   暗証番号を変えるときは、鍵束だけを暗号化し直す（原簿を書き直す必要はない）。
+   受け渡しのファイル：相手の公開鍵と1回きりの鍵から共通の鍵を作って暗号化し（ECDH P-256 → HKDF → AES-GCM）、送り主の鍵で署名する（ECDSA P-256）。 */
+const CR = (() => {
+  const sub = (window.crypto && crypto.subtle) || null, te = new TextEncoder(), td = new TextDecoder();
+  const b64 = buf => { const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const b64u = buf => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const u8 = v => (v instanceof Uint8Array ? v : typeof v === 'string' ? unb64(v) : new Uint8Array(v));
+  const ITER = 600000;
+  const pbkdf = async (secret, salt, iter) => sub.deriveKey({ name: 'PBKDF2', salt: u8(salt), iterations: iter || ITER, hash: 'SHA-256' },
+    await sub.importKey('raw', te.encode(String(secret)), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const aesKey = raw => sub.importKey('raw', u8(raw), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const seal = async (key, obj, aad) => { const iv = rnd(12); return { iv, ct: new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad || '') }, key, te.encode(JSON.stringify(obj)))) }; };
+  const open = async (key, iv, ct, aad) => JSON.parse(td.decode(await sub.decrypt({ name: 'AES-GCM', iv: u8(iv), additionalData: te.encode(aad || '') }, key, u8(ct))));
+  const sha = async data => new Uint8Array(await sub.digest('SHA-256', typeof data === 'string' ? te.encode(data) : data));
+  const hex = u => Array.from(u).map(x => x.toString(16).padStart(2, '0')).join('');
+  const EC = { name: 'ECDH', namedCurve: 'P-256' }, SG = { name: 'ECDSA', namedCurve: 'P-256' };
+  /* 利用者の鍵：ek＝その人だけが開けるファイルを作るための鍵、sk＝送り主を確かめる署名の鍵。秘密のほう（ekp・skp）は鍵束の中だけに置く */
+  const newKeys = async () => {
+    const e = await sub.generateKey(EC, true, ['deriveBits']), s = await sub.generateKey(SG, true, ['sign', 'verify']);
+    return { ek: b64u(await sub.exportKey('raw', e.publicKey)), sk: b64u(await sub.exportKey('raw', s.publicKey)), ekp: await sub.exportKey('jwk', e.privateKey), skp: await sub.exportKey('jwk', s.privateKey) };
+  };
+  const mark = async (ek, sk) => { const h = hex(await sha(ek + '.' + sk)).toUpperCase(); return h.slice(0, 4) + '-' + h.slice(4, 8); };   /* 端末の印（鍵の指紋の先頭） */
+  const jwkPriv = (jwk, alg, use) => { const j = Object.assign({}, jwk); delete j.key_ops; delete j.alg; delete j.ext; return sub.importKey('jwk', j, alg, false, use); };
+  const shared = async (privJwk, pubRaw, salt, info) => {
+    const priv = await jwkPriv(privJwk, EC, ['deriveBits']), pub = await sub.importKey('raw', unb64u(pubRaw), EC, false, []);
+    const hk = await sub.importKey('raw', await sub.deriveBits({ name: 'ECDH', public: pub }, priv, 256), 'HKDF', false, ['deriveKey']);
+    return sub.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: u8(salt), info: te.encode(info) }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  };
+  const ephemeral = async () => { const e = await sub.generateKey(EC, true, ['deriveBits']); return { pub: b64u(await sub.exportKey('raw', e.publicKey)), priv: await sub.exportKey('jwk', e.privateKey) }; };
+  const sign = async (privJwk, text) => b64u(await sub.sign({ name: 'ECDSA', hash: 'SHA-256' }, await jwkPriv(privJwk, SG, ['sign']), te.encode(text)));
+  const verify = async (pubRaw, sig, text) => { try { return await sub.verify({ name: 'ECDSA', hash: 'SHA-256' }, await sub.importKey('raw', unb64u(pubRaw), SG, false, ['verify']), unb64u(sig), te.encode(text)); } catch (e) { return false; } };
+  return { ok: !!sub, ITER, b64, unb64, b64u, unb64u, rnd, u8, pbkdf, aesKey, seal, open, sha, hex, newKeys, mark, shared, ephemeral, sign, verify };
+})();
+/* 暗証番号のきまり：数字6〜12けた。同じ数字の並び・続き番号は不可 */
+const pinBad = p => {
+  p = String(p || '');
+  if (!/^[0-9]{6,12}$/.test(p)) return '数字6けた以上で入れてください';
+  if (/^(\d)\1+$/.test(p)) return '同じ数字だけの番号は使えません';
+  if ('01234567890123456789'.indexOf(p) >= 0 || '98765432109876543210'.indexOf(p) >= 0) return '続き番号は使えません';
+  return '';
+};
+/* まちがいが続いたときの待ち時間（5回目から）：30秒・1分・5分・15分・60分 */
+const WAITS = [30e3, 60e3, 300e3, 900e3, 3600e3];
+const vault = {
+  on: false, dk: null, me: null, rec: null, ring: null,
+  async read() { let r = null; try { r = mode === 'idb' ? await idb.get('vault') : store.get(K.v, null); } catch (e) {} return r && r.v === 1 && r.ct ? r : null; },
+  async write() { return mode === 'idb' ? idb.set('vault', this.rec) : store.set(K.v, this.rec); },
+  async putRing(pin) {
+    const salt = pin != null ? CR.rnd(16) : CR.unb64(this.rec.salt), kek = pin != null ? await CR.pbkdf(pin, salt) : this.kek;
+    const s = await CR.seal(kek, this.ring, 'ring');
+    this.rec = Object.assign({}, this.rec || {}, { v: 1, salt: CR.b64(salt), iter: CR.ITER, iv: CR.b64(s.iv), ct: CR.b64(s.ct), name: this.ring.me.name });
+    if (!await this.write()) throw new Error('端末に保存できませんでした');
+    this.kek = kek;
+  },
+  async create(name, role, pin) {
+    const keys = await CR.newKeys(), dkRaw = CR.rnd(32);
+    const me = { id: CR.b64u(CR.rnd(12)), name, role, ek: keys.ek, sk: keys.sk, ekp: keys.ekp, skp: keys.skp, at: Date.now() };
+    me.mark = await CR.mark(me.ek, me.sk);
+    this.ring = { dk: CR.b64(dkRaw), me }; this.rec = { fails: 0, until: 0 };
+    await this.putRing(pin);
+    this.dk = await CR.aesKey(dkRaw); this.me = me; this.on = true;
+  },
+  /* 戻り値：'ok'＝開いた、'bad'＝番号がちがう、'wait'＝まちがいが続いたので待ち時間中 */
+  async unlock(pin) {
+    const r = this.rec; if (Date.now() < (r.until || 0)) return 'wait';
+    let ring = null, kek = null;
+    try { kek = await CR.pbkdf(pin, r.salt, r.iter); ring = await CR.open(kek, r.iv, r.ct, 'ring'); } catch (e) { ring = null; }
+    if (!ring || !ring.dk || !ring.me) {
+      r.fails = (r.fails || 0) + 1; r.until = r.fails >= 5 ? Date.now() + WAITS[Math.min(r.fails - 5, WAITS.length - 1)] : 0;
+      await this.write(); return 'bad';
+    }
+    if (r.fails || r.until) { r.fails = 0; r.until = 0; await this.write(); }
+    this.ring = ring; this.kek = kek; this.dk = await CR.aesKey(CR.unb64(ring.dk)); this.me = ring.me; this.on = true;
+    return 'ok';
+  },
+  async rename(name, role) { this.ring.me.name = name; if (role) this.ring.me.role = role; this.me = this.ring.me; await this.putRing(null); },
+  async setPin(pin) { await this.putRing(pin); this.rec.fails = 0; this.rec.until = 0; await this.write(); }
+};
+const meRef = () => (vault.me ? { i: vault.me.id, n: vault.me.name } : { i: '', n: S.by || '' });
+const isAdmin = () => !!(vault.me && vault.me.role === 'admin');
+/* 暗号化して保存・読み出し。k は保存の名前（genbo・hist・del・unk・pre・sec・peers・xfer） */
+const EK = { genbo: 'genbo', hist: 'hist', del: 'del', unk: 'unk', pre: 'genbo_pre05', sec: 'sec', peers: 'peers', xfer: 'xfer', fast: 'fast' };
+const isEnc = v => !!(v && typeof v === 'object' && !Array.isArray(v) && v.e === 1 && v.iv && v.ct);
+async function sget(k) {
+  let raw = null;
+  try { raw = mode === 'idb' ? await idb.get(EK[k]) : store.get('gc1.e.' + k, null); } catch (e) { raw = null; }
+  if (raw == null) return { none: true };
+  if (!isEnc(raw)) return { plain: raw };            /* 0.5 までの、暗号化していない保存 */
+  if (!vault.on) return { none: true };
+  return { data: await CR.open(vault.dk, raw.iv, raw.ct, k) };
+}
+async function sset(k, data) {
+  if (!vault.on) return true;                        /* 保存できない開き方（プレビューなど）：この画面の中だけで使う */
+  try {
+    const s = await CR.seal(vault.dk, data, k);
+    return mode === 'idb' ? await idb.set(EK[k], { e: 1, iv: s.iv, ct: s.ct }) : store.set('gc1.e.' + k, { e: 1, iv: CR.b64(s.iv), ct: CR.b64(s.ct) });
+  } catch (e) { return false; }
+}
+async function sdel(k) { if (mode === 'idb') await idb.del(EK[k]); store.del('gc1.e.' + k); }
+
+/* ---------- ロック画面（暗証番号で開く／はじめての設定） ---------- */
+const AUTO = window.__gcAuto || null;   /* 自動テスト用：名前・役割・暗証番号を、画面で打つ代わりに渡す（暗号のしくみは同じ） */
+const lockUI = {
+  show(html) { $('#lockBox').innerHTML = html; $('#lock').hidden = false; document.body.classList.add('locked'); return $('#lockBox'); },
+  hide() { $('#lock').hidden = true; $('#lockBox').innerHTML = ''; document.body.classList.remove('locked'); },
+  /* はじめて開いたとき：名前・役割・暗証番号を決める。n は、引き継ぐ原簿の人数（0.5 までの保存があるとき） */
+  setup(n) {
+    return new Promise(res => {
+      const done = async (name, role, pin) => { await vault.create(name, role, pin); this.hide(); res(); };
+      if (AUTO) { done(AUTO.name || 'テスト', AUTO.role || 'driver', AUTO.pin).catch(e => { console.error(e); }); return; }
+      const b = this.show('<h1>原簿チェッカー</h1>' +
+        '<p class="lock-lead">原簿は個人情報です。この端末の中に、暗証番号で暗号化して保存します。</p>' +
+        (n ? '<p class="lock-note">今までの原簿（' + n + '人）は、そのまま引き継いで暗号化します。</p>' : '') +
+        '<label class="f"><span>あなたの名前</span><input id="lkName" autocomplete="off" maxlength="20" placeholder="例 鈴木" value="' + esc(S.by || '') + '"></label>' +
+        '<div class="f"><span>役割</span><div class="lock-role" id="lkRole"><button type="button" data-r="driver" aria-pressed="true">ドライバー</button><button type="button" data-r="admin" aria-pressed="false">管理者<small>みんなの原簿をまとめる人</small></button></div></div>' +
+        '<label class="f"><span>暗証番号（数字6けた以上）</span><input id="lkPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="12"></label>' +
+        '<label class="f"><span>もう一度</span><input id="lkPin2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="12"></label>' +
+        '<p class="lock-err" id="lkErr" role="alert"></p>' +
+        '<button type="button" class="btn pri lock-go" id="lkGo">はじめる</button>' +
+        '<p class="lock-note">暗証番号を忘れると、この端末の原簿は開けません（消してやり直しになります）。管理者に原簿を送ってあれば、そこから戻せます。</p>');
+      let role = 'driver';
+      $$('#lkRole button', b).forEach(x => x.addEventListener('click', () => { role = x.dataset.r; $$('#lkRole button', b).forEach(y => y.setAttribute('aria-pressed', String(y === x))); }));
+      $('#lkGo', b).addEventListener('click', async () => {
+        const name = $('#lkName', b).value.trim().replace(/\s+/g, ' '), pin = $('#lkPin', b).value, err = $('#lkErr', b);
+        const bad = !name ? '名前を入れてください' : pinBad(pin) || (pin !== $('#lkPin2', b).value ? '2回の番号がちがいます' : '');
+        if (bad) { err.textContent = bad; return; }
+        err.textContent = ''; $('#lkGo', b).disabled = true; $('#lkGo', b).textContent = '準備しています…';
+        try { await done(name, role, pin); }
+        catch (e) { err.textContent = '準備できませんでした：' + ((e && e.message) || e); $('#lkGo', b).disabled = false; $('#lkGo', b).textContent = 'はじめる'; }
+      });
+      setTimeout(() => { const x = $('#lkName', b); if (x && !x.value) x.focus(); }, 50);
+    });
+  },
+  /* 暗証番号で開く */
+  unlock() {
+    return new Promise(res => {
+      (async () => {
+        if (AUTO && await vault.unlock(AUTO.pin) === 'ok') { this.hide(); res(); return; }
+        let refit = false; try { refit = sessionStorage.getItem('gc1.cspfix') === '1'; } catch (e) {}
+        const b = this.show('<h1>原簿チェッカー</h1>' +
+          '<p class="lock-lead">' + esc(vault.rec.name || '') + ' さんの原簿</p>' +
+          (refit ? '<p class="lock-note">通信の設定を作り直すために、開き直しました。もう一度、暗証番号を入れてください。</p>' : '') +
+          '<label class="f"><span>暗証番号</span><input id="lkPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12"></label>' +
+          '<p class="lock-err" id="lkErr" role="alert"></p>' +
+          '<button type="button" class="btn pri lock-go" id="lkGo">開く</button>' +
+          '<button type="button" class="lock-link" id="lkForgot">暗証番号を忘れた</button>');
+        const pinEl = $('#lkPin', b), err = $('#lkErr', b), go = $('#lkGo', b);
+        let tick = 0;
+        const waitUI = () => {
+          clearInterval(tick);
+          const left = () => Math.max(0, Math.ceil(((vault.rec.until || 0) - Date.now()) / 1000));
+          const paint = () => { const s = left(); if (s > 0) { go.disabled = true; pinEl.disabled = true; err.textContent = 'まちがいが続いたため、あと ' + (s >= 60 ? Math.ceil(s / 60) + '分' : s + '秒') + ' 待ってください'; } else { clearInterval(tick); go.disabled = false; pinEl.disabled = false; if (/待ってください/.test(err.textContent)) err.textContent = ''; pinEl.focus(); } };
+          paint(); if (left() > 0) tick = setInterval(paint, 1000);
+        };
+        const submit = async () => {
+          const pin = pinEl.value; if (!pin || go.disabled) return;
+          go.disabled = true; go.textContent = '確かめています…';
+          let r; try { r = await vault.unlock(pin); } catch (e) { r = 'bad'; }
+          go.textContent = '開く'; go.disabled = false;
+          if (r === 'ok') { clearInterval(tick); this.hide(); res(); return; }
+          pinEl.value = '';
+          if (r === 'bad') err.textContent = '暗証番号がちがいます' + (vault.rec.fails >= 3 && vault.rec.fails < 5 ? '（あと' + (5 - vault.rec.fails) + '回まちがえると、しばらく開けなくなります）' : '');
+          waitUI();
+        };
+        go.addEventListener('click', submit);
+        pinEl.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+        $('#lkForgot', b).addEventListener('click', () => {
+          clearInterval(tick);
+          const f = this.show('<h1>暗証番号を忘れたとき</h1>' +
+            '<p class="lock-lead">暗証番号が分からないと、この端末の原簿は開けません。この端末の原簿・履歴・設定をすべて消して、最初からやり直すことはできます。</p>' +
+            '<p class="lock-note">管理者に原簿を送ってあれば、やり直したあとで受け取り直せます。</p>' +
+            '<label class="f"><span>消すときは「消す」と入れてください</span><input id="lkWipe" autocomplete="off"></label>' +
+            '<p class="lock-err" id="lkErr" role="alert"></p>' +
+            '<button type="button" class="btn danger lock-go" id="lkWipeGo">すべて消してやり直す</button>' +
+            '<button type="button" class="lock-link" id="lkBack">もどる</button>');
+          $('#lkBack', f).addEventListener('click', () => { this.unlock().then(res); });
+          $('#lkWipeGo', f).addEventListener('click', async () => {
+            if ($('#lkWipe', f).value.trim() !== '消す') { $('#lkErr', f).textContent = '「消す」と入れてください'; return; }
+            await wipeStores(); location.reload();
+          });
+        });
+        waitUI();
+        setTimeout(() => { if (!pinEl.disabled) pinEl.focus(); }, 50);
+      })().catch(e => { console.error(e); });
+    });
+  },
+  /* 使えない開き方のときの知らせ */
+  block(msg) { this.show('<h1>原簿チェッカー</h1><p class="lock-lead">' + esc(msg) + '</p>'); }
+};
+/* この端末の保存をすべて消す（暗証番号を忘れたとき・「すべて削除」） */
+async function wipeStores() {
+  if (mode === 'idb') await Promise.all(['genbo', 'hist', 'del', 'unk', 'genbo_pre05', 'vault', 'sec', 'peers', 'xfer', 'fast'].map(k => idb.del(k)));
+  Object.keys(K).forEach(k => store.del(K[k]));
+  Object.keys(EK).forEach(k => store.del('gc1.e.' + k));
+}
 /* G＝原簿、H＝履歴、D＝削除の記録（ほかの端末に「消した」ことを伝えるため180日残す）、U＝確認できず（原簿なし）の控え */
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
-const LSK = { genbo: K.g, hist: K.h, del: K.d, unk: K.u };
-const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U };
+const SECRETS = ['gKey', 'cKey', 'oKey'];   /* APIキーは、設定とは別に、暗号化して保存する */
+let PEERS = [], XFER = [];   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
+const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER,
+  /* 「今回の注意」の控え：番号・判定・読んだ宛先（原簿の該当は id だけ） */
+  fast: () => ({ t: Date.now(), seq, live: fastLive, list: fastList.map(x => { const r = {}; ['v', 'sub', 'why', 'word', 'reg', 'held'].forEach(k => { if (x.res[k] !== undefined) r[k] = x.res[k]; }); if (x.res.m && x.res.m.id) r.mId = x.res.m.id; return { no: x.no, tr: x.tr || '', read: x.read || null, res: r }; }) }) };
 /* 取り込みや移行の計画（GC.mergePlan の結果）を原簿に反映する */
-function applyPlan(plan, src) {
-  const now = Date.now();
-  for (const e of plan.add) { if (!e.id) e.id = uid(); if (src) e.src = src; G.push(GC.canonEntry(e)); }
+function applyPlan(plan, src, rx) {
+  const now = Date.now(), me = meRef();
+  /* own＝最初に登録した人、ub＝最後に変えた人、rx＝だれから受け取ったか。ファイルに印が無い行（CSVなど）は、取り込んだ人の登録として扱う */
+  for (const e of plan.add) { if (!e.id) e.id = uid(); if (src) e.src = src; if (!e.own) e.own = rx ? { i: rx.i, n: rx.n } : me; if (!e.ub) e.ub = e.own; if (rx) e.rx = rx; else delete e.rx; G.push(GC.canonEntry(e)); }
   for (const u of plan.upd) { const nm = u.o.name; GC.MERGE_F.forEach(f => { u.o[f] = u.e[f] || ''; }); if (/\s/.test(nm) && !/\s/.test(u.o.name)) u.o.name = nm;   /* 名前は、姓と名の間が空いている書き方を生かす */
-    u.o.updatedAt = u.e.updatedAt || now; u.o.by = u.e.by || u.o.by || ''; GC.canonEntry(u.o); }
+    u.o.updatedAt = u.e.updatedAt || now; u.o.by = u.e.by || u.o.by || ''; if (!u.o.own) u.o.own = u.e.own || (rx ? { i: rx.i, n: rx.n } : me); u.o.ub = u.e.ub || u.e.own || (rx ? { i: rx.i, n: rx.n } : me); if (rx) u.o.rx = rx; GC.canonEntry(u.o); }
   if (plan.del.length) G = G.filter(e => plan.del.indexOf(e) < 0);
   GC.harmonize(G);   /* 世帯の中で書き方を合わせる */
   const tk = new Map(D.map(t => [t.k, t]));
@@ -1057,51 +1377,98 @@ function applyPlan(plan, src) {
   for (const u of plan.upd) tk.delete(GC.entryKey(u.o));
   D = Array.from(tk.values());
 }
-let raw0 = null;
+let raw0 = null, noKeep = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ready = (async () => {
   await null;
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null);
-  const lg = arr(store.get(K.g, null)), lh = arr(store.get(K.h, null)), ld = arr(store.get(K.d, null));
-  if (('indexedDB' in window) && await idb.open()) {
-    mode = 'idb';
-    const got = await Promise.all([idb.get('genbo'), idb.get('hist'), idb.get('del'), idb.get('unk')]);
-    G = arr(got[0]) || []; H = arr(got[1]) || []; D = arr(got[2]) || []; U = arr(got[3]) || [];
+  const lg = arr(store.get(K.g, null)), lh = arr(store.get(K.h, null)), ld = arr(store.get(K.d, null)), lu = arr(store.get(K.u, null));
+  /* ほかのサイトの中に表示されているときは、原簿を開かない（claude.ai のプレビューは別） */
+  if (framed) { for (let i = 0; i < 15 && !inArt(); i++) await sleep(100); if (!inArt()) { lockUI.block('このページは、ほかのサイトの中に表示されています。安全のため、原簿は開きません。アドレスを直接入れて開いてください。'); await new Promise(() => {}); } }
+  if (('indexedDB' in window) && await idb.open()) mode = 'idb';
+  else if (store.get(K.idb, 0)) bootErr = true;   /* 前は IndexedDB に保存していたのに開けない。空の原簿のまま動かさない */
+  else mode = 'ls';
+  /* 暗証番号で開く（はじめてなら、名前・役割・暗証番号を決める）。暗号が使えない・保存できない開き方では、保存せずにこの画面の中だけで使う */
+  const canKeep = !bootErr && (mode === 'idb' || (store.set('gc1.t', 1) && (store.del('gc1.t'), true)));
+  if (!bootErr && CR.ok && canKeep) {
+    vault.rec = await vault.read();
+    if (vault.rec) await lockUI.unlock();
+    else {
+      let n = (lg || []).length;
+      if (mode === 'idb') { const g0 = await idb.get('genbo'); if (Array.isArray(g0)) n += g0.length; }
+      await lockUI.setup(n);
+    }
+    S.by = vault.me.name;
+  } else if (!bootErr) noKeep = true;
+  /* 読み込む。暗号化してあればほどく。0.5 までの暗号化していない保存（legacy）は、そのまま読んで、あとで暗号化して書き直す */
+  let legacy = false;
+  const take = async k => { const r = await sget(k); if (r.data !== undefined) return r.data; if (r.plain !== undefined) { legacy = true; return r.plain; } return null; };
+  if (!bootErr) {
+    try {
+      const got = [await take('genbo'), await take('hist'), await take('del'), await take('unk')];
+      G = arr(got[0]) || []; H = arr(got[1]) || []; D = arr(got[2]) || []; U = arr(got[3]) || [];
+      PEERS = arr(await take('peers')) || []; XFER = arr(await take('xfer')) || [];
+    } catch (e) { bootErr = true; G = []; H = []; D = []; U = []; }   /* 保存の中身をほどけない：空の原簿のまま動かさない */
+  }
+  if (!bootErr) {
     G.forEach(GC.prepEntry);
     raw0 = G.map(strip).concat((lg || []).map(strip));   /* 書き方をそろえる前の内容（0.5で初めて開いたときに控える。あとで中身が書き換わらないよう写しを取る） */
-    /* 以前の保存先（localStorage）に残っている分を移す。両方にあれば新しいほうを残して合わせる */
-    if (lg || lh || ld) {
+    /* 以前の保存先（localStorage の、暗号化していない保存）に残っている分を合わせる。両方にあれば新しいほうを残す */
+    if (lg || lh || ld || lu) {
+      legacy = true;
       if (ld && ld.length) { const tk = new Map(D.map(t => [t.k, t])); ld.forEach(t => { const o = tk.get(t.k); if (!o || o.t < t.t) tk.set(t.k, t); }); D = Array.from(tk.values()); }
-      if (lg && lg.length) applyPlan(GC.mergePlan(G, D, lg), '');
+      if (lg && lg.length) { if (mode === 'ls' && !G.length) { G = lg; G.forEach(GC.prepEntry); } else applyPlan(GC.mergePlan(G, D, lg), ''); }
       if (lh && lh.length) { const ids = new Set(H.map(h => h.id)); H = H.concat(lh.filter(h => !ids.has(h.id))).sort((a, b) => b.t - a.t); }
-      const ok = await Promise.all([idb.set('genbo', snap.genbo()), idb.set('hist', H), idb.set('del', D)]);
-      if (ok.every(Boolean)) { store.del(K.g); store.del(K.h); store.del(K.d); }
+      if (lu && lu.length) { const ks = new Set(U.map(u => u.k)); U = U.concat(lu.filter(u => u && u.k && !ks.has(u.k))); }
     }
-    store.set(K.idb, 1);
-  } else if (store.get(K.idb, 0)) {
-    bootErr = true;   /* 前は IndexedDB に保存していたのに開けない。空の原簿のまま動かさない */
-  } else {
-    G = lg || []; H = lh || []; D = ld || []; U = arr(store.get(K.u, null)) || [];
-    raw0 = G.map(strip);
-    G.forEach(GC.prepEntry);
-  }
-  const cut = Date.now() - Math.max(1, Number(S.keepDays) || 7) * 864e5, n = H.length, nd = D.length;
-  H = H.filter(h => h.t >= cut); if (H.length !== n) persist('hist');
-  D = D.filter(t => t && t.k && t.t >= Date.now() - 180 * 864e5); if (D.length !== nd) persist('del');
-  /* 0.5：すでに入っている原簿も、書き方をそろえて世帯にまとめる（1回だけ。内容が変わったら保存し直す） */
-  if (!bootErr && G.length && store.get(K.tidy, 0) !== 5) {
-    const r = GC.tidyAll(G); G = r.list;
-    const sig = l => l.map(e => [e.postal, e.addr, e.bldg, e.room, e.name, e.status].join('\u0001')).sort().join('\u0002');
-    if (r.changed || (raw0 && sig(G) !== sig(raw0))) {
-      if (raw0 && raw0.length) {   /* そろえる前の原簿を控えておく（設定の「データの保管」から戻せる） */
-        if (mode === 'idb') await idb.set('genbo_pre05', raw0);
-        else { try { localStorage.setItem(K.pre, JSON.stringify(raw0)); } catch (e) {} }
-      }
-      persist('genbo');
+    if (mode === 'idb') store.set(K.idb, 1);
+    const cut = Date.now() - Math.max(1, Number(S.keepDays) || 7) * 864e5, n = H.length, nd = D.length;
+    H = H.filter(h => h.t >= cut); if (H.length !== n) persist('hist');
+    D = D.filter(t => t && t.k && t.t >= Date.now() - 180 * 864e5); if (D.length !== nd) persist('del');
+    /* 0.5：すでに入っている原簿も、書き方をそろえて世帯にまとめる（1回だけ。内容が変わったら保存し直す） */
+    let pre = null;
+    if (G.length && store.get(K.tidy, 0) !== 5) {
+      const r = GC.tidyAll(G); G = r.list;
+      const sig = l => l.map(e => [e.postal, e.addr, e.bldg, e.room, e.name, e.status].join('\u0001')).sort().join('\u0002');
+      if (r.changed || (raw0 && sig(G) !== sig(raw0))) { if (raw0 && raw0.length) pre = raw0; persist('genbo'); }   /* そろえる前の原簿を控えておく（設定の「データの保管」から戻せる） */
     }
+    raw0 = null;
+    store.set(K.tidy, 5);
+    const nu = U.length; U = U.filter(u => u && u.k && u.t >= Date.now() - 180 * 864e5); if (U.length !== nu) persist('unk');
+    /* だれが登録したかの印が無い分（0.5 までに入れた分）は、この端末の利用者が登録したものとして扱う */
+    if (vault.on) { let nOwn = 0; const me = meRef(); G.forEach(e => { if (!e.own) { e.own = me; nOwn++; } }); if (nOwn) persist('genbo'); }
+    /* 「今回の注意」：今日の、12時間以内の控えがあれば戻す（自動ロックで開き直したあとも、番号の続きから使える） */
+    if (vault.on) {
+      try {
+        const f = await take('fast'), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+        if (f && Array.isArray(f.list) && f.t >= d0.getTime() && Date.now() - f.t < 12 * 3600e3) {
+          fastList = f.list.filter(x => x && x.res && x.res.v && x.no).map(x => { const res = Object.assign({}, x.res); if (res.mId) { const m = G.find(e => e.id === res.mId); if (m) res.m = m; } delete res.mId; return { no: x.no, tr: x.tr || '', read: x.read || null, res }; });
+          seq = Math.max(Number(f.seq) || 0, fastList.reduce((a, x) => Math.max(a, x.no), 0)); fastLive = Number(f.live) || 0;
+        }
+      } catch (e) {}
+    }
+    /* 設定とAPIキー：暗号化した保存が正。開く前に使った「暗号化していない設定」は控えにすぎないので、
+       だれかに書き換えられていても（AIの接続先を別のサーバーにする、など）、ここで元に戻る。
+       はじめて 0.6 で開いたとき（暗号化した保存がまだ無い）だけ、それまでの設定とAPIキーを引き継いで、暗号化した保存に移す */
+    if (vault.on) {
+      let sec = null; try { sec = await take('sec'); } catch (e) {}
+      if (sec && typeof sec === 'object') {
+        const plain = o => { const c = Object.assign({}, o); SECRETS.forEach(k => { delete c[k]; }); return JSON.stringify(c, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => { a[x] = v[x]; return a; }, {}) : v)); };
+        const before = plain(S);
+        if (sec.all && typeof sec.all === 'object') { S = Object.assign({}, DEF, sec.all); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; }
+        SECRETS.forEach(k => { S[k] = sec[k] || ''; });
+        if (!sec.all || plain(S) !== before || SECRETS.some(k => savedS[k])) saveS();
+      } else saveS();
+    }
+    /* 0.5 までの保存を、暗号化して書き直す。書けたことを確かめてから、暗号化していない分を消す */
+    if (vault.on && legacy) {
+      const pre0 = pre || (mode === 'idb' ? await idb.get('genbo_pre05') : store.get(K.pre, null));
+      const oks = await Promise.all([sset('genbo', snap.genbo()), sset('hist', H), sset('del', D), sset('unk', U)].concat(Array.isArray(pre0) && pre0.length ? [sset('pre', pre0)] : []));
+      let chk = null; try { chk = await sget('genbo'); } catch (e) {}
+      if (oks.every(Boolean) && chk && Array.isArray(chk.data) && chk.data.length === G.length) [K.g, K.h, K.d, K.u, K.pre].forEach(k => store.del(k));
+      else toast('原簿を暗号化して保存し直せませんでした。空き容量を確認して、開き直してください');
+    } else if (pre) { if (vault.on) await sset('pre', pre); }
   }
-  raw0 = null;
-  if (!bootErr) store.set(K.tidy, 5);
-  const nu = U.length; U = U.filter(u => u && u.k && u.t >= Date.now() - 180 * 864e5); if (U.length !== nu) persist('unk');
   gVer++; hVer++; uVer++;
 })();
 /* 保存。続けて呼ばれても1回にまとめ、順番に書く。戻り値は書き終わりを待てる Promise */
@@ -1114,16 +1481,15 @@ function persist(k) {
     queued[k] = false;
     if (bootErr) return false;
     const data = snap[k]();
-    const ok = mode === 'idb' ? await idb.set(k, data) : store.set(LSK[k], data);
-    if (!ok && Date.now() - failAt > 30000) { failAt = Date.now(); toast('端末に保存できませんでした。空き容量を確認し、「送る」で控えを取ってください'); }
+    const ok = await sset(k, data);
+    if (!ok && Date.now() - failAt > 30000) { failAt = Date.now(); toast('端末に保存できませんでした。空き容量を確認し、設定の「バックアップを作る」で控えを取ってください'); }
     return ok;
   });
   return pq[k];
 }
 async function wipeAll() {
   await ready;
-  if (mode === 'idb') await Promise.all([idb.del('genbo'), idb.del('hist'), idb.del('del'), idb.del('unk'), idb.del('genbo_pre05')]);
-  Object.keys(K).forEach(k => store.del(K[k]));
+  await wipeStores();
 }
 if (inArt() && !S.gKey && !S.cKey && !S.oKey && S.engine !== 'none') S.engine = 'artifact';
 
@@ -1145,9 +1511,10 @@ const TRY = [
   { label: '渡辺 直樹 様（見本町9-9-9）', postal: '0000001', address: 'サンプル市見本町9-9-9', name: '渡辺 直樹' }
 ];
 
-const getPre = async () => (mode === 'idb' ? await idb.get('genbo_pre05') : store.get(K.pre, null));   /* 0.5で書き方をそろえる前の原簿の控え */
+const getPre = async () => { try { const r = await sget('pre'); return r.data !== undefined ? r.data : null; } catch (e) { return null; } };   /* 0.5で書き方をそろえる前の原簿の控え */
 const strip = e => { const o = {}; for (const k in e) if (k[0] !== '_') o[k] = e[k]; return o; };
-const saveS = () => store.set(K.s, S);
+/* 設定の保存。APIキーは設定には入れず、暗号化した保存に入れる */
+const saveS = () => { const o = Object.assign({}, S); if (vault.on || noKeep) SECRETS.forEach(k => { delete o[k]; }); const ok = store.set(K.s, o); if (vault.on) persist('sec'); return ok; };
 const saveG = () => persist('genbo'), saveD = () => persist('del');
 let histT = 0;
 const saveH = () => { clearTimeout(histT); histT = setTimeout(() => persist('hist'), 400); };   /* 履歴はスキャンのたびに増えるので、少しまとめて書く */
@@ -1293,6 +1660,7 @@ function beep(kind) {
   return total * 1000;
 }
 function voiceText(res, read) {
+  if (res.reg) return res.reg === 'new' ? '登録' : '登録済み';
   let t = S.msg[res.v] || '';
   if (res.v === 'live' && res.sub === 'family') t += '、同姓';
   if (res.v === 'check' && SUBV[res.sub]) t += '。' + SUBV[res.sub];
@@ -1309,7 +1677,7 @@ function announce(res, read) {
 
 /* ---------- 判定札 ---------- */
 let lastRes = null, lastRead = null, lastNo = 0;
-function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? 'バーコードが写るように配達証を入れて一瞬止めてください' : fastMode() ? '配達証を枠に入れて一瞬止める。「ピッ」で次の伝票へ' : '配達証を枠に入れて少し止めてください') : '画面をタップすると撮影します') : '「スキャン開始」でカメラが起動します'; }
+function idleWhy() { return scanning ? (S.auto ? (S.trig === 'code' ? 'バーコードが写るように配達証を入れて一瞬止めてください' : fastMode() ? '配達証を枠に入れて一瞬止める。「ピッ」で次の伝票へ' : '配達証を枠に入れて少し止めてください') : '画面をタップすると撮影します') : regMode ? '完了した配達証を、原簿に入れます' : '配達前の配達証を、原簿と照らします'; }
 function addDL(dl, k, v) {
   const dt = document.createElement('dt'); dt.textContent = k;
   const dd = document.createElement('dd');
@@ -1326,6 +1694,7 @@ function setResult(res, read, no) {
   tag.dataset.v = res.v;
   tn.hidden = !no; if (no) tn.textContent = no + '番';
   const word = res.word || WORD[res.v] || '';
+  $('#tagMk').innerHTML = MK[res.reg === 'new' ? 'plus' : res.v] || '';
   $('#tagWord').textContent = word;
   $('#tagWord').classList.toggle('long', word.length >= 4);
   $('#tagWhy').textContent = res.why || (res.v === 'idle' ? idleWhy() : res.v === 'reading' ? 'AIが配達証を読んでいます…' : '');
@@ -1351,6 +1720,10 @@ function renderActs(res, read, no) {
   if (res.v === 'sys') { add('設定を開く', openKeySetting); add('手入力で試す', () => manualSheet()); return; }
   if (res.v === 'error' && no && fastList.some(x => x.no === no)) add('読めたので一覧から消す', () => { fastList = fastList.filter(x => x.no !== no); renderFast(); setResult({ v: 'idle' }); });
   if (!read || res.v === 'reading' || res.v === 'idle') return;
+  if (res.reg === 'new' && res.undo) { add('登録を取り消す', () => { const u = res.undo; res.undo = null; undoAdd(u); regStat.add = Math.max(0, regStat.add - 1); renderRegBar(); setResult({ v: 'idle' }); }); if (res.m) add('内容を直す', () => editEntry(res.m)); return; }
+  if (res.reg === 'same') { if (res.m) add('該当の原簿', () => editEntry(res.m)); return; }
+  if (res.sub === 'regMoved' && res.m) { add('居住に直す', () => { quickReg(read, 'live'); setResult({ v: 'live', reg: 'same', word: '登録済み', why: '居住に直しました', m: res.m }, read, no); }); add('該当の原簿', () => editEntry(res.m)); return; }
+  if (res.sub === 'regFuzzy') { add('別の人として原簿に入れる', () => quickReg(read, 'live')); if (res.m) add('該当の原簿', () => editEntry(res.m)); return; }
   /* 原簿で確かめられなかった宛先は、確認が取れていればここから1タップで原簿に入れられる */
   if (needsConfirm(res) && read.name && read.address) { add('居住で登録', () => quickReg(read, 'live')); add('転居で登録', () => quickReg(read, 'moved')); }
   else if (res.v === 'live' && res.sub === 'family' && !res.fuzzy && read.name && read.address) add('家族として原簿に入れる', () => quickReg(read, 'live'));   /* 同じ住所・同じ姓の人：1タップで同じ世帯に入る */
@@ -1377,7 +1750,7 @@ function logH(res, read, how, no) {
   const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
   if (no) h.no = no;
   if (res.sub) h.sub = res.sub;
-  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
+  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', reg: res.reg || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
   H.unshift(h); if (H.length > 3000) H.length = 3000;
   hVer++; saveH(); renderCounts(); if (!scanning) chips();
@@ -1756,6 +2129,66 @@ function cfgStop(msg) {
   beep('error');
   keySheet(msg);
 }
+/* ---------- 登録モード：完了した配達証を読んで、原簿に「居住」で入れる ----------
+   配達が完了した伝票の宛先は、その住所に住んでいる（受け取れた）とみなして登録する。
+   次のものは自動では入れない：読みに自信がない／転送・還付の印がある／取り違えの疑い／住所の一部しか合わない／
+   原簿では転居になっている／名前が原簿の人と少しだけちがう（読みちがいかもしれない）。 */
+let regMode = false, regStat = { add: 0, same: 0, hold: 0 };
+/* 形が似ていて読みちがえやすい字・同じ字の別の形（異体字）。1文字だけこの関係でちがう名前は、読みちがいかもしれないので、自動では入れない */
+const LOOK = ['太大犬丈', '土士', '未末', '日目曰白自', '千干于', '人入', '子了', '治冶', '萩荻', '鳥烏', '崎埼﨑碕嵜', '栗粟', '幸辛', '緑縁', '綱網', '己已巳', '天夫', '矢失', '午牛', '今令', '石右', '木本', '氷永水',
+  '王玉主', '貝見', '問間', '朗郎', '斉斎齋齊', '裕祐', '恵惠', '沢澤', '浜濱', '辺邊邉', '高髙', '徳德', '広廣', '国國', '島嶋嶌', '富冨', '桜櫻', '竜龍', '万萬', '渕淵', '田由甲申', '川州', '村材', '渡度', '藤籐', '吉𠮷',
+  '真眞', '実實', '栄榮', '條条', '曽曾', '隆隆', '晴晴', '塚塚', 'ソン', 'シツ', 'クケ', 'ヌス', 'ウワ', 'コユ', 'チテ', 'ナメ', 'はほ', 'ぬめ', 'れわね', 'さき', 'るろ', 'あお'];
+const lookIdx = (() => { const m = new Map(); LOOK.forEach((g, i) => { for (const ch of g) if (!m.has(ch)) m.set(ch, i); }); return m; })();
+function lookalike(a, b) {
+  if (!a || !b || a === b) return false;
+  const x = Array.from(a), y = Array.from(b); if (x.length !== y.length) return false;
+  let d = -1;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) { if (d >= 0) return false; d = i; }
+  return d >= 0 && lookIdx.has(x[d]) && lookIdx.get(x[d]) === lookIdx.get(y[d]);
+}
+function setRegMode(on) {
+  regMode = !!on; regStat = { add: 0, same: 0, hold: 0 };
+  document.body.classList.toggle('regmode', regMode);
+  $$('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.m === 'reg') === regMode)));
+  leaveSight(); sight = null;
+  recentKeys.clear(); doneCodes.clear(); recentCodes.clear();   /* 判定で読んだ伝票も、登録モードでは読み直せるように */
+  setResult({ v: 'idle' }); renderRegBar(); updCtrl();
+}
+function renderRegBar() {
+  const el = $('#regBar'); if (!el) return;
+  el.hidden = !regMode;
+  if (regMode) $('#regStat').textContent = '今回：登録 ' + regStat.add + '人・登録ずみ ' + regStat.same + '人' + (regStat.hold ? '・入れなかった ' + regStat.hold + '枚' : '');
+}
+/* 登録モードで、もう原簿に入っている人を読んだときの札（数えない・足さない） */
+const regSame = res => ({ v: 'live', reg: 'same', word: '登録済み', why: '原簿に登録ずみです', m: res.m });
+/* 登録するには、判定よりはっきり読めている必要がある */
+function regGate(res, read) {
+  if (res.v === 'error' || read.engine === 'manual') return res;
+  if (read.cut || read.confidence < 0.8) return { v: 'error', sub: read.cut ? 'cut' : 'lowconf', why: (read.cut ? 'お届け先が枠から切れています' : '登録するには、もう少しはっきり読める必要があります') + '。もう一度かざしてください', raw: res };
+  return res;
+}
+function regApply(res, read) {
+  const hold = (sub, why, m) => { regStat.hold++; renderRegBar(); return { v: 'check', sub, why, m: m || res.m, held: true }; };
+  if (res.v === 'check' && (res.sub === 'relabel' || res.sub === 'swap' || res.sub === 'lowconf' || res.sub === 'partial'))
+    return hold(res.sub, (res.sub === 'relabel' ? '転送・還付の印があります' : res.sub === 'swap' ? 'お届け先と差出人を取り違えた可能性があります' : res.sub === 'partial' ? '住所の一部しか原簿と合いません（部屋番号など）' : '読み取りがはっきりしません') + '。原簿には入れていません');
+  if (res.fuzzy && res.m) return hold('regFuzzy', '原簿の「' + res.m.name + '」と名前が少しちがいます。同じ人なら、このままで大丈夫です。別の人なら「別の人として原簿に入れる」を押してください');
+  if (res.v === 'moved') return hold('regMoved', '原簿では転居になっています' + (res.m && res.m.movedAt ? '（' + res.m.movedAt + '）' : '') + '。配達が完了しているなら「居住に直す」を押してください');
+  if (res.v === 'live' && !res.sub) {
+    regStat.same++; renderRegBar();
+    if (res.m) { res.m.cf = Date.now(); clearTimeout(cfT); cfT = setTimeout(saveG, 1500); }   /* 最後に配達できた日を控える */
+    return regSame(res);
+  }
+  /* 新しく入れる：原簿にない住所／同じ住所の家族／別の名前の人が登録されている住所／転居した人しかいない住所 */
+  const ne = GC.prepEntry(GC.canonEntry(fromRead(read, 'live'))), nk = ne._a.nums.join('-');
+  const near = nk ? G.find(x => x._a && x._n && x._a.nums.join('-') === nk && x._a.room === ne._a.room && GC.sameTown(x._a.town, ne._a.town) && lookalike(x._n.full, ne._n.full)) : null;
+  if (near) return hold('regFuzzy', '原簿の「' + near.name + '」と1文字だけちがいます（読みちがいかもしれません）。同じ人なら、このままで大丈夫です。別の人なら「別の人として原簿に入れる」を押してください', near);
+  const e = fromRead(read, 'live'); delete e._new; e.src = '完了配達証'; e.updatedAt = Date.now(); e.by = S.by || ''; e.cf = e.updatedAt;
+  const u = addEntries([e]);
+  regStat.add++; renderRegBar(); afterGChange();
+  const also = res.v === 'check' && res.sub === 'other' ? '。この住所には、別の名前の人も登録されています' : res.v === 'check' && (res.sub === 'familyMoved' || res.sub === 'onlyMoved') ? '。この住所には、転居した人の登録があります' : '';
+  return { v: 'live', reg: 'new', word: '登録', why: '原簿に入れました（居住）' + also, m: e, undo: u };
+}
+let cfT = 0;
 async function processImage(images, how, code, fast, g, st) {
   fast = !!fast;
   if (!fast) setResult({ v: 'reading' });
@@ -1778,7 +2211,7 @@ async function processImage(images, how, code, fast, g, st) {
         return;
       }
       res = { v: 'error', sub: 'blank', why: RETRY.blank + '。文字が読める向きで、枠いっぱいに入れてもう一度かざしてください' };
-    } else res = retryCheck(decide(read), read);
+    } else { res = retryCheck(decide(read), read); if (regMode) res = regGate(res, read); }
   }
   const tr = (read && read.tracking) || code || '';
   if (res.v === 'error') {
@@ -1817,10 +2250,12 @@ async function processImage(images, how, code, fast, g, st) {
   const again = !!(prev && !pendingNo(tr) && !(st && st.no) && (read.tracking ? Date.now() - prev.t < SAME_MS : auto && Date.now() - prev.t < 30000 && res.v === 'live'));
   if (again && prev.v === res.v) {
     /* もう一度かざした同じ伝票：記録や一覧は増やさず、前と同じ番号でもう一度知らせる */
+    if (regMode && res.v === 'live' && !res.sub) res = regSame(res);
     if (fast && prev.no) { setResult(res, read, prev.no); announceFast(res, read, prev.no); showPill(res, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
     else { setResult(res, read); announce(res, read); showPill(res, 0); }
     return;
   }
+  if (regMode) res = regApply(res, read);   /* 登録モード：ここで原簿に入れる（同じ伝票の読み直しでは、もう入れない） */
   /* 同じ伝票を読み直して判定が変わったとき（1回目は一部しか写っていなかった等）は、前の番号のまま結果を直す */
   if (again && prev.v === 'live' && fastLive > 0) fastLive--;
   const no = fast ? ((st && st.no) || pendingNo(tr) || (again && prev.no) || ++seq) : 0;
@@ -1832,7 +2267,7 @@ async function processImage(images, how, code, fast, g, st) {
 }
 
 /* どんどん読む：結果を待たずに次を受け付け、例外だけ番号と名前で知らせる */
-let seq = 0, jobs = 0, fastList = [], fastLive = 0;
+let seq = 0, jobs = 0, fastList = [], fastLive = 0, fastT = null;   /* fastT：控えを書くタイマー（null の間は、まだ読み込み前なので書かない） */
 function showFast(res, read, no, tr, quiet) {
   /* かざし直した伝票（同じ番号）は、前の「もう一度」を新しい結果で置き換える */
   fastList = fastList.filter(x => x.no !== no);
@@ -1841,7 +2276,7 @@ function showFast(res, read, no, tr, quiet) {
   renderFast(); if (!quiet) announceFast(res, read, no); showPill(res, no);
 }
 function announceFast(res, read, no) {
-  if (res.v === 'live') { beep('live'); if (S.sayLive) tts.say(no + '番、' + voiceText(res, null), true); return; }
+  if (res.v === 'live') { beep(res.reg === 'new' ? 'tick' : 'live'); if (res.reg === 'new') setTimeout(() => beep('live'), 90); if (S.sayLive) tts.say(no + '番、' + voiceText(res, null), true); return; }
   const ms = beep(res.v);
   if (S.vib && navigator.vibrate) { try { navigator.vibrate({ moved: [320, 120, 320, 120, 320], check: [140, 80, 140], none: [220], error: [120, 60, 120, 60, 120] }[res.v] || 0); } catch (e) {} }
   const who = read && read.name ? read.name + '様、' : '';
@@ -1849,6 +2284,7 @@ function announceFast(res, read, no) {
 }
 function clearFast() { fastList = []; fastLive = 0; seq = 0; renderFast(); }
 function renderFast() {
+  if (vault.on && fastT !== null) { clearTimeout(fastT); fastT = setTimeout(() => persist('fast'), 400); }   /* 控える（続けて変わっても、まとめて1回） */
   $('#fastBox').hidden = !(fastList.length || fastLive);
   $('#fbCount').textContent = fastList.length + '件';
   $('#fbLive').textContent = fastLive ? '居住' + fastLive + '件は省略' : '';
@@ -1913,7 +2349,7 @@ function holdHint(t, ms, cls) { hintHoldUntil = performance.now() + ms; setHint(
 /* カメラの左上に、届いた結果を番号と色で一瞬出す（紫＝読めなかった） */
 function showPill(res, no) {
   if (!scanning) return;
-  const p = $('#rpill'); p.className = 'rpill ' + res.v; p.textContent = (no ? no + '番 ' : '') + (WORD[res.v] || '');
+  const p = $('#rpill'); p.className = 'rpill ' + res.v; p.textContent = (no ? no + '番 ' : '') + (res.word || WORD[res.v] || '');
   p.hidden = false; clearTimeout(pillT); pillT = setTimeout(() => { p.hidden = true; }, res.v === 'error' ? 4500 : 2000);
 }
 function flash() { frameEl.classList.remove('hit'); void frameEl.offsetWidth; frameEl.classList.add('hit'); }
@@ -1959,6 +2395,7 @@ function checkBars() {
 function watchBars() { [400, 1000, 2200].forEach(ms => setTimeout(checkBars, ms)); }
 V.addEventListener('resize', () => { act = null; barSeen = ''; lay = ''; layoutVideo(); if (scanning) watchBars(); });
 window.addEventListener('resize', () => { lay = ''; layoutVideo(); });
+if (window.ResizeObserver) { try { new ResizeObserver(() => { lay = ''; layoutVideo(); }).observe(stageEl); } catch (e) {} }
 /* ピントが落ち着いたか：枠の中の3か所を等倍で見て、細かい濃淡の強さを測る。
    「いま、はっきりしていく途中」か「少し前よりずっとぼけている」ときだけ待つ（手の揺れによる小さな上下では待たない） */
 const fx = document.createElement('canvas'); fx.width = 192; fx.height = 64;
@@ -2048,7 +2485,8 @@ function tick() {
     armed = false; sawMove = false; lastShotAt = now; lastShotG = g;
     const d = doneCodes.get(codeNow);
     if (d) {
-      const res = retryCheck(decide(d.read), d.read);
+      let res = retryCheck(decide(d.read), d.read);
+      if (regMode && res.v === 'live' && !res.sub) res = regSame(res);
       setResult(res, d.read, d.no); if (fast && d.no) announceFast(res, d.read, d.no); else announce(res, d.read);
       showPill(res, d.no); holdHint('読み取り済みの伝票です' + (d.no ? '（' + d.no + '番）' : '') + '。読み直すときは画面をタップ', 2500);
     }
@@ -2079,17 +2517,15 @@ async function initBarcode() {
     }
   } catch (e) {}
   if (!det && !inArt()) {
-    const srcs = [['./vendor/barcode/ponyfill.js', true], ['https://cdn.jsdelivr.net/npm/barcode-detector@3.2.5/dist/es/ponyfill.js', false]];
-    for (const [src, local] of srcs) {
-      try {
-        const m = await import(src);
-        if (local) m.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('./vendor/barcode/' + p, location.href).href : pre + p } });
-        const d = new m.BarcodeDetector({ formats: ['codabar'] });
-        const t = document.createElement('canvas'); t.width = 16; t.height = 16;
-        await d.detect(t);
-        det = d; detKind = 'WASM'; break;
-      } catch (e) {}
-    }
+    /* 読み取りの部品は、このサイトに置いたものだけを使う（外のサーバーからは読み込まない） */
+    try {
+      const m = await import('./vendor/barcode/ponyfill.js');
+      m.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('./vendor/barcode/' + p, location.href).href : pre + p } });
+      const d = new m.BarcodeDetector({ formats: ['codabar'] });
+      const t = document.createElement('canvas'); t.width = 16; t.height = 16;
+      await d.detect(t);
+      det = d; detKind = 'WASM';
+    } catch (e) {}
   }
   if (!det) detKind = '使えない端末';
   bcLoading = false; chips();
@@ -2212,7 +2648,7 @@ async function restartCamera() {
 const spk = () => { try { return !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { return false; } };
 function camCode() {
   const as = navigator.audioSession;
-  return 'v0.5.1 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
+  return 'v0.6 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
     ' F' + vfN + (hasVFC ? '' : 'n') + ' G' + (liveEver ? 1 : 0) + ' A' + (AC ? String(AC.state).slice(0, 3) : '-') + (as ? '/' + String(as.state || '-').slice(0, 3) : '') + (audioHeld ? 'h' : '') + (audioBlocked ? 'b' : '') +
     ' W' + (wl ? 1 : wlFail ? 'x' : 0) + ' E' + (playErr || '-') + ' T' + (fixTried.join('>') || '-') +
     ' S' + (soundAt ? Math.min(999, Math.round((performance.now() - soundAt) / 100)) : '-') + (spk() ? 's' : '') + ' B' + (busy ? 1 : 0) + (bgList.length ? '+' + bgList.length : '');
@@ -2346,13 +2782,30 @@ function updCtrl() {
   /* ボタンは場面に合うものだけ出す：止まっている間は「写真・手入力」、スキャン中は「ライト」（手動撮影のときだけ「撮影」） */
   $('#shotBtn').hidden = !(scanning && !S.auto); $('#shotBtn').disabled = !scanning;
   $('#photoBtn').hidden = scanning; $('#manBtn').hidden = scanning;
+  $('#manBtn').textContent = regMode ? '手で登録' : '手入力';
   chips();
 }
+let hidAt = 0;
+const lockDue = () => vault.on && hidAt && Date.now() - hidAt > Math.max(1, Number(S.lockMin) || 5) * 60000;
+/* 画面を離れたら、中身をかくす（アプリの切り替え画面に、原簿の名前や住所が小さく写ったままにならないように）。
+   戻ったら必ず出す：戻った知らせを受け取りそこねても、最初の描画で出し直す */
+const unveil = () => document.body.classList.remove('veil');
+function veil() {
+  document.body.classList.add('veil');
+  const chk = () => { if (document.visibilityState === 'visible') unveil(); else requestAnimationFrame(chk); };
+  requestAnimationFrame(chk);
+}
+window.addEventListener('pageshow', unveil); window.addEventListener('focus', unveil);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { if (scanning) keepAwake(true); else if (wantScan && cur === 'scan') { camLog('visible'); startScan(); } }
-  else if (scanning) { camLog('hidden'); stopScan(false); }
+  if (document.visibilityState === 'visible') unveil(); else veil();
+  if (document.visibilityState === 'visible') {
+    if (lockDue()) { location.reload(); return; }   /* 開き直すと、暗証番号の画面から始まる（読み込んでいた原簿は画面から消える） */
+    hidAt = 0;
+    if (scanning) keepAwake(true); else if (wantScan && cur === 'scan') { camLog('visible'); startScan(); }
+  } else { hidAt = Date.now(); if (scanning) { camLog('hidden'); stopScan(false); } }
 });
 $('#startBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning) stopScan(true); else { wantScan = true; startScan(); } });
+$$('#modeSeg button').forEach(x => x.addEventListener('click', () => { const on = x.dataset.m === 'reg'; if (on !== regMode) setRegMode(on); }));
 $('#shotBtn').addEventListener('click', e => { e.currentTarget.blur(); if (scanning && !stalled) capture('手動', prevG); });
 stageEl.addEventListener('click', e => { if (scanning && !stalled && liveSeen && !e.target.closest('button')) capture('手動', prevG); });
 $('#torchBtn').addEventListener('click', async e => {
@@ -2393,7 +2846,7 @@ $('#photoIn').addEventListener('change', async ev => {
   try { const cv = await shrink(f); await processImage(await makeImages(cv), '写真'); }
   catch (e) { setResult({ v: 'error', why: e.message }); }
 });
-$('#manBtn').addEventListener('click', () => manualSheet());
+$('#manBtn').addEventListener('click', () => { if (regMode) quickAdd(); else manualSheet(); });   /* 登録モードでは、手で原簿に足す */
 $('#phManual').addEventListener('click', () => manualSheet());
 function manualSheet(pre) {
   pre = pre || {};
@@ -2425,7 +2878,7 @@ function manualSheet(pre) {
 let gFilter = 'all', gQuery = '', gLimit = 200;
 const cmpArr = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
 const cmpEntry = (a, b) => a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
-const metaOf = e => [fmtDate(e.updatedAt), e.by, e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・');
+const metaOf = e => [fmtDate(e.updatedAt), e.own && vault.me && e.own.i !== vault.me.id ? e.own.n + ' 登録' : '', e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・');
 const stLabel = st => (st === 'moved' ? '転居' : '居住');
 function renderG() {
   const raw = GC.prep(gQuery).replace(/\s+/g, ''), q = GC.kata(raw);
@@ -2437,7 +2890,7 @@ function renderG() {
   $('#gCount').textContent = GC.households(G).length + '世帯・' + G.length + '人（居住 ' + (G.length - nm) + '・転居 ' + nm + '）';
   renderPend();
   const ul = $('#gList');
-  if (!G.length) { ul.innerHTML = '<li class="empty">原簿はまだ空です。<br>「＋ 追加」で登録するか、ほかの端末の原簿を「取り込む」で受け取ります。スキャンした伝票からも、確認が取れたものを登録できます。<div class="row center wrap" style="margin-top:12px"><button type="button" class="btn pri" id="gSam">サンプル原簿を入れる</button></div></li>'; $('#gSam').addEventListener('click', addSamples); return; }
+  if (!G.length) { ul.innerHTML = '<li class="empty">原簿はまだ空です。<br>「＋ 追加」で登録するか、ほかの人が渡してくれたファイルを「受け取る」で開きます。スキャンした伝票からも、確認が取れたものを登録できます。<div class="row center wrap" style="margin-top:12px"><button type="button" class="btn pri" id="gSam">サンプル原簿を入れる</button></div></li>'; $('#gSam').addEventListener('click', addSamples); return; }
   if (!list.length) { ul.innerHTML = '<li class="empty">条件に合う登録はありません</li>'; return; }
   /* 世帯（同じ住所）ごとに1つにまとめて表示する。書き方や郵便番号の有無が違っても、同じ住所なら同じ世帯。
      「＋ 人を追加」で、同じ住所に名前だけ足せる */
@@ -2472,7 +2925,7 @@ $$('#gf button').forEach(b => b.addEventListener('click', () => { gFilter = b.da
 $('#gAdd').addEventListener('click', () => quickAdd());
 
 /* --- 原簿に入れる・取り消す --- */
-const tombOf = (e, t) => ({ k: GC.entryKey(e), t: t || Date.now(), postal: e.postal || '', addr: e.addr || '', bldg: e.bldg || '', room: e.room || '', name: e.name || '', by: S.by || '' });
+const tombOf = (e, t) => ({ k: GC.entryKey(e), t: t || Date.now(), postal: e.postal || '', addr: e.addr || '', bldg: e.bldg || '', room: e.room || '', name: e.name || '', by: S.by || '', bi: meRef().i });
 let askedPersist = false;
 function keepStorage() {   /* 端末の空きが減っても消されにくくするよう、ブラウザに頼む（対応端末のみ・確認画面は出ない） */
   if (askedPersist) return; askedPersist = true;
@@ -2480,12 +2933,12 @@ function keepStorage() {   /* 端末の空きが減っても消されにくく�
 }
 /* 同じ人（同じ住所・同じ名前）がいれば状態だけ更新し、いなければ足す。戻り値は取り消し用の記録 */
 function addEntries(list) {
-  const idx = new Map(G.map(e => [GC.entryKey(e), e])), undo = { added: [], prev: [], U: U.slice(), D: D.slice() };
+  const idx = new Map(G.map(e => [GC.entryKey(e), e])), undo = { added: [], prev: [], U: U.slice(), D: D.slice() }, me = meRef();
   for (const e of list) {
     GC.canonEntry(e);   /* 書き方をそろえてから入れる（2丁目16番5号 → 2-16-5 など） */
     const k = GC.entryKey(e), o = idx.get(k);
-    if (o) { undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by }); o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; if (/\s/.test(e.name) && !/\s/.test(o.name)) { o.name = e.name; GC.prepEntry(o); } }
-    else { G.push(e); idx.set(k, e); undo.added.push(e); }
+    if (o) { undo.prev.push({ o, status: o.status, movedAt: o.movedAt, updatedAt: o.updatedAt, by: o.by, ub: o.ub }); o.status = e.status; if (e.status !== 'moved') o.movedAt = ''; o.updatedAt = e.updatedAt; o.by = e.by; o.ub = me; if (!o.own) o.own = me; if (/\s/.test(e.name) && !/\s/.test(o.name)) { o.name = e.name; GC.prepEntry(o); } }
+    else { if (!e.own) e.own = me; e.ub = me; G.push(e); idx.set(k, e); undo.added.push(e); }
     if (D.some(t => t.k === k)) D = D.filter(t => t.k !== k);
     if (UIDX().has(k)) setU(U.filter(u => u.k !== k));
   }
@@ -2495,7 +2948,7 @@ function addEntries(list) {
 }
 function undoAdd(u) {
   G = G.filter(e => u.added.indexOf(e) < 0);
-  u.prev.forEach(p => Object.assign(p.o, { status: p.status, movedAt: p.movedAt, updatedAt: p.updatedAt, by: p.by }));
+  u.prev.forEach(p => Object.assign(p.o, { status: p.status, movedAt: p.movedAt, updatedAt: p.updatedAt, by: p.by, ub: p.ub }));
   D = u.D; setU(u.U);
   saveG(); saveD(); afterGChange(); toast('取り消しました');
 }
@@ -2592,7 +3045,7 @@ function confirmSheet(tab) {
       for (const x of src) {
         const v = sel.get(x.k); if (!v) continue;
         if (v === 'live' || v === 'moved') { const e = fromRead(x.read, v); delete e._new; e.src = '確認'; e.updatedAt = now; e.by = S.by || ''; adds.push(e); }
-        else if (v === 'unk') { const o = um.get(x.k), c = GC.canonAddr(x.read.address, x.read.building, x.read.room); um.set(x.k, { k: x.k, t: now, n: ((o && o.n) || 0) + 1, name: GC.canonName(x.read.name), postal: x.read.postal || '', addr: c.addr, bldg: c.bldg, room: c.room, by: S.by || '' }); nUnk++; }
+        else if (v === 'unk') { const o = um.get(x.k), c = GC.canonAddr(x.read.address, x.read.building, x.read.room); um.set(x.k, { k: x.k, t: now, n: ((o && o.n) || 0) + 1, name: GC.canonName(x.read.name), postal: x.read.postal || '', addr: c.addr, bldg: c.bldg, room: c.room, by: S.by || '', bi: meRef().i }); nUnk++; }
         else if (v === 'drop') { um.delete(x.k); nDrop++; }
       }
       if (nUnk || nDrop) setU(Array.from(um.values()).slice(-2000));
@@ -2703,7 +3156,343 @@ function quickAdd(pre) {
   });
 }
 
-/* --- 送る・取り込む：端末どうしで原簿を合わせる（同じ人は更新の新しいほうを残す。削除と「確認できず」も伝える） --- */
+/* ---------- 受け渡し：相手を決めて、その人の端末でしか開けないファイルで原簿を渡す ----------
+   ・自分のカード（名前・役割・公開鍵）を相手に見せ、相手がそれを登録すると、相手は自分あてのファイルを作れる。
+   ・ファイルは、相手の公開鍵で暗号化し、送り主の鍵で署名する。あて先でない端末では開けない。
+   ・だれが・だれに・いつ・何人分を渡したかを「受け渡しの記録」に残す。管理者に渡すファイルには、記録も入れる（管理者の端末に全員分が集まる）。 */
+const TE = new TextEncoder(), TD = new TextDecoder();
+const cardOf = me => 'GC1.' + CR.b64u(TE.encode(JSON.stringify({ v: 1, i: me.id, n: me.name, r: me.role, ek: me.ek, sk: me.sk })));
+function parseCard(text) {
+  const m = /GC1\.([A-Za-z0-9_-]{60,})/.exec(String(text || ''));
+  if (!m) return null;
+  try {
+    const o = JSON.parse(TD.decode(CR.unb64u(m[1])));
+    if (o && o.v === 1 && o.i && typeof o.ek === 'string' && typeof o.sk === 'string' && o.ek.length > 60 && o.sk.length > 60)
+      return { id: String(o.i).slice(0, 40), name: String(o.n || '').slice(0, 20), role: o.r === 'admin' ? 'admin' : 'driver', ek: o.ek, sk: o.sk };
+  } catch (e) {}
+  return null;
+}
+const roleW = r => (r === 'admin' ? '管理者' : 'ドライバー');
+const whoW = p => esc(p.name) + '（' + roleW(p.role) + '・印 ' + esc(p.mark || '') + '）';
+/* 相手を登録する。戻り値 state：new＝新しく登録、same＝登録ずみ、changed＝同じ人なのに鍵がちがう（確認が必要）、self＝自分のカード */
+async function addPeer(c, via, force) {
+  c.mark = await CR.mark(c.ek, c.sk);
+  if (vault.me && c.id === vault.me.id) return { state: 'self' };
+  const o = PEERS.find(p => p.id === c.id);
+  if (o) {
+    if (o.ek === c.ek && o.sk === c.sk) { if (o.name !== c.name || o.role !== c.role) { o.name = c.name; o.role = c.role; persist('peers'); } return { peer: o, state: 'same' }; }
+    if (!force) return { peer: o, state: 'changed', card: c };
+    Object.assign(o, { name: c.name, role: c.role, ek: c.ek, sk: c.sk, mark: c.mark, at: Date.now(), via }); persist('peers'); return { peer: o, state: 'new' };
+  }
+  const p = { id: c.id, name: c.name, role: c.role, ek: c.ek, sk: c.sk, mark: c.mark, at: Date.now(), via };
+  PEERS.push(p); persist('peers');
+  return { peer: p, state: 'new' };
+}
+/* QRコード（自分のカード）を描く。QRの部品が読めない開き方では null を返す */
+let qrLib = null;
+function loadQR() {
+  if (qrLib) return qrLib;
+  qrLib = new Promise(res => {
+    if (window.qrcode) { res(window.qrcode); return; }
+    const sc = document.createElement('script'); sc.src = './vendor/qr/qrcode.js';
+    sc.onload = () => res(window.qrcode || null); sc.onerror = () => res(null);
+    document.head.append(sc);
+  });
+  return qrLib;
+}
+async function qrSVG(text) {
+  const lib = await loadQR(); if (!lib) return '';
+  try {
+    const q = lib(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), pad = 4; let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + pad * 2) + ' ' + (n + pad * 2) + '" shape-rendering="crispEdges" role="img" aria-label="自分のカードのQRコード"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  } catch (e) { return ''; }
+}
+/* 写真からQRコードを読む（端末の機能、無ければ同梱の部品） */
+let qrDet = null;
+async function qrRead(src) {
+  if (!qrDet) {
+    try { if ('BarcodeDetector' in window) { const f = await window.BarcodeDetector.getSupportedFormats(); if (f && f.indexOf('qr_code') >= 0) qrDet = new window.BarcodeDetector({ formats: ['qr_code'] }); } } catch (e) {}
+    if (!qrDet && !inArt()) {
+      try {
+        const m = await import('./vendor/barcode/ponyfill.js');
+        m.prepareZXingModule({ overrides: { locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('./vendor/barcode/' + p, location.href).href : pre + p } });
+        qrDet = new m.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {}
+    }
+  }
+  if (!qrDet) return null;
+  try { const r = await qrDet.detect(src); return r && r.length ? r.map(x => x.rawValue) : []; } catch (e) { return []; }
+}
+function myCardSheet() {
+  const me = vault.me; if (!me) { toast('この開き方では使えません'); return; }
+  const card = cardOf(me);
+  sheet('<h3>自分のカード</h3><p>原簿を渡してもらう相手に見せます。相手は「相手を追加」でこのQRを撮るか、下の文字を貼り付けます。</p>' +
+    '<div class="qrbox" id="mcQR"><span class="note">QRコードを用意しています…</span></div>' +
+    '<dl class="kv"><dt>名前</dt><dd>' + esc(me.name) + '（' + roleW(me.role) + '）</dd><dt>端末の印</dt><dd><b>' + esc(me.mark) + '</b></dd></dl>' +
+    '<p class="note">カードは見られても困らない情報です（名前と、ファイルに鍵をかけるための公開の番号だけ）。相手が登録したら、「端末の印」が同じか声で確かめると確実です。</p>' +
+    '<label class="f"><span>カードの文字（LINEなどで送るとき）</span><textarea id="mcText" readonly rows="3" class="card-text">' + esc(card) + '</textarea></label>' +
+    '<div class="row end wrap"><button type="button" class="btn" id="mcCopy">文字をコピー</button><button type="button" class="btn pri" data-x>閉じる</button></div>', b => {
+    qrSVG(card).then(svg => { const q = $('#mcQR', b); if (q) q.innerHTML = svg || '<span class="note">この画面ではQRコードを出せません。下の文字を送ってください。</span>'; });
+    $('#mcCopy', b).addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(card); toast('コピーしました'); } catch (e) { const t = $('#mcText', b); t.focus(); t.select(); toast('文字を選びました。コピーしてください'); }
+    });
+  });
+}
+/* 相手を追加：相手のカード（QR）を撮る、または文字を貼る。then(peer) で、登録できた相手を返す */
+function addPeerSheet(then) {
+  sheet('<h3>相手を追加</h3><p>相手の端末で「設定」→「自分のカード」を開いてもらい、QRコードを撮ります。離れているときは、カードの文字を送ってもらって貼り付けます。</p>' +
+    '<div class="row wrap"><button type="button" class="btn pri" id="apShot">QRコードを撮る</button><button type="button" class="btn" id="apPick">画像から読む</button></div>' +
+    '<input type="file" id="apCam" accept="image/*" capture="environment" hidden><input type="file" id="apImg" accept="image/*" hidden>' +
+    '<label class="f"><span>カードの文字を貼る</span><textarea id="apText" rows="3" class="card-text" placeholder="GC1.…"></textarea></label>' +
+    '<p class="lock-err" id="apErr" role="alert"></p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="apOk">登録する</button></div>', b => {
+    const err = $('#apErr', b);
+    const take = async text => {
+      const c = parseCard(text);
+      if (!c) { err.textContent = 'カードを読み取れませんでした。QRコード全体が写るように撮るか、文字を貼り付けてください'; return; }
+      let r = await addPeer(c, 'card');
+      if (r.state === 'self') { err.textContent = 'これは自分のカードです。相手のカードを読んでください'; return; }
+      if (r.state === 'changed') {
+        if (!await ask('前に登録した端末とちがいます', esc(r.peer.name) + ' さんは登録ずみですが、端末の印がちがいます（前 ' + esc(r.peer.mark) + ' → 今回 ' + esc(r.card.mark) + '）。端末を替えた・入れ直したのでなければ、登録しないでください。', '新しい端末として登録し直す', true)) return;
+        r = await addPeer(c, 'card', true);
+      }
+      closeSheet(); renderPeers();
+      toast(r.state === 'same' ? r.peer.name + ' さんは登録ずみです' : r.peer.name + ' さんを登録しました（印 ' + r.peer.mark + '）');
+      if (then) then(r.peer);
+    };
+    const fromFile = async ev => {
+      const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      err.textContent = '読み取っています…';
+      let found = null;
+      try { const bmp = await createImageBitmap(f); found = await qrRead(bmp); } catch (e) { found = []; }
+      if (found === null) { err.textContent = 'この端末ではQRコードを読めません。カードの文字を貼り付けてください'; return; }
+      const hit = found.find(t => parseCard(t));
+      if (!hit) { err.textContent = 'QRコードが見つかりませんでした。明るい所で、QRコード全体を大きく写してください'; return; }
+      err.textContent = ''; take(hit);
+    };
+    $('#apShot', b).addEventListener('click', () => $('#apCam', b).click());
+    $('#apPick', b).addEventListener('click', () => $('#apImg', b).click());
+    $('#apCam', b).addEventListener('change', fromFile); $('#apImg', b).addEventListener('change', fromFile);
+    $('#apOk', b).addEventListener('click', () => { const t = $('#apText', b).value.trim(); if (!t) { err.textContent = 'QRコードを撮るか、カードの文字を貼り付けてください'; return; } take(t); });
+  });
+}
+function renderPeers() {
+  const ul = $('#pList'); if (!ul) return;
+  ul.innerHTML = PEERS.length ? PEERS.slice().sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1) || a.name.localeCompare(b.name, 'ja')).map(p =>
+    '<li><span class="p-who"><b>' + esc(p.name) + '</b><span class="it-meta">' + roleW(p.role) + '・印 ' + esc(p.mark) + '・' + fmtDate(p.at) + ' 登録</span></span><button type="button" class="btn sm ghost" data-del="' + esc(p.id) + '">外す</button></li>').join('')
+    : '<li class="note">まだ相手を登録していません。</li>';
+  renderXfer();
+}
+/* 受け渡しの記録：新しい順。相手が受け取ったことは、相手の記録が届くと分かる（管理者の端末に集まる） */
+function xferLine(x) {
+  const meId = vault.me ? vault.me.id : '';
+  const who = (x.from.i === meId ? '自分' : esc(x.from.n)) + ' → ' + (x.to.i === meId ? '自分' : esc(x.to.n));
+  const scope = x.scope === 'all' ? '全部' : x.scope === 'theirs' ? '相手が登録した分' : x.scope === 'mine' ? '自分が登録・変更した分' : '';
+  return '<li><b>' + fmtTime(x.at) + '</b> ' + who + '　' + x.n + '人' + (x.live != null ? '（居住' + x.live + '・転居' + x.moved + '）' : '') +
+    '<br><span class="it-meta">' + [scope, x.q ? '住所「' + esc(x.q) + '」' : '', x.rcv ? '受け取り ' + fmtTime(x.rcv) : (x.to.i === meId ? '' : '受け取りは未確認')].filter(Boolean).join('・') + '</span></li>';
+}
+function renderXfer() {
+  const ul = $('#xList'); if (!ul) return;
+  const list = XFER.slice().sort((a, b) => b.at - a.at);
+  ul.innerHTML = list.length ? list.slice(0, 50).map(xferLine).join('') + (list.length > 50 ? '<li class="note">古い記録 ' + (list.length - 50) + '件は省いています</li>' : '') : '<li class="note">まだ受け渡しはありません。</li>';
+}
+function mergeXfer(list) {
+  if (!Array.isArray(list) || !list.length) return 0;
+  const ix = new Map(XFER.map(x => [x.fid, x])); let n = 0;
+  for (const x of list) {
+    if (!x || !x.fid || !x.from || !x.to) continue;
+    const o = ix.get(x.fid);
+    if (!o) { const c = { fid: String(x.fid), at: Number(x.at) || 0, from: { i: String(x.from.i || ''), n: String(x.from.n || '') }, to: { i: String(x.to.i || ''), n: String(x.to.n || '') }, n: Number(x.n) || 0, live: x.live, moved: x.moved, scope: x.scope || '', q: x.q || '', rcv: Number(x.rcv) || 0 }; XFER.push(c); ix.set(c.fid, c); n++; }
+    else if (!o.rcv && x.rcv) { o.rcv = Number(x.rcv); n++; }
+  }
+  if (XFER.length > 2000) XFER = XFER.sort((a, b) => b.at - a.at).slice(0, 2000);
+  if (n) persist('xfer');
+  return n;
+}
+/* 渡す範囲に入る行を作る。mine＝自分が登録・変更した分、theirs＝相手が登録した分、all＝全部。q＝住所の文字で絞る */
+function giveRows(scope, peer, q) {
+  const meId = vault.me.id, f = q ? GC.kata(GC.prep(q).replace(/\s+/g, '')) : '';
+  const hit = e => !f || GC.kata(GC.prep([e.addr, e.bldg].join(' ')).replace(/\s+/g, '')).indexOf(f) >= 0;
+  const pick = scope === 'all' ? () => true : scope === 'theirs' ? e => !!(e.own && e.own.i === peer.id) : e => !!((e.own && e.own.i === meId) || (e.ub && e.ub.i === meId));
+  const mineT = t => scope === 'all' || (scope === 'mine' && (!t.bi || t.bi === meId));
+  const ents = G.filter(e => pick(e) && hit(e)).map(e => { const o = strip(e); delete o.rx; delete o.id; return o; });
+  const unk = unkList().filter(u => mineT(u) && hit(u)).map(u => ({ postal: u.postal || '', addr: u.addr || '', bldg: u.bldg || '', room: u.room || '', name: u.name || '', status: 'unknown', memo: u.n > 1 ? u.n + '回' : '', updatedAt: u.t, by: u.by || '' }));
+  const del = D.filter(t => mineT(t) && hit(t)).map(t => ({ postal: t.postal || '', addr: t.addr || '', bldg: t.bldg || '', room: t.room || '', name: t.name || '', status: 'deleted', updatedAt: t.t, by: t.by || '' }));
+  return { ents, rows: ents.concat(unk, del), live: ents.filter(e => e.status !== 'moved').length, moved: ents.filter(e => e.status === 'moved').length };
+}
+async function sealGive(peer, rows, meta) {
+  const me = vault.me, eph = await CR.ephemeral(), salt = CR.rnd(16);
+  const head = Object.assign({ fid: CR.b64u(CR.rnd(9)), at: Date.now(), from: { i: me.id, n: me.name, r: me.role, ek: me.ek, sk: me.sk }, to: { i: peer.id, n: peer.name } }, meta);
+  const h = CR.b64u(TE.encode(JSON.stringify(head)));
+  const key = await CR.shared(eph.priv, peer.ek, salt, 'genbo-give-v1|' + me.id + '|' + peer.id);
+  const payload = { rows };
+  if (peer.role === 'admin') payload.ledger = XFER.concat([{ fid: head.fid, at: head.at, from: { i: me.id, n: me.name }, to: { i: peer.id, n: peer.name }, n: meta.n, live: meta.live, moved: meta.moved, scope: meta.scope, q: meta.q || '', rcv: 0 }]);
+  const s = await CR.seal(key, payload, h);
+  const sig = await CR.sign(me.skp, h + '.' + CR.hex(await CR.sha(s.ct)));
+  return { head, text: JSON.stringify({ app: 'genbo-checker', v: 3, kind: 'give', h, eph: eph.pub, salt: CR.b64(salt), iv: CR.b64(s.iv), ct: CR.b64(s.ct), sig }) };
+}
+/* 受け取ったファイルを開く。あて先が自分でなければ notme、こわれている・書き換えられていれば bad */
+async function openGive(env) {
+  let head;
+  try { head = JSON.parse(TD.decode(CR.unb64u(env.h))); } catch (e) { head = null; }
+  if (!head || !head.from || !head.to || !head.from.sk || !head.from.ek) { const e = new Error('このファイルは読めませんでした'); e.kind = 'bad'; throw e; }
+  if (!vault.me) { const e = new Error('この開き方では、受け取れません'); e.kind = 'bad'; throw e; }
+  if (head.to.i !== vault.me.id) { const e = new Error('このファイルは「' + (head.to.n || '別の人') + '」さんあてです。この端末では開けません'); e.kind = 'notme'; e.head = head; throw e; }
+  let payload, sigOk = false;
+  try {
+    const ct = CR.unb64(env.ct);
+    const key = await CR.shared(vault.me.ekp, env.eph, CR.unb64(env.salt), 'genbo-give-v1|' + head.from.i + '|' + head.to.i);
+    payload = await CR.open(key, CR.unb64(env.iv), ct, env.h);
+    sigOk = await CR.verify(head.from.sk, env.sig, env.h + '.' + CR.hex(await CR.sha(ct)));
+  } catch (e) { const er = new Error('ファイルを開けませんでした（こわれているか、途中で書き換えられています）'); er.kind = 'bad'; throw er; }
+  if (!sigOk) { const er = new Error('送り主を確かめられませんでした（ファイルが書き換えられている可能性があります）。取り込みません'); er.kind = 'bad'; throw er; }
+  if (!payload || !Array.isArray(payload.rows)) { const er = new Error('このファイルは読めませんでした'); er.kind = 'bad'; throw er; }
+  return { head, payload };
+}
+async function shareOrSave(name, text) {
+  try {
+    const file = new File([text], name, { type: 'application/json' });
+    if (!framed && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '原簿チェッカー' }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
+  saveText(name, text, 'application/json');
+  return true;
+}
+const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20);
+/* 渡す：相手と範囲を選んで、相手あてのファイルを作る */
+function giveSheet(preId) {
+  if (!vault.me) { toast('この開き方では、原簿を渡せません'); return; }
+  if (!G.length && !D.length && !U.length) { toast('原簿が空です'); return; }
+  if (!PEERS.length) {
+    sheet('<h3>原簿を渡す</h3><p>渡す相手を、先に1回だけ登録します。相手の端末で「設定」→「自分のカード」を開いてもらってください。</p>' +
+      '<p class="note">ファイルは、登録した相手の端末でしか開けない形で作ります。LINEやメールで送っても、ほかの人には読めません。</p>' +
+      '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="gvAdd">相手を追加</button></div>', b => {
+      $('#gvAdd', b).addEventListener('click', () => addPeerSheet(p => giveSheet(p.id)));
+    });
+    return;
+  }
+  const peers = PEERS.slice().sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1) || a.name.localeCompare(b.name, 'ja'));
+  let to = peers.find(p => p.id === preId) || peers[0], scope = 'mine';
+  sheet('<h3>原簿を渡す</h3>' +
+    '<div class="f"><span>渡す相手</span><div class="pick" id="gvTo">' + peers.map(p => '<button type="button" data-id="' + esc(p.id) + '" aria-pressed="' + (p === to) + '"><b>' + esc(p.name) + '</b><small>' + roleW(p.role) + '・印 ' + esc(p.mark) + '</small></button>').join('') + '</div></div>' +
+    '<div class="row wrap"><button type="button" class="btn sm ghost" id="gvNew">＋ 相手を追加</button></div>' +
+    '<div class="f"><span>渡す範囲</span><div class="pick" id="gvScope">' +
+      '<button type="button" data-s="mine" aria-pressed="true"><b>自分が登録・変更した分</b><small>ふだんはこれ</small></button>' +
+      '<button type="button" data-s="theirs" aria-pressed="false"><b>相手が登録した分</b><small>相手に返すとき</small></button>' +
+      '<button type="button" data-s="all" aria-pressed="false"><b>この端末の全部</b><small>受け取った分も含む</small></button></div></div>' +
+    '<label class="f"><span>住所で絞る（入れなくてもよい）</span><input id="gvQ" autocomplete="off" placeholder="例 永田東"></label>' +
+    '<p class="give-n" id="gvN"></p>' +
+    '<p class="note">相手の端末でしか開けないファイルを作ります。だれに・いつ・何人分を渡したかは、「受け渡しの記録」に残ります。</p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="gvGo">ファイルを作って渡す</button></div>', b => {
+    const paint = () => {
+      const r = giveRows(scope, to, $('#gvQ', b).value.trim()), extra = r.rows.length - r.ents.length;
+      $('#gvN', b).textContent = to.name + ' さんに渡す：' + r.ents.length + '人（居住 ' + r.live + '・転居 ' + r.moved + '）' + (extra ? '＋確認できず・削除の記録 ' + extra + '件' : '');
+      $('#gvGo', b).disabled = !r.rows.length;
+    };
+    $$('#gvTo button', b).forEach(x => x.addEventListener('click', () => { to = peers.find(p => p.id === x.dataset.id) || to; $$('#gvTo button', b).forEach(y => y.setAttribute('aria-pressed', String(y === x))); paint(); }));
+    $$('#gvScope button', b).forEach(x => x.addEventListener('click', () => { scope = x.dataset.s; $$('#gvScope button', b).forEach(y => y.setAttribute('aria-pressed', String(y === x))); paint(); }));
+    $('#gvQ', b).addEventListener('input', paint);
+    $('#gvNew', b).addEventListener('click', () => addPeerSheet(p => giveSheet(p.id)));
+    $('#gvGo', b).addEventListener('click', async () => {
+      const q = $('#gvQ', b).value.trim(), r = giveRows(scope, to, q);
+      if (!r.rows.length) return;
+      $('#gvGo', b).disabled = true;
+      let made;
+      try { made = await sealGive(to, r.rows, { n: r.ents.length, live: r.live, moved: r.moved, scope, q }); }
+      catch (e) { toast('ファイルを作れませんでした'); $('#gvGo', b).disabled = false; return; }
+      const name = '原簿_' + safeName(vault.me.name) + 'から' + safeName(to.name) + 'へ_' + ymd() + '.genbo.json';
+      const sent = await shareOrSave(name, made.text);
+      if (!sent) { $('#gvGo', b).disabled = false; return; }   /* 共有を途中でやめた：記録しない */
+      mergeXfer([{ fid: made.head.fid, at: made.head.at, from: { i: vault.me.id, n: vault.me.name }, to: { i: to.id, n: to.name }, n: r.ents.length, live: r.live, moved: r.moved, scope, q, rcv: 0 }]);
+      closeSheet(); renderXfer();
+      toast(to.name + ' さんあてのファイルを作りました（' + r.ents.length + '人）');
+    });
+    paint();
+  });
+}
+/* 受け取る：自分あてのファイルを開き、送り主を確かめてから、原簿に合わせる */
+async function receiveGive(env, fname) {
+  let got;
+  try { got = await openGive(env); }
+  catch (e) { sheet('<h3>受け取れませんでした</h3><p>' + esc(e.message) + '</p>' + (e.kind === 'notme' ? '<p class="note">送った人に、あなたのカード（設定 →「自分のカード」）を登録してもらい、あなたあてに作り直してもらってください。</p>' : '') + '<div class="row end"><button type="button" class="btn pri" data-x>閉じる</button></div>'); return; }
+  const head = got.head, c = { id: head.from.i, name: String(head.from.n || '').slice(0, 20), role: head.from.r === 'admin' ? 'admin' : 'driver', ek: head.from.ek, sk: head.from.sk };
+  const mark = await CR.mark(c.ek, c.sk), known = PEERS.find(p => p.id === c.id), changed = !!(known && (known.ek !== c.ek || known.sk !== c.sk));
+  const rows = got.payload.rows.filter(e => e && typeof e === 'object');
+  const p = GC.mergePlan(G, D, copyAll(rows));
+  sheet('<h3>原簿を受け取る</h3>' +
+    '<dl class="kv"><dt>渡した人</dt><dd><b>' + esc(c.name) + '</b>（' + roleW(c.role) + '・印 ' + esc(mark) + '）</dd><dt>作った日時</dt><dd>' + fmtTime(head.at) + '</dd><dt>中身</dt><dd>' + (head.n || 0) + '人' + (head.live != null ? '（居住 ' + head.live + '・転居 ' + head.moved + '）' : '') + '</dd></dl>' +
+    (changed ? '<p class="warnbox"><b>前に登録した端末とちがいます。</b>' + esc(c.name) + ' さんは登録ずみですが、端末の印がちがいます（前 ' + esc(known.mark) + ' → 今回 ' + esc(mark) + '）。本人に確かめてから受け取ってください。</p>'
+      : !known ? '<p class="warnbox"><b>はじめての相手です。</b>本人から届いたファイルか、確かめてから受け取ってください。受け取ると、相手として登録します（次からは自動で確かめます）。</p>'
+      : '<p class="note">登録ずみの相手です。送り主の確認ができました。</p>') +
+    '<dl class="kv"><dt>追加</dt><dd>' + p.add.length + '件</dd><dt>更新</dt><dd>' + p.upd.length + '件</dd><dt>削除</dt><dd>' + p.del.length + '件</dd>' + (p.unk.length ? '<dt>確認できず</dt><dd>' + p.unk.length + '件</dd>' : '') + '<dt>そのまま</dt><dd>' + p.same + '件</dd></dl>' +
+    '<p class="note">同じ人（同じ住所・同じ名前）は、更新が新しいほうを残します。今の原簿は消えません。</p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="rcGo">' + (changed ? '確かめたので受け取る' : '受け取る') + '</button></div>', b => {
+    $('#rcGo', b).addEventListener('click', async () => {
+      closeSheet();
+      await addPeer(c, 'file', true);
+      const now = Date.now(), rx = { i: c.id, n: c.name, t: now, f: head.fid };
+      const plan = GC.mergePlan(G, D, copyAll(rows));
+      applyPlan(plan, '受け取り', rx); gVer++;
+      const nu = mergeUnk(plan.unk);
+      mergeXfer((got.payload.ledger || []).concat([{ fid: head.fid, at: head.at, from: { i: c.id, n: c.name }, to: { i: vault.me.id, n: vault.me.name }, n: head.n || rows.length, live: head.live, moved: head.moved, scope: head.scope || '', q: head.q || '', rcv: now }]));
+      const x = XFER.find(v => v.fid === head.fid); if (x && !x.rcv) { x.rcv = now; persist('xfer'); }
+      saveG(); saveD(); keepStorage(); afterGChange(); renderPeers();
+      toast(c.name + ' さんから受け取りました：追加 ' + plan.add.length + '・更新 ' + plan.upd.length + '・削除 ' + plan.del.length + (nu ? '・確認できず ' + nu : ''));
+    });
+  });
+}
+/* バックアップ：合言葉で暗号化したファイル。別の端末でも、合言葉があれば戻せる（原簿・確認待ち・相手・受け渡しの記録・設定。APIキーは入れない） */
+function backupSheet() {
+  if (!vault.me) { toast('この開き方では使えません'); return; }
+  sheet('<h3>バックアップを作る</h3><p>原簿・相手・受け渡しの記録を、合言葉で暗号化したファイルにします。端末をなくしたとき・替えるときに、別の端末で戻せます。</p>' +
+    '<label class="f"><span>合言葉（8文字以上。戻すときに必要です）</span><input id="bkP" type="password" autocomplete="new-password"></label>' +
+    '<label class="f"><span>もう一度</span><input id="bkP2" type="password" autocomplete="new-password"></label>' +
+    '<p class="lock-err" id="bkErr" role="alert"></p>' +
+    '<p class="note">合言葉を忘れると、このファイルは開けません。暗証番号とは別の、長めの言葉をおすすめします。APIキーは入りません。</p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="bkGo">作る</button></div>', b => {
+    $('#bkGo', b).addEventListener('click', async () => {
+      const pw = $('#bkP', b).value, err = $('#bkErr', b);
+      if (pw.length < 8) { err.textContent = '合言葉は8文字以上にしてください'; return; }
+      if (pw !== $('#bkP2', b).value) { err.textContent = '2回の合言葉がちがいます'; return; }
+      $('#bkGo', b).disabled = true; err.textContent = '作っています…';
+      try {
+        const st = Object.assign({}, S); SECRETS.forEach(k => { delete st[k]; });
+        const salt = CR.rnd(16), key = await CR.pbkdf(pw, salt), head = { at: Date.now(), from: { i: vault.me.id, n: vault.me.name }, n: G.length };
+        const h = CR.b64u(TE.encode(JSON.stringify(head)));
+        const s = await CR.seal(key, { genbo: G.map(strip), deleted: D, unknown: U, peers: PEERS, xfer: XFER, settings: st }, h);
+        const text = JSON.stringify({ app: 'genbo-checker', v: 3, kind: 'backup', h, salt: CR.b64(salt), iter: CR.ITER, iv: CR.b64(s.iv), ct: CR.b64(s.ct) });
+        closeSheet();
+        await shareOrSave('原簿チェッカー_バックアップ_' + ymd() + '.genbo.json', text);
+      } catch (e) { err.textContent = '作れませんでした'; $('#bkGo', b).disabled = false; }
+    });
+  });
+}
+function restoreSheet(env) {
+  let head = {}; try { head = JSON.parse(TD.decode(CR.unb64u(env.h))); } catch (e) {}
+  sheet('<h3>バックアップから戻す</h3><dl class="kv"><dt>作った人</dt><dd>' + esc((head.from && head.from.n) || '') + '</dd><dt>作った日時</dt><dd>' + (head.at ? fmtTime(head.at) : '') + '</dd><dt>原簿</dt><dd>' + (head.n || 0) + '人</dd></dl>' +
+    '<label class="f"><span>合言葉</span><input id="rsP" type="password" autocomplete="off"></label><p class="lock-err" id="rsErr" role="alert"></p>' +
+    '<p class="note">今の原簿' + G.length + '人を、バックアップの内容に置き換えます。設定も戻します（APIキーと暗証番号はそのまま）。</p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn danger" id="rsGo">置き換えて戻す</button></div>', b => {
+    $('#rsGo', b).addEventListener('click', async () => {
+      const err = $('#rsErr', b); $('#rsGo', b).disabled = true; err.textContent = '確かめています…';
+      let j = null;
+      try { const key = await CR.pbkdf($('#rsP', b).value, CR.unb64(env.salt), Number(env.iter) || CR.ITER); j = await CR.open(key, CR.unb64(env.iv), CR.unb64(env.ct), env.h); } catch (e) { j = null; }
+      if (!j || !Array.isArray(j.genbo)) { err.textContent = '合言葉がちがうか、ファイルがこわれています'; $('#rsGo', b).disabled = false; return; }
+      G = GC.tidyAll(j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)))).list;
+      D = Array.isArray(j.deleted) ? j.deleted.filter(t => t && t.k) : []; gVer++;
+      setU(Array.isArray(j.unknown) ? j.unknown.filter(u => u && u.k) : []);
+      if (Array.isArray(j.peers)) { const ix = new Set(PEERS.map(p => p.id)); j.peers.forEach(p => { if (p && p.id && p.ek && p.sk && !ix.has(p.id) && p.id !== vault.me.id) PEERS.push(p); }); persist('peers'); }
+      mergeXfer(j.xfer);
+      if (j.settings && typeof j.settings === 'object') { const keep = {}; SECRETS.forEach(k => { keep[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keep); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; saveS(); }
+      await Promise.all([saveG(), saveD(), persist('unk')]);
+      location.reload();
+    });
+    setTimeout(() => $('#rsP', b).focus(), 50);
+  });
+}
+
+/* --- 取り込み：ほかの人から受け取った行を、今の原簿に合わせる（同じ人は更新の新しいほうを残す。削除と「確認できず」も伝える） --- */
 const stamp = ms => { const d = new Date(ms || Date.now()); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
 function genboCSV() {
   const rows = [GC.HEAD]
@@ -2712,15 +3501,13 @@ function genboCSV() {
     .concat(D.map(t => [fmtPostal(t.postal), t.addr, t.bldg, t.room, t.name, '', '削除', '', '', stamp(t.t), t.by]));
   return GC.toCSV(rows);
 }
-$('#gExp').addEventListener('click', async () => {
+$('#gExp').addEventListener('click', () => giveSheet());
+/* 暗号化しないCSV（表計算ソフト用）。管理者だけ。個人情報がそのまま出るので、確かめてから */
+async function plainCSV() {
   if (!G.length && !D.length && !U.length) { toast('原簿が空です'); return; }
-  const name = '原簿_' + ymd() + (S.by ? '_' + S.by : '') + '.csv', text = genboCSV();
-  try {
-    const file = new File([text], name, { type: 'text/csv' });
-    if (!framed && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '原簿チェッカーの原簿' }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  saveText(name, text, 'text/csv');
-});
+  if (!await ask('暗号化しないで書き出す', '原簿' + G.length + '人の名前と住所が、だれでも読める形（CSV）で出ます。表計算ソフトで開くためのものです。送ったり、共有の場所に置いたりしないでください。', '書き出す', true)) return;
+  saveText('原簿_' + ymd() + (S.by ? '_' + safeName(S.by) : '') + '.csv', genboCSV(), 'text/csv');
+}
 $('#gImp').addEventListener('click', () => $('#gFile').click());
 $('#gFile').addEventListener('change', async ev => {
   const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
@@ -2728,19 +3515,22 @@ $('#gFile').addEventListener('change', async ev => {
   let text;
   try { const buf = await f.arrayBuffer(); try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder('shift_jis').decode(buf); } }
   catch (e) { toast('ファイルを読めませんでした'); return; }
-  let ents = null;
+  let ents = null, plainNote = '';
   const t = text.replace(/^﻿/, '').trim();
-  if (t[0] === '{') {   /* バックアップ（.json）も同じ入口で取り込める */
-    try { const j = JSON.parse(t); if (j && j.app === 'genbo-checker' && Array.isArray(j.genbo)) ents = j.genbo.filter(e => e && typeof e === 'object').map(strip); } catch (e) {}
+  if (t[0] === '{') {
+    let j = null; try { j = JSON.parse(t); } catch (e) {}
+    if (j && j.app === 'genbo-checker' && j.v === 3 && j.kind === 'give') { receiveGive(j, f.name); return; }           /* 自分あてのファイル */
+    if (j && j.app === 'genbo-checker' && j.v === 3 && j.kind === 'backup') { restoreSheet(j); return; }                  /* 合言葉つきのバックアップ */
+    if (j && j.app === 'genbo-checker' && Array.isArray(j.genbo)) { ents = j.genbo.filter(e => e && typeof e === 'object').map(strip); plainNote = '暗号化していない古い形式のファイルです。'; }
     if (!ents) { toast('このファイルは読めませんでした'); return; }
-  } else ents = GC.rowsToEntries(GC.csvParse(text));
+  } else { ents = GC.rowsToEntries(GC.csvParse(text)); plainNote = '表（CSV）からの取り込みです。'; }
   if (!ents.length) { toast('取り込める行がありません（氏名か住所の列が必要）'); return; }
-  importSheet(ents, f.name);
+  importSheet(ents, f.name, plainNote);
 });
 const copyAll = ents => ents.map(e => Object.assign({}, e));   /* 計画づくりは中身に印を付けるので、毎回コピーから */
-function importSheet(ents, fname) {
+function importSheet(ents, fname, note) {
   const p = GC.mergePlan(G, D, copyAll(ents));
-  sheet('<h3>原簿を取り込む</h3><p>' + esc(fname || 'ファイル') + '：' + ents.length + '行</p>' +
+  sheet('<h3>原簿を取り込む</h3><p>' + esc(fname || 'ファイル') + '：' + ents.length + '行</p>' + (note ? '<p class="note">' + esc(note) + '取り込んだ分は、あなたが登録したものとして記録します。</p>' : '') +
     '<dl class="kv"><dt>追加</dt><dd>' + p.add.length + '件</dd><dt>更新</dt><dd>' + p.upd.length + '件</dd><dt>削除</dt><dd>' + p.del.length + '件</dd>' + (p.unk.length ? '<dt>確認できず</dt><dd>' + p.unk.length + '件</dd>' : '') + '<dt>そのまま</dt><dd>' + p.same + '件</dd></dl>' +
     '<p class="note">同じ人（同じ住所・同じ名前）は、更新が新しいほうを残します。今の原簿は消えません。</p>' +
     '<details class="more"><summary>ほかの取り込み方</summary><div class="row wrap"><button type="button" class="btn sm" id="iFile">ファイルの内容を優先して上書き</button><button type="button" class="btn sm" id="iRep">今の原簿と置き換え</button></div><p class="note">Excelで直した表は、直した行の「更新日」を空にするか、「ファイルの内容を優先」で取り込みます。</p></details>' +
@@ -2758,7 +3548,7 @@ function mergeUnk(list) {
     const k = GC.entryKey(e); if (keys.has(k)) continue;
     const o = um.get(k), t = e.updatedAt || 0;
     if (o && o.t >= t) continue;
-    um.set(k, { k, t, n: Math.max((o && o.n) || 0, parseInt(e.memo, 10) || 1), name: e.name || '', postal: e.postal || '', addr: e.addr || '', bldg: e.bldg || '', room: e.room || '', by: e.by || '' }); n++;
+    um.set(k, { k, t, n: Math.max((o && o.n) || 0, parseInt(e.memo, 10) || 1), name: e.name || '', postal: e.postal || '', addr: e.addr || '', bldg: e.bldg || '', room: e.room || '', by: e.by || '', bi: e.bi || '?' }); n++;
   }
   if (n) setU(Array.from(um.values()));
   return n;
@@ -2812,7 +3602,7 @@ function editEntry(e) {
     '<div class="grid2"><label class="f"><span>建物名</span><input id="eB" autocomplete="off" value="' + esc(e.bldg) + '"></label><label class="f"><span>部屋番号</span><input id="eR" autocomplete="off" value="' + esc(e.room) + '"></label></div>' +
     '<div class="grid2"><label class="f"><span>郵便番号</span><input id="eP" inputmode="numeric" autocomplete="off" value="' + esc(fmtPostal(e.postal)) + '" placeholder="例 232-0072"></label><label class="f"><span>よみ（任意）</span><input id="eK" autocomplete="off" value="' + esc(e.kana) + '"></label></div>' +
     '<label class="f"><span>メモ</span><input id="eO" autocomplete="off" value="' + esc(e.memo) + '" placeholder="例 表札が変わっていた"></label>' +
-    (isNew ? '' : '<p class="note">最終更新 ' + esc([fmtDate(e.updatedAt), e.by, e.src].filter(Boolean).join('・')) + '</p>') +
+    (isNew ? '' : '<p class="note">' + esc(['登録 ' + ((e.own && e.own.n) || e.by || '—'), '最終更新 ' + [fmtDate(e.updatedAt), (e.ub && e.ub.n) || e.by].filter(Boolean).join(' '), e.rx ? fmtDate(e.rx.t) + ' に ' + e.rx.n + ' さんから受け取り' : '', e.src].filter(Boolean).join('・')) + '</p>') +
     '<div class="row end wrap">' + (isNew ? '' : '<button type="button" class="btn ghost" id="eDel">削除</button>') + '<button type="button" class="btn ghost" data-x>閉じる</button><button type="button" class="btn pri" id="eSave">保存</button></div>', b => {
     const seg = () => { $$('#eS button', b).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === st))); $('#eMw', b).hidden = st !== 'moved'; };
     $$('#eS button', b).forEach(x => x.addEventListener('click', () => { st = x.dataset.s; seg(); }));
@@ -2832,7 +3622,7 @@ function editEntry(e) {
       }
       /* 名前や住所を直すと別の人として扱われるので、前の内容は「削除」として記録し、ほかの端末にも伝わるようにする */
       const oldKey = GC.entryKey(e), old = tombOf(e, now);
-      Object.assign(e, o, { updatedAt: now, by: S.by || e.by || '' });
+      Object.assign(e, o, { updatedAt: now, by: S.by || e.by || '', ub: meRef() }); if (!e.own) e.own = meRef();
       GC.canonEntry(e);
       const newKey = GC.entryKey(e);
       if (newKey !== oldKey) D.push(old);
@@ -2860,18 +3650,23 @@ const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.ge
 function renderCounts() {
   const t0 = today0(), c = { live: 0, moved: 0, check: 0, none: 0 };
   for (const h of H) { if (h.t < t0) break; if (h.v in c) c[h.v]++; }
-  $('#counts').innerHTML = [['live', '居住'], ['moved', '転居'], ['check', '要確認'], ['none', 'なし']].map(([k, l]) => '<span class="cnt ' + k + '">' + l + '<b>' + c[k] + '</b></span>').join('');
+  /* 今日の件数：判定の印（○ × △ ？）＋数。読み上げ用には「居住 12件」のことばを付ける */
+  $('#counts').innerHTML = [['live', '居住'], ['moved', '転居'], ['check', '要確認'], ['none', '登録なし']].map(([k, l]) => '<span class="cnt ' + k + '" title="今日の' + l + '"><i>' + MK[k] + '</i><b>' + c[k] + '</b></span>').join('');
+  $('#counts').setAttribute('aria-label', '今日の件数　居住 ' + c.live + '件、転居 ' + c.moved + '件、要確認 ' + c.check + '件、登録なし ' + c.none + '件。押すと履歴を開きます');
 }
 function renderH() {
   const list = hFilter === 'today' ? H.filter(h => h.t >= today0()) : H;
   $('#hCount').textContent = list.length + '件';
+  $('#hExp').hidden = !isAdmin();
   $('#hKeep').textContent = '（' + (Number(S.keepDays) || 7) + '日で自動削除）';
-  $('#hList').innerHTML = list.length ? list.slice(0, 400).map(h => '<li><button type="button" class="item" data-id="' + esc(h.id) + '"><span class="it-top"><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span><b>' + esc(h.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(fmtTime(h.t) + (h.no ? '・' + h.no + '番' : '')) + '</span></span><span class="it-addr">' + nw(readAddr(h)) + '</span><span class="it-memo">' + esc(h.why) + '</span></button></li>').join('') : '<li class="empty">' + (hFilter === 'today' ? '今日の記録はまだありません' : '記録はありません') + '</li>';
+  $('#hList').innerHTML = list.length ? list.slice(0, 400).map(h => '<li><button type="button" class="item" data-id="' + esc(h.id) + '"><span class="it-top"><span class="badge ' + esc(h.v) + '">' + esc(hWord(h)) + '</span><b>' + esc(h.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(fmtTime(h.t) + (h.no ? '・' + h.no + '番' : '')) + '</span></span><span class="it-addr">' + nw(readAddr(h)) + '</span><span class="it-memo">' + esc(h.why) + '</span></button></li>').join('') : '<li class="empty">' + (hFilter === 'today' ? '今日の記録はまだありません' : '記録はありません') + '</li>';
 }
 $('#hList').addEventListener('click', e => { const b = e.target.closest('.item'); if (!b) return; const h = H.find(x => x.id === b.dataset.id); if (h) histSheet(h); });
 $$('#hf button').forEach(b => b.addEventListener('click', () => { hFilter = b.dataset.f; $$('#hf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderH(); }));
-$('#hExp').addEventListener('click', () => {
+$('#hExp').addEventListener('click', async () => {
+  if (!isAdmin()) { toast('履歴の書き出しは、管理者の端末だけでできます'); return; }
   if (!H.length) { toast('記録がありません'); return; }
+  if (!await ask('暗号化しないで書き出す', '読み取った宛先' + H.length + '件の名前と住所が、だれでも読める形（CSV）で出ます。送ったり、共有の場所に置いたりしないでください。', '書き出す', true)) return;
   const rows = [['日時', '番号', '判定', '理由', 'お届け先', '郵便番号', '住所', '建物名', '部屋番号', '差出人', '差出人住所', 'お問い合わせ番号', '確からしさ', '原簿の該当', '方法', 'AI', '所要ms', '担当']].concat(H.map(h => [new Date(h.t).toLocaleString('ja-JP'), h.no || '', WORD[h.v] || h.v, h.why, h.name, fmtPostal(h.postal), h.address, h.building, h.room, h.fromName || '', h.fromAddr || '', h.tracking, h.conf == null ? '' : Math.round(h.conf * 100) + '%', h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '', h.how, ENG[h.engine] || h.engine || '', h.ms || '', h.by]));
   saveText('読み取り履歴_' + ymd() + '.csv', GC.toCSV(rows), 'text/csv');
 });
@@ -2879,7 +3674,7 @@ $('#hClr').addEventListener('click', async () => { if (H.length && await ask('�
 function histSheet(h) {
   const m = h.mId ? G.find(e => e.id === h.mId) : null;
   const has = !!(h.name || h.address);
-  sheet('<h3><span class="badge ' + esc(h.v) + '">' + esc(WORD[h.v] || h.v) + '</span>' + esc(fmtTime(h.t)) + '</h3><p>' + esc(h.why) + '</p>' +
+  sheet('<h3><span class="badge ' + esc(h.v) + '">' + esc(hWord(h)) + '</span>' + esc(fmtTime(h.t)) + '</h3><p>' + esc(h.why) + '</p>' +
     '<dl class="kv"><dt>お届け先</dt><dd>' + esc(h.name || '—') + '</dd><dt>住所</dt><dd>' + nw(readAddr(h) || '—') + '</dd>' + (h.fromName || h.fromAddr ? '<dt>差出人</dt><dd>' + nw([h.fromName, h.fromAddr].filter(Boolean).join('　')) + '</dd>' : '') + (h.tracking ? '<dt>問番</dt><dd>' + esc(fmtTrack(h.tracking)) + '</dd>' : '') +
     '<dt>原簿</dt><dd>' + esc(h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '該当なし') + '</dd><dt>方法</dt><dd>' + esc([h.how, ENG[h.engine] || h.engine, h.ms ? h.ms + 'ms' : '', h.conf != null ? '確からしさ' + Math.round(h.conf * 100) + '%' : ''].filter(Boolean).join('・')) + '</dd>' + (h.by ? '<dt>担当</dt><dd>' + esc(h.by) + '</dd>' : '') + '</dl>' +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>閉じる</button>' + (m ? '<button type="button" class="btn" id="hM">該当の原簿</button>' : '') + (has ? '<button type="button" class="btn" id="hRe">今の原簿で再判定</button><button type="button" class="btn pri" id="hAdd">原簿に登録</button>' : '') + '</div>', b => {
@@ -2898,7 +3693,7 @@ function fillVoices() {
   sel.value = want; if (sel.value !== want) sel.value = '';
 }
 /* 動きの記録：読み取りの速さ（直近20枚）と、カメラの記録 */
-const CAMW = { stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りの送り方を切り替えた', ai: 'AIに届かない・返事が遅い', audio: '音を止めた（通話中など）' };
+const CAMW = { csp: '通信の制限で止めた', stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りの送り方を切り替えた', ai: 'AIに届かない・返事が遅い', audio: '音を止めた（通話中など）' };
 function renderLog() {
   const hs = H.filter(h => h.ms > 0 && h.engine && h.engine !== 'manual').slice(0, 20), ms = hs.map(h => h.ms);
   const sec = v => (v / 1000).toFixed(1) + '秒', avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -2921,6 +3716,7 @@ function showVals() {
   $('#sMinV').textContent = Math.round(Number(S.minConf) * 100) + '%';
   $('#sRetryV').textContent = Number(S.retryBelow) > 0 ? Math.round(Number(S.retryBelow) * 100) + '%未満' : '使わない';
   $$('#v-set .eg').forEach(el => { el.hidden = el.dataset.eng !== S.engine; });
+  $('#cspNow').textContent = csp.skip ? '（このプレビューの中では、外側の決まりに従います）' : csp.on ? '　いま：制限あり（' + csp.hosts.map(h => h.replace('https://', '')).join('・') + '）' : '　いま：制限なし';
   $('#dNote').textContent = '原簿 ' + G.length + '件・履歴 ' + H.length + '件をこの端末に保存しています。バックアップにAPIキーは含めません。' + (mode !== 'idb' && !store.ok ? '（この端末では保存できていません）' : '');
 }
 function syncSettings() {
@@ -2938,6 +3734,9 @@ function bindSettings() {
       else if (typeof nv === 'string') nv = nv.trim();
       if (isMsg) S.msg[k.slice(4)] = nv || DEF.msg[k.slice(4)]; else S[k] = nv;
       saveS(); showVals(); chips(); renderScanAux();
+      if (!csp.skip && (k === 'csp' || ((k === 'engine' || k === 'oBase') && csp.on && extraHost() && csp.hosts.indexOf(extraHost()) < 0))) {
+        toast(k === 'csp' ? '通信の制限を変えたので、開き直します' : 'AIの接続先を変えたので、開き直します'); setTimeout(() => location.reload(), 900);
+      }
       if (k === 'diag') $('#diag').hidden = !(S.diag && scanning);
       if (k === 'barcode' && S.barcode && scanning) initBarcode();
     };
@@ -2954,9 +3753,14 @@ function bindSettings() {
       out.textContent = 'OK（' + r.ms + 'ms' + (r.up != null ? '・送信' + sec(r.up) : '') + (r.ttf != null ? '・返事の始まり' + sec(r.ttf) : '') + (r.kb ? '・画像' + r.kb + 'KB' : '') + (r.again ? '・送り直しあり' : '') + (r.early ? '・早く確定' : '') + '）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
     } catch (e) { out.textContent = 'NG：' + e.message; }
   });
-  $('#dBak').addEventListener('click', () => {
-    const s = Object.assign({}, S); delete s.gKey; delete s.cKey; delete s.oKey;
-    saveText('原簿チェッカー_バックアップ_' + ymd() + '.json', JSON.stringify({ app: 'genbo-checker', v: 2, at: new Date().toISOString(), genbo: G.map(strip), deleted: D, unknown: U, settings: s }, null, 1), 'application/json');
+  $('#dBak').addEventListener('click', backupSheet);
+  $('#dCsv').addEventListener('click', plainCSV);
+  $('#xCardBtn').addEventListener('click', myCardSheet);
+  $('#xAdd').addEventListener('click', () => addPeerSheet());
+  $('#pList').addEventListener('click', async e => {
+    const x = e.target.closest('[data-del]'); if (!x) return;
+    const p = PEERS.find(v => v.id === x.dataset.del); if (!p) return;
+    if (await ask('相手から外す', p.name + ' さんを、渡す相手の一覧から外します。受け渡しの記録は残ります。', '外す', true)) { PEERS = PEERS.filter(v => v !== p); persist('peers'); renderPeers(); }
   });
   $('#dRes').addEventListener('click', () => $('#dFile').click());
   $('#dPre').addEventListener('click', async () => {
@@ -2970,6 +3774,8 @@ function bindSettings() {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
     if (!f) return;
     let j; try { j = JSON.parse(await f.text()); } catch (e) { toast('バックアップを読めませんでした'); return; }
+    if (j && j.app === 'genbo-checker' && j.v === 3 && j.kind === 'backup') { restoreSheet(j); return; }
+    if (j && j.app === 'genbo-checker' && j.v === 3 && j.kind === 'give') { toast('これは受け渡しのファイルです。「原簿」の「受け取る」から開いてください'); return; }
     if (!j || j.app !== 'genbo-checker' || !Array.isArray(j.genbo)) { toast('原簿チェッカーのバックアップではありません'); return; }
     if (!await ask('バックアップから戻す', '今の原簿' + G.length + '件を、バックアップの' + j.genbo.length + '件に置き換えます。設定も戻します（APIキーはそのまま）。', '戻す', true)) return;
     G = GC.tidyAll(j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)))).list;
@@ -2977,6 +3783,9 @@ function bindSettings() {
     if (j.settings && typeof j.settings === 'object') { const keys = { gKey: S.gKey, cKey: S.cKey, oKey: S.oKey }; S = Object.assign({}, DEF, j.settings, keys); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS(); }
     await Promise.all([saveG(), saveD(), persist('unk')]); location.reload();
   });
+  $('#meEdit').addEventListener('click', meEditSheet);
+  $('#mePin').addEventListener('click', mePinSheet);
+  $('#meLock').addEventListener('click', async () => { stopScan(true); clearTimeout(histT); await persist('hist'); location.reload(); });
   $('#dSam').addEventListener('click', async () => {
     const n = G.filter(e => e.src === 'サンプル').length;
     if (!n) { toast('サンプルは入っていません'); return; }
@@ -2986,7 +3795,63 @@ function bindSettings() {
     if (await ask('すべて削除', '原簿・履歴・設定（APIキーを含む）をこの端末から消します。元に戻せません。', 'すべて削除', true)) { stopScan(true); await wipeAll(); location.reload(); }
   });
 }
+function renderMe() {
+  const me = vault.me;
+  $('#meName').textContent = me ? me.name : '—';
+  $('#meRole').textContent = me ? (me.role === 'admin' ? '管理者（みんなの原簿をまとめる人）' : 'ドライバー') : '—';
+  $('#meMark').textContent = me ? me.mark : '—';
+  $('#meBtns').hidden = !me;
+  $('#meNote').textContent = me ? '原簿・履歴・APIキーは、暗証番号で暗号化して、この端末の中に保存しています。「端末の印」は、原簿を受け渡すときに、相手の端末を確かめるための番号です。'
+    : 'この開き方では、原簿を端末に保存していません（画面を閉じると消えます）。';
+}
+function meEditSheet() {
+  const me = vault.me; if (!me) return;
+  sheet('<h3>名前・役割を変える</h3>' +
+    '<label class="f"><span>名前</span><input id="mnName" autocomplete="off" maxlength="20" value="' + esc(me.name) + '"></label>' +
+    '<div class="f"><span>役割</span><div class="seg" id="mnRole"><button type="button" data-r="driver" aria-pressed="' + (me.role !== 'admin') + '">ドライバー</button><button type="button" data-r="admin" aria-pressed="' + (me.role === 'admin') + '">管理者</button></div></div>' +
+    '<p class="note">名前は、これから登録・変更する原簿と、受け渡しの記録に残ります。端末の印は変わりません。</p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="mnOk">変える</button></div>', b => {
+    let role = me.role === 'admin' ? 'admin' : 'driver';
+    $$('#mnRole button', b).forEach(x => x.addEventListener('click', () => { role = x.dataset.r; $$('#mnRole button', b).forEach(y => y.setAttribute('aria-pressed', String(y === x))); }));
+    $('#mnOk', b).addEventListener('click', async () => {
+      const name = $('#mnName', b).value.trim().replace(/\s+/g, ' ');
+      if (!name) { toast('名前を入れてください'); return; }
+      try { await vault.rename(name, role); } catch (e) { toast('保存できませんでした'); return; }
+      S.by = name; saveS(); closeSheet(); renderMe(); chips(); toast('変えました');
+    });
+  });
+}
+function mePinSheet() {
+  if (!vault.on) return;
+  sheet('<h3>暗証番号を変える</h3>' +
+    '<label class="f"><span>今の暗証番号</span><input id="mpOld" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12"></label>' +
+    '<label class="f"><span>新しい暗証番号（数字6けた以上）</span><input id="mpNew" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="12"></label>' +
+    '<label class="f"><span>もう一度</span><input id="mpNew2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="12"></label>' +
+    '<p class="lock-err" id="mpErr" role="alert"></p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="mpOk">変える</button></div>', b => {
+    $('#mpOk', b).addEventListener('click', async () => {
+      const err = $('#mpErr', b), np = $('#mpNew', b).value, bad = pinBad(np) || (np !== $('#mpNew2', b).value ? '2回の番号がちがいます' : '');
+      if (bad) { err.textContent = bad; return; }
+      $('#mpOk', b).disabled = true; err.textContent = '確かめています…';
+      let ok = false;
+      try { const kek = await CR.pbkdf($('#mpOld', b).value, vault.rec.salt, vault.rec.iter); ok = !!(await CR.open(kek, vault.rec.iv, vault.rec.ct, 'ring')).dk; } catch (e) { ok = false; }
+      if (!ok) { err.textContent = '今の暗証番号がちがいます'; $('#mpOk', b).disabled = false; return; }
+      try { await vault.setPin(np); } catch (e) { err.textContent = '保存できませんでした'; $('#mpOk', b).disabled = false; return; }
+      closeSheet(); toast('暗証番号を変えました');
+    });
+    setTimeout(() => $('#mpOld', b).focus(), 50);
+  });
+}
+function renderOwn() {
+  const el = $('#xOwn'); if (!el) return;
+  const cnt = new Map(), meId = vault.me ? vault.me.id : '';
+  G.forEach(e => { const k = (e.own && e.own.i) || ''; const smp = !k && e.src === 'サンプル', kk = smp ? '\u0000s' : k; const o = cnt.get(kk) || { n: 0, name: smp ? 'サンプル' : k === meId ? '自分' : ((e.own && e.own.n) || '不明') }; o.n++; cnt.set(kk, o); });
+  const list = Array.from(cnt.entries()).sort((a, b) => (a[0] === meId ? -1 : b[0] === meId ? 1 : b[1].n - a[1].n)).map(x => x[1].name + ' ' + x[1].n + '人');
+  el.textContent = G.length ? 'この端末の原簿 ' + G.length + '人の内訳（登録した人）：' + list.join('・') : '';
+  $('#dCsvBox').hidden = !isAdmin();
+}
 function renderS() {
+  renderMe(); renderPeers(); renderOwn();
   fillVoices(); syncSettings(); showVals(); renderLog(); if (needKey()) $('#adv').open = true;
   getPre().then(v => { $('#dPreBox').hidden = !(Array.isArray(v) && v.length); }).catch(() => {});
 }
@@ -3026,15 +3891,19 @@ function keySheet(msg) {
 }
 /* スキャン画面の上の小さな案内。ふだんは「原簿の件数」と「確認が必要」だけ。専門的な表示は調整用のときだけ出す */
 function chips() {
-  const c = ['<button type="button" class="chip" data-go="genbo">原簿 <b>' + G.length + '件</b></button>'];
+  /* 大事な順に左から：することがあるもの → 注意 → ふだんの情報 */
+  const c = [];
+  let unk = '';
   if (!scanning) {
     const n = confirmList().length, m = unkList().length;
     if (n) c.push('<button type="button" class="chip hot" data-go="confirm">確認が必要 <b>' + n + '件</b> ›</button>');
-    else if (m) c.push('<button type="button" class="chip" data-go="unk">原簿なし <b>' + m + '件</b></button>');
+    else if (m) unk = '<button type="button" class="chip" data-go="unk">原簿なし <b>' + m + '件</b></button>';
   }
   if (needKey()) c.push('<button type="button" class="chip warn" data-go="key">読み取りAIが未設定</button>');
   if (scanning && audioBlocked) c.push('<button type="button" class="chip warn" data-go="sound">音なしで動作中（通話中など）・押すと音を試す</button>');
   if (scanning && wlFail) c.push('<button type="button" class="chip warn" data-go="wake">画面が自動で消えるかも</button>');
+  if (unk) c.push(unk);
+  c.push('<button type="button" class="chip' + (G.length ? '' : ' warn') + '" data-go="genbo">原簿 <b>' + G.length + '件</b></button>');
   if (!S.auto) c.push('<button type="button" class="chip" data-go="set">撮影 <b>手動</b></button>');
   if (S.diag) {
     const bcTxt = !S.barcode ? 'オフ' : detKind || (scanning ? '準備中' : '開始時に準備');
@@ -3044,6 +3913,7 @@ function chips() {
 }
 function go(v) { if (v === 'sound') { soundTry(); return; } if (v === 'confirm') confirmSheet('need'); else if (v === 'unk') confirmSheet('unk'); else if (v === 'key') keySheet(); else if (v === 'wake') toast('この端末では、アプリから画面の自動ロックを止められません。' + (isIOS ? 'iPhoneの「設定」→「画面表示と明るさ」→「自動ロック」を「なし」にしてください' : '端末の設定で、画面が消えるまでの時間を長くしてください')); else show(v); }
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('#counts').addEventListener('click', () => show('hist'));
 function renderScanAux() {
   chips(); renderCounts();
   const parts = [];
@@ -3060,6 +3930,7 @@ function renderScanAux() {
 function show(v) {
   if (v !== 'scan' && scanning) stopScan(true);
   cur = v;
+  document.body.classList.toggle('on-scan', v === 'scan');
   $$('.view').forEach(el => { el.hidden = el.id !== 'v-' + v; });
   $$('.tab').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v === 'genbo') renderG(); else if (v === 'hist') renderH(); else if (v === 'set') renderS(); else renderScanAux();
@@ -3071,13 +3942,22 @@ $('#setHelp').innerHTML = $('#helpTpl').innerHTML;
 
 tts.init(); bindSettings(); syncSettings(); setResult({ v: 'idle' }); updCtrl();
 ready.then(() => {
+  fastT = 0; if (fastList.length || fastLive) renderFast();
+  /* 開く前に使った設定（控え）と、暗号化した設定がちがっていたら、通信の決まりを作り直すために開き直す（続けて何度もはしない） */
+  if (!csp.skip && vault.on) {
+    let once = ''; try { once = sessionStorage.getItem('gc1.cspfix') || ''; } catch (e) {}
+    if (cspKey() !== csp.key) { if (!once) { try { sessionStorage.setItem('gc1.cspfix', '1'); } catch (e) {} location.reload(); return; } }
+    else if (once) { try { sessionStorage.removeItem('gc1.cspfix'); } catch (e) {} }
+  }
+  syncSettings();
   if (cur === 'scan') renderScanAux(); else show(cur);
   updCtrl();
+  if (noKeep) toast('この開き方では、原簿を端末に保存できません（画面を閉じると消えます）');
   if (bootErr) sheet('<h3>原簿を読み込めませんでした</h3><p>端末に保存してある原簿を開けませんでした。アプリを一度閉じて、開き直してください。原簿は消えていません。</p><div class="row end"><button type="button" class="btn pri" id="bRe">開き直す</button></div>', b => { $('#bRe', b).addEventListener('click', () => location.reload()); });
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
