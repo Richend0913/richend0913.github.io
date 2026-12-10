@@ -282,6 +282,8 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
         <div class="grid2"><label class="f"><span>モデル（必須）</span><input data-k="oModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="oModel2" autocomplete="off"></label></div>
       </div>
       <div class="eg" data-eng="artifact"><p class="note">claude.ai のプレビュー画面専用です。写真を1枚ずつClaudeが読み取ります。テストには自分宛など支障のない伝票を使ってください。</p></div>
+      <label class="chk"><input type="checkbox" data-k="stream">返事を少しずつ受け取って早く確定する（試験的）</label>
+      <p class="note">ふだんはオフ（まとめて受け取る）。オンにすると、原簿と一致した伝票を少し早く確定できますが、端末や回線によっては返事が届かなくなることがあります。届かないときは自動でオフの動きに戻ります。</p>
       <p class="note">キーはこの端末の中だけに保存されます。複数人で使う本番では、キーをサーバー側に置く構成にします。</p>
       <div class="row wrap"><button type="button" class="btn" id="sTest">接続テスト</button><span class="small mute" id="sTestOut"></span></div>
     </div>
@@ -313,6 +315,8 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
       <label class="f"><span>「居住」と言う最低の確からしさ <b id="sMinV"></b></span><input type="range" min="0.3" max="0.9" step="0.05" data-k="minConf" data-t="num"></label>
       <label class="f"><span>読みにくい時のモデルに切り替える基準 <b id="sRetryV"></b></span><input type="range" min="0" max="0.9" step="0.05" data-k="retryBelow" data-t="num"></label>
       <p class="note">確からしさが低いときは、判定せず「もう一度」にします。</p>
+      <label class="f"><span>AIに送る画像</span><select data-k="img"><option value="std">軽い（おすすめ・速い）</option><option value="full">細かい（重い。電波が良いとき向け）</option></select></label>
+      <p class="note">軽い：まず軽くした画像で読み、自信が低いときだけ細かい画像で読み直します。回線が遅いときは、さらに軽くして1枚ずつ送ります。</p>
       <label class="f"><span>薄い字の補正</span><select data-k="enh"><option value="auto">自動（おすすめ・速い）</option><option value="both">いつも両方の画像（少し遅い）</option><option value="enh">濃くした画像だけ</option><option value="off">補正しない</option></select></label>
       <p class="note">自動：まず濃く補正した画像で読み、字が薄い・自信が低いときだけ元の画像も足して上位のAIで読み直します。</p>
       <label class="f"><span>配達エリアの郵便番号（先頭3桁、カンマ区切り）</span><input data-k="area" inputmode="numeric" autocomplete="off" placeholder="例 232,233（空欄なら原簿20件以上で自動）"></label>
@@ -325,7 +329,7 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.5</p>
+  <p class="small mute">原簿チェッカー 試作版 0.5.1</p>
 </section>
 
 <style>
@@ -373,7 +377,7 @@ details.adv>summary{font-size:18px;color:var(--ink);padding:14px 4px}details.adv
   <h4>読み取りのしくみ</h4>
   <ul>
     <li>撮るのは伝票が止まったとき（約0.2秒）。ピントが落ち着くのを待ってから撮ります。バーコードは撮るきっかけに使わず、問番を控えて同じ荷物の見分けと記録に使います。</li>
-    <li>撮った順にAIへ送ります。AIがお届け先を読み終えた時点で原簿と照らし、原簿の登録（居住・転居）とはっきり一致すれば、残り（差出人など）を待たずに結果を出します。待っている間も次の伝票を読めます（同時に4枚まで）。かかった時間は札の「AIメモ」と、設定の「動きの記録」で見られます。</li>
+    <li>撮った順にAIへ送ります。AIがお届け先を読み終えた時点で原簿と照らし、原簿の登録（居住・転居）とはっきり一致すれば、残り（差出人など）を待たずに結果を出します。待っている間も次の伝票を読めます（同時に3枚まで。回線が遅いときは1枚ずつ）。通信が詰まったときは、同じ写真をもっと軽くして自動で送り直します。かかった時間は札の「AIメモ」と、設定の「動きの記録」で見られます。</li>
     <li>読み済みの伝票をもう一度見せると、AIには聞かずに結果をくり返します。読み直したいときは画面をタップ。</li>
     <li>薄い字：まず濃く補正した画像で読みます。字が薄い・自信が低いうえに、原簿でも確かめられないときだけ、元の画像も合わせて上位のAIで読み直します。</li>
     <li>カメラの映像が止まったら、自動で再開します。戻らないときはカメラの上にボタンが出ます。止まった記録は、設定の「動きの記録」に残ります。</li>
@@ -999,7 +1003,7 @@ const UNREG = ['other', 'onlyMoved', 'familyMoved', 'partial'];
 const needsConfirm = res => res.v === 'none' || (res.v === 'check' && UNREG.indexOf(res.sub) >= 0);
 const SUBV = { other: '別の方が居住', familyMoved: '同姓の方が転居', onlyMoved: '転居者のみ登録', partial: '住所の一部を確認', lowconf: '読み取り不確か', noname: '名前不明', noaddr: '番地不明', swap: '宛先と差出人を確認', relabel: 'シールの宛先を確認' };
 const ENG = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI互換', artifact: 'Claude（プレビュー）', none: '手入力のみ', manual: '手入力' };
-const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint', cam: 'gc1.cam', tidy: 'gc1.tidy', pre: 'gc1.pre05' };
+const K = { g: 'gc1.genbo', h: 'gc1.hist', s: 'gc1.set', d: 'gc1.del', u: 'gc1.unk', idb: 'gc1.idb', hint: 'gc1.hint', cam: 'gc1.cam', tidy: 'gc1.tidy', pre: 'gc1.pre05', nox: 'gc1.nox' };
 const PUBLIC_URL = 'https://richend0913.github.io/genbo/';
 const store = {
   ok: true,
@@ -1007,7 +1011,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: false, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, facing: 'environment', diag: false, keepDays: 7, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1249,7 +1253,26 @@ function audioRestore() {
   audioHeld = false;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try { if (AC && AC.state !== 'running') AC.resume(); } catch (e) {}
-  const q = tts.held; tts.held = []; q.forEach(t => tts.say(t, true));   /* 止めていた間の知らせを、まとめて話す */
+  /* 音の準備が整うのを少し待つ。整わない（通話中など）なら、声も出さずに音を止める */
+  if (isIOS && AC) { setTimeout(() => { if (!audioHeld && !audioBlocked && scanning && AC.state !== 'running') audioBlock('音の準備ができない'); else if (!audioHeld && !audioBlocked) flushHeld(); }, 500); return; }
+  flushHeld();
+}
+function flushHeld() { const q = tts.held; tts.held = []; q.forEach(t => tts.say(t, true)); }   /* 止めていた間の知らせを、まとめて話す */
+/* このスキャンのあいだ、音を止める（通話中など）。結果は画面の色と文字で知らせる。チップを押すと、もう一度音を試せる */
+function audioBlock(why) {
+  if (audioBlocked) return;
+  audioHeld = false; audioHold(); audioBlocked = true; audioProbeAt = 0; audioProbeEnd = 0; tts.held = [];
+  camLog('audio', (why || '') + ' ' + (AC ? AC.state : '-'));
+  chips();
+  toast('通話中などで音を出せないため、音なしで読み取ります（結果は画面の色と文字で確認してください）');
+}
+/* 「音なしで動作中」を押したとき：音をもう一度試す。まだ出せなければ、音なしのまま */
+function soundTry() {
+  audioBlocked = false; audioHeld = false; unlockAudio(); chips();
+  setTimeout(() => {
+    if (isIOS && AC && AC.state !== 'running') { audioBlock('押しても音の準備ができない'); return; }
+    soundAt = 0; tts.say('音を出します'); toast('音を出します');
+  }, 600);
 }
 const TONES = { live: [[880, .14]], moved: [[310, .2], [0, .06], [310, .2], [0, .06], [310, .2]], check: [[720, .09], [0, .05], [720, .09]], none: [[560, .13], [0, .03], [420, .16]], error: [[440, .1], [0, .04], [660, .18]], tick: [[1500, .03]] };
 function beep(kind) {
@@ -1354,7 +1377,7 @@ function logH(res, read, how, no) {
   const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
   if (no) h.no = no;
   if (res.sub) h.sub = res.sub;
-  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
+  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
   H.unshift(h); if (H.length > 3000) H.length = 3000;
   hVer++; saveH(); renderCounts(); if (!scanning) chips();
@@ -1363,109 +1386,167 @@ function logH(res, read, how, no) {
 /* ---------- 読み取りAI ---------- */
 function toB64(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('画像を読み込めません')); fr.readAsDataURL(blob); }); }
 let warmAt = 0;
+/* 通信の見切り時間（ミリ秒）。stall：画像の送信が進まない／reply：送り終えたのに返事が来ない／total：1回の上限 */
+const LIM = { stall: 8000, reply: 14000, total: 22000 };
+const RETRY_HTTP = [500, 502, 503, 504];
+/* 通信の調子：詰まったあとしばらくは、画像を軽くして1枚ずつ送る。速く通ることが続いたら元に戻す */
+const net = { slowUntil: 0, okRun: 0, upKBs: 0, ping: 0, logAt: 0 };
+const netSlow = () => Date.now() < net.slowUntil;
+const maxPar = () => (netSlow() ? 1 : 3);
+function netBad() { net.slowUntil = Date.now() + 90000; net.okRun = 0; }
+function netGood(m) {
+  if (m && m.up > 150 && m.kb > 30) { const v = m.kb / (m.up / 1000); net.upKBs = net.upKBs ? net.upKBs * .6 + v * .4 : v; }
+  const slowUp = !!(m && m.up > 3500);   /* 送信だけで3.5秒以上かかった：遅い回線 */
+  if (slowUp) { netBad(); return; }
+  if (++net.okRun >= 3) net.slowUntil = 0;
+}
+const KINDW = { upstall: '画像の送信が進まない', noreply: '送り終えたのに返事が来ない', timeout: '時間切れ', net: '通信できない', http: 'AI側のエラー' };
+function aiLog(e, m, again) {
+  const d = [KINDW[e.kind] || e.kind || 'エラー'];
+  if (e.status) d.push(e.status);
+  if (m) {
+    if (m.el != null) d.push((m.el / 1000).toFixed(1) + '秒');
+    d.push(m.up != null ? '送信' + (m.up / 1000).toFixed(1) + '秒' : m.upPct != null ? '送信' + m.upPct + '%' : '送信?');
+    if (m.kb) d.push(m.kb + 'KB');
+  }
+  d.push('同時' + jobs); if (net.ping) d.push('往復' + net.ping + 'ms'); if (again) d.push(again);
+  camLog('ai', d.join(' '));
+}
 const cfgError = m => { const e = new Error(m); e.cfg = true; return e; };   /* 設定を直さないと読めない種類のエラー */
 async function post(url, headers, body) {
   if (framed && inArt()) throw new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください');
   warmAt = Date.now();
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
-  let r;
-  try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'AIの応答がタイムアウトしました' : '通信できません（電波・URL・キーを確認）'); }
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), LIM.total + 3000);
+  let r, txt;
+  try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); txt = await r.text(); }
+  catch (e) { const tmo = !!(e && e.name === 'AbortError'), err = new Error(tmo ? 'AIの返事が来ません（時間切れ）' : '通信できません（電波・URL・キーを確認）'); err.kind = tmo ? 'timeout' : 'net'; err.net = !tmo; err.retry = true; throw err; }
   finally { clearTimeout(tm); }
-  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (!r.ok) {
     const m = j && j.error ? (j.error.message || j.error.type || JSON.stringify(j.error)) : txt.slice(0, 200);
-    const err = new Error('AIエラー ' + r.status + '：' + String(m).slice(0, 200)); err.status = r.status; err.cfg = [400, 401, 403, 404].indexOf(r.status) >= 0; throw err;
+    const err = new Error('AIエラー ' + r.status + '：' + String(m).slice(0, 200)); err.status = r.status; err.cfg = [400, 401, 403, 404].indexOf(r.status) >= 0; err.retry = RETRY_HTTP.indexOf(r.status) >= 0; if (err.retry) err.kind = 'http'; throw err;
   }
   return j || {};
 }
 const mdl = m => String(m || '').trim().replace(/^models\//, '');
-/* 返事を少しずつ受け取る（ストリーム）。early(途中までの内容) が結果を返したら、残りを待たずに打ち切る */
-async function gemStream(url, headers, body, early, meta) {
-  if (framed && inArt()) throw new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください');
-  warmAt = Date.now();
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000), tS = performance.now();
-  let r, got = null, text = '', fin = '';
-  try {
-    try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal }); }
-    catch (e) { const tmo = !!(e && e.name === 'AbortError'), err = new Error(tmo ? 'AIの応答がタイムアウトしました' : '通信できません（電波・URL・キーを確認）'); err.net = !tmo; throw err; }
-    if (!r.ok) {
-      const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
-      const m = j && j.error ? (j.error.message || j.error.type || JSON.stringify(j.error)) : txt.slice(0, 200);
-      const err = new Error('AIエラー ' + r.status + '：' + String(m).slice(0, 200)); err.status = r.status; err.cfg = [400, 401, 403, 404].indexOf(r.status) >= 0; throw err;
-    }
-    if (!r.body || !r.body.getReader) { const e = new Error('ストリームを使えません'); e.noStream = true; throw e; }
-    const reader = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', raw = '', tried = false;
+/* 返事を少しずつ受け取る。early(途中までの内容) が結果を返したら、残りを待たずに打ち切る。
+   送信の進み具合が分かる方式（XHR）を使い、「画像の送信が進まない」「送り終えたのに返事が来ない」を早めに見切る。
+   meta に、送信にかかった時間（up）・返事が届きはじめるまで（ttf）・送った重さ（kb）を入れる */
+function gemXHR(url, headers, body, early, meta) {
+  return new Promise((resolve, reject) => {
+    if (framed && inArt()) { reject(new Error('この画面からは外部のAIに接続できません。自社サーバーに置いた版で使うか、設定でAIを「Claude（プレビュー）」にしてください')); return; }
+    warmAt = Date.now();
+    const m = meta || {}, x = new XMLHttpRequest(), t0 = performance.now(), str = JSON.stringify(body);
+    let done = false, seen = 0, buf = '', text = '', fin = '', tried = false, upDone = 0, upSeen = false, lastUp = t0, timer = 0;
+    m.kb = Math.round(str.length / 1024); m.up = null; m.upPct = null; m.ttf = null;
+    const stop = (err, val) => {
+      if (done) return; done = true; clearInterval(timer); m.el = Math.round(performance.now() - t0);
+      if (err) { try { x.abort(); } catch (e) {} reject(err); } else resolve(val);
+    };
+    const fail = (kind, msg) => { const e = new Error(msg); e.kind = kind; e.retry = true; e.net = kind === 'net'; stop(e); };
+    const take = j => {
+      const cand = j && j.candidates && j.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
+      for (const pt of parts) if (pt && typeof pt.text === 'string' && !pt.thought) text += pt.text;
+      if (cand && cand.finishReason) fin = cand.finishReason;
+    };
     const feed = line => {
       if (line.indexOf('data:') !== 0) return;
       const pay = line.slice(5).trim(); if (!pay || pay === '[DONE]') return;
       let j; try { j = JSON.parse(pay); } catch (e) { return; }
-      if (j.error) { const err = new Error('AIエラー：' + String(j.error.message || j.error.status || '').slice(0, 200)); err.status = j.error.code; throw err; }
-      const cand = j.candidates && j.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
-      for (const pt of parts) if (pt && typeof pt.text === 'string' && !pt.thought) text += pt.text;
-      if (cand && cand.finishReason) fin = cand.finishReason;
+      if (j.error) { const err = new Error('AIエラー：' + String(j.error.message || j.error.status || '').slice(0, 200)); err.status = j.error.code; err.retry = RETRY_HTTP.indexOf(j.error.code) >= 0; if (err.retry) err.kind = 'http'; throw err; }
+      take(j);
     };
-    for (;;) {
-      let chunk;
-      try { chunk = await reader.read(); }
-      catch (e) { const tmo = !!(e && e.name === 'AbortError'), err = new Error(tmo ? 'AIの応答がタイムアウトしました' : '通信が途中で切れました'); err.net = !tmo; throw err; }
-      if (chunk.done) break;
-      if (meta && meta.ttf == null) meta.ttf = Math.round(performance.now() - tS);   /* 送ってから、返事が届きはじめるまで（電波・画像の重さ・AIの考える時間） */
-      const piece = dec.decode(chunk.value, { stream: true });
-      buf += piece; if (raw.length < 200000) raw += piece;
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1); feed(line); }
+    const pump = final => {
+      let rt = ''; try { rt = x.responseText || ''; } catch (e) {}
+      if (rt.length > seen) { if (m.ttf == null) m.ttf = Math.round(performance.now() - t0); buf += rt.slice(seen); seen = rt.length; }
+      let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1); feed(line); }
+      if (final && buf.trim()) { feed(buf.replace(/\r$/, '')); buf = ''; }
       /* 宛先のところまで届いたら、原簿とはっきり一致するかを1回だけ確かめる（確かめる途中で何か起きても、残りを待つだけ） */
-      if (early && !tried) { const o = GC.earlyObj(text); if (o) { tried = true; try { got = early(o) || null; } catch (e) { got = null; } } }
-      if (got) { try { ac.abort(); } catch (e) {} break; }
-    }
-    if (!got && buf.trim()) feed(buf.replace(/\r$/, ''));   /* 最後の行が改行なしで終わっていたとき */
-    /* 少しずつの形式（data: …）で届かなかったとき：まとめて届いたJSON（1件、または配列）として読む */
-    if (!got && !text && raw.trim()) {
-      let j = null; try { j = JSON.parse(raw); } catch (e) {}
-      (Array.isArray(j) ? j : j ? [j] : []).forEach(x => {
-        const cand = x && x.candidates && x.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
-        for (const pt of parts) if (pt && typeof pt.text === 'string' && !pt.thought) text += pt.text;
-        if (cand && cand.finishReason) fin = cand.finishReason;
-      });
-    }
-  } finally { clearTimeout(tm); }
-  if (got) return { early: got };
-  if (!text) { const err = new Error('AIの応答が空です' + (fin ? '（' + fin + '）' : '')); err.empty = !fin; throw err; }
-  return text;
+      if (!done && early && !tried) { const o = GC.earlyObj(text); if (o) { tried = true; let got = null; try { got = early(o) || null; } catch (e) {} if (got) stop(null, { early: got }), abortQuiet(); } }
+    };
+    const abortQuiet = () => { try { x.abort(); } catch (e) {} };
+    try {
+      x.open('POST', url, true);
+      Object.keys(headers).forEach(k => x.setRequestHeader(k, headers[k]));
+      if (x.upload) {
+        x.upload.onprogress = ev => { upSeen = true; lastUp = performance.now(); if (ev.lengthComputable && ev.total) m.upPct = Math.round(ev.loaded / ev.total * 100); };
+        x.upload.onload = () => { upDone = performance.now(); m.up = Math.round(upDone - t0); m.upPct = 100; };
+      }
+      x.onprogress = () => { if (done) return; try { if (x.status >= 200 && x.status < 300) pump(false); } catch (e) { stop(e); } };
+      x.onload = () => {
+        if (done) return;
+        try {
+          if (!upDone) { upDone = performance.now(); if (m.up == null) m.up = null; }
+          if (x.status < 200 || x.status >= 300) {
+            const txt = x.responseText || ''; let j = null; try { j = JSON.parse(txt); } catch (e) {}
+            const msg = j && j.error ? (j.error.message || j.error.type || JSON.stringify(j.error)) : txt.slice(0, 200);
+            const err = new Error('AIエラー ' + x.status + '：' + String(msg).slice(0, 200)); err.status = x.status; err.cfg = [400, 401, 403, 404].indexOf(x.status) >= 0;
+            err.retry = RETRY_HTTP.indexOf(x.status) >= 0; if (err.retry) err.kind = 'http';
+            stop(err); return;
+          }
+          pump(true);
+          if (done) return;
+          /* 少しずつの形式（data: …）で届かなかったとき：まとめて届いたJSON（1件、または配列）として読む */
+          if (!text && (x.responseText || '').trim()) { let j = null; try { j = JSON.parse(x.responseText); } catch (e) {} (Array.isArray(j) ? j : j ? [j] : []).forEach(take); }
+          if (!text) { const err = new Error('AIの応答が空です' + (fin ? '（' + fin + '）' : '')); err.empty = !fin; stop(err); return; }
+          stop(null, text);
+        } catch (e) { stop(e); }
+      };
+      x.onerror = () => fail('net', '通信できません（電波・URL・キーを確認）');
+      x.onabort = () => { if (!done) fail('net', '通信が中断されました'); };
+      /* 見切り：送信が進まない → 送り終えたのに返事が来ない → 1回の上限。返事が届きはじめたあとは上限だけを見る */
+      timer = setInterval(() => {
+        if (done) return;
+        const now = performance.now(), el = now - t0;
+        if (m.ttf == null) {
+          if (!upDone && upSeen && now - lastUp > LIM.stall) return fail('upstall', '画像の送信が進みません（電波が弱いようです）');
+          if (upDone && now - upDone > LIM.reply) return fail('noreply', 'AIの返事が来ません（AI側が混んでいるか、電波が弱いようです）');
+        }
+        if (el > LIM.total) fail('timeout', m.ttf == null ? 'AIの返事が来ません（時間切れ）' : 'AIの返事が途中で止まりました');
+      }, 250);
+      x.send(str);
+    } catch (e) { const err = new Error('通信を始められません：' + ((e && e.message) || e)); err.noStream = true; stop(err); }
+  });
 }
-/* Geminiの呼び出し。速さのための指定（JSONだけを返す・少しずつ受け取る）が使えないモデルや端末では、指定を外してやり直す */
-const gemOff = { json: {}, stream: false, okStream: false, doubt: 0 };
-async function viaGemini(b64s, model, second, early, meta) {
+/* Geminiの呼び出し。
+   ふだんは、返事をまとめて受け取る（0.4までと同じ宛先）。送信の進み具合が分かる送り方（XHR）で送り、
+   それが一度も通らない端末では、今までの送り方（fetch）に切り替える。
+   「少しずつ受け取って早く確定」は、設定で選んだときだけ（合わない端末があるため）。
+   読み直しのときの指定（考える量）が使えないモデルでは、指定を外してやり直す */
+const NOX = K.nox;
+const gemOff = { json: {}, stream: false, okX: false, noX: Number(store.get(NOX, 0)) > Date.now(), xFail: 0 };
+async function viaGemini(b64s, model, second, early, meta, opt) {
   if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
   const name = mdl(model), base = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(name);
   const h = { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey };
   const mk = plain => {
     const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
-    if (!plain) { body.generationConfig = { responseMimeType: 'application/json' }; if (second) body.generationConfig.thinkingConfig = { thinkingLevel: 'low' }; }
+    /* 送る内容は 0.4.1 までと同じ形（1回目は指定なし。読み直しのときだけ、考える量を少なめに指定） */
+    if (!plain && second) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
     return body;
   };
   const once = async plain => {
-    let doubt = null;
-    if (!gemOff.stream && window.ReadableStream && window.TextDecoder) {
-      const t0 = Date.now();
-      try { const out = await gemStream(base + ':streamGenerateContent?alt=sse', h, mk(plain), early, meta); gemOff.okStream = true; gemOff.doubt = 0; return out; }
-      catch (e) {
-        if (e.noStream) gemOff.stream = true;
-        /* この端末でまだ一度も通っていない方式が、すぐに失敗した（通信・空の応答・その方式が無い）→ 念のため普通の方式でも試す */
-        else if (!gemOff.okStream && Date.now() - t0 < 8000 && (e.net || e.empty || e.status === 404 || e.status === 405 || e.status === 501)) doubt = e;
-        else throw e;
+    while (!(opt && opt.fetch) && !gemOff.noX && window.XMLHttpRequest) {
+      const stream = !!S.stream && !gemOff.stream;
+      try {
+        const out = await gemXHR(base + (stream ? ':streamGenerateContent?alt=sse' : ':generateContent'), h, mk(plain), stream ? early : null, meta);
+        gemOff.okX = true; gemOff.xFail = 0;
+        return out;
+      } catch (e) {
+        if (e.noStream) { gemOff.noX = true; break; }   /* この送り方を始められない端末 → 今までの送り方で */
+        /* 少しずつ受け取る方式でつまずいたら、この起動のあいだは、まとめて受け取る方式に戻す。
+           その方式が無い・空の返事のときは、すぐにまとめて受け取る方式でやり直す */
+        if (stream && (e.kind === 'noreply' || e.kind === 'timeout' || e.net || e.empty || e.status === 404 || e.status === 405 || e.status === 501)) {
+          gemOff.stream = true; camLog('nostream', String(e.message || '').slice(0, 40));
+          if (!e.retry) continue;
+        }
+        throw e;
       }
     }
-    let j;
-    try { j = await post(base + ':generateContent', h, mk(plain)); }
-    catch (e) { throw doubt && !e.status ? doubt : e; }
+    const j = await post(base + ':generateContent', h, mk(plain));
     const cand = j.candidates && j.candidates[0], parts = (cand && cand.content && cand.content.parts) || [];
     const text = parts.filter(pt => pt && typeof pt.text === 'string' && !pt.thought).map(pt => pt.text).join('');
     if (!text) throw new Error('AIの応答が空です' + (cand && cand.finishReason ? '（' + cand.finishReason + '）' : ''));
-    /* 普通の方式なら通った。たまたまの通信の乱れかもしれないので、2回続いたら、以後は普通の方式で読む */
-    if (doubt && ++gemOff.doubt >= 2) { gemOff.stream = true; camLog('nostream', String(doubt.message || '').slice(0, 40)); }
     return text;
   };
   if (gemOff.json[name]) return once(true);
@@ -1511,12 +1592,12 @@ async function viaArtifact(blobs, n) {
 }
 const hasM2 = eng => eng === 'gemini' ? !!S.gModel2 : eng === 'claude' ? !!S.cModel2 : eng === 'openai' ? !!S.oModel2 : eng === 'artifact';
 const quality = r => (r.confidence || 0) + (r.name ? .2 : 0) + (r.address ? .2 : 0) + (r.postal ? .1 : 0);
-async function callAI(eng, n, blobs, early, meta) {
+async function callAI(eng, n, blobs, early, meta, opt) {
   if (eng === 'artifact') return GC.cleanRead(await viaArtifact(blobs, n));
   const b64s = await Promise.all(blobs.map(toB64));
-  if (meta) meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024);   /* 送る画像の重さ（KB） */
+  if (meta) { meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024); meta.up = null; meta.ttf = null; meta.el = null; }   /* 送る画像の重さ（KB） */
   let text;
-  if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2, early, meta);
+  if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2, early, meta, opt);
   else if (eng === 'claude') text = await viaClaude(b64s, n === 1 ? S.cModel : S.cModel2);
   else if (eng === 'openai') text = await viaOpenAI(b64s, n === 1 ? S.oModel : S.oModel2);
   else throw cfgError('読み取りAIが未設定です');
@@ -1532,7 +1613,8 @@ function warmUp() {
   else if (S.engine === 'claude' && S.cKey) { url = 'https://api.anthropic.com/v1/models?limit=1'; headers = { 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
   else if (S.engine === 'openai' && S.oKey) { url = String(S.oBase || '').replace(/\/+$/, '') + '/models'; headers = { 'Authorization': 'Bearer ' + S.oKey }; }
   if (!url) return;
-  try { fetch(url, { headers, cache: 'no-store' }).catch(() => {}); } catch (e) {}
+  const t = performance.now();
+  try { fetch(url, { headers, cache: 'no-store' }).then(() => { net.ping = Math.round(performance.now() - t); }).catch(() => {}); } catch (e) {}
 }
 /* 読み取った宛先が、原簿の登録（居住・転居）とはっきり一致したか。
    一致していれば、読み取りの残り（差出人など）や読み直しを待たずに結果を出せる（原簿と一致すること自体が、読み取りの裏づけになる） */
@@ -1545,30 +1627,75 @@ async function ocr(images) {
   const eng = S.engine, t0 = performance.now();
   if (eng === 'none') throw cfgError('読み取りAIを使わない設定になっています');
   const early = o => { const x = GC.cleanRead(o); return solidRead(x) ? x : null; };
-  const meta = {};
-  let r = await callAI(eng, 1, images.first, early, meta);
+  let meta = {}, r, again = '', alt = false;
+  for (let k = 0; ; k++) {
+    meta = {}; sending.add(meta);
+    const old = k > 0 && eng === 'gemini' && !gemOff.okX && !gemOff.noX;   /* 新しい送り方がまだ一度も通っていない → 送り直しは、今までの送り方で */
+    try {
+      r = await callAI(eng, alt ? 2 : 1, await images.first(k > 0 || netSlow()), early, meta, { fetch: old });
+      sending.delete(meta); if (alt) r.alt = true;
+      if (old && ++gemOff.xFail >= 2) { gemOff.noX = true; store.set(NOX, Date.now() + 7 * 864e5); camLog('nostream', 'この端末では今までの送り方を使う'); }
+      break;
+    }
+    catch (e) {
+      sending.delete(meta);
+      const stuck = !!(e && e.retry);
+      /* 送り終えたのに返事が来ない・AI側のエラー：ふだんのモデルが混んでいるかもしれないので、送り直しは「読みにくい時のモデル」に頼む */
+      const useAlt = stuck && k === 0 && (e.kind === 'noreply' || e.kind === 'http') && hasM2(eng) && eng !== 'artifact';
+      if (stuck) { netBad(); aiLog(e, meta, k === 0 ? (useAlt ? '→別のモデルで送り直し' : '→軽くして送り直し') : '→あきらめ'); }
+      /* 通信が詰まった・AI側の一時的なエラー：同じ写真を、もっと軽くして1回だけ自動で送り直す（伝票をかざし直さなくてよい） */
+      if (k === 0 && stuck) { again = e.kind || 'net'; alt = useAlt; if (e.kind === 'http') await new Promise(res => setTimeout(res, 700)); continue; }
+      if (e && stuck) e.tmo = true;
+      throw e;
+    }
+  }
+  netGood(meta);
   const unsure = r.confidence < Number(S.retryBelow) || (r.faded && r.confidence < 0.8);
   /* 読みに自信がなく、原簿でも確かめられないときだけ、上位のAIで読み直す */
   if (unsure && (r.name || r.address) && hasM2(eng) && !r.early && !solidRead(r)) {
-    try { const r2 = await callAI(eng, 2, await images.both(), early); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
+    try { const r2 = await callAI(eng, 2, await images.both(netSlow()), early); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
   }
   r.ms = Math.round(performance.now() - t0); r.engine = eng;
-  if (meta.ttf != null) r.ttf = meta.ttf; if (meta.kb) r.kb = meta.kb;
+  if (meta.ttf != null) r.ttf = meta.ttf; if (meta.kb) r.kb = meta.kb; if (meta.up != null) r.up = meta.up; if (again) r.again = again;
   return r;
 }
-/* 画像の準備：1回目は薄い字を濃くした画像1枚で速く読む。元の画像は、読み直すときにだけ作る */
-const jpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', .8));
+/* 画像の準備：1回目は薄い字を濃くした画像1枚を、軽くして送る。大きい画像は、読み直すときにだけ作る。
+   std ふだん（長辺1280）／light 回線が遅いとき・送り直し（長辺1024）／full 読み直し用（撮ったまま・長辺1600まで） */
+const TIER = { std: { side: 1280, q: .72 }, light: { side: 1024, q: .6 }, full: { side: 1600, q: .8 } };
+const jpeg = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', q || .8));
 async function makeImages(cv) {
-  let orig = null;
-  const getOrig = async () => orig || (orig = await jpeg(cv));
-  if (S.enh === 'off') { const o = await getOrig(); return { first: [o], both: async () => [o] }; }
-  const e = document.createElement('canvas'); e.width = cv.width; e.height = cv.height;
-  const x = e.getContext('2d'); x.drawImage(cv, 0, 0);
-  const img = x.getImageData(0, 0, e.width, e.height); GC.enhancePixels(img.data, e.width * e.height); x.putImageData(img, 0, 0);
-  const eb = await jpeg(e);
-  if (S.enh === 'both') { const o = await getOrig(); return { first: [eb, o], both: async () => [eb, o] }; }
-  if (S.enh === 'enh') return { first: [eb], both: async () => [eb] };
-  return { first: [eb], both: async () => [eb, await getOrig()] };
+  const cache = {};
+  const sized = side => {
+    const sc = Math.min(1, side / Math.max(cv.width, cv.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cv.width * sc)); c.height = Math.max(1, Math.round(cv.height * sc));
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, c.width, c.height);
+    return c;
+  };
+  const get = (tier, enh) => {
+    const k = tier + (enh ? 'e' : 'o');
+    return cache[k] || (cache[k] = (async () => {
+      const t = TIER[tier], c = sized(t.side);
+      if (enh) { const x = c.getContext('2d'), img = x.getImageData(0, 0, c.width, c.height); GC.enhancePixels(img.data, c.width * c.height); x.putImageData(img, 0, 0); }
+      return jpeg(c, t.q);
+    })());
+  };
+  const base = S.img === 'full' ? 'full' : 'std';
+  return {
+    /* 1回目に送る画像。light：回線が遅いとき・送り直すとき */
+    first: async light => {
+      const t = light ? 'light' : base;
+      if (S.enh === 'off') return [await get(t, false)];
+      if (S.enh === 'both') return [await get(t, true), await get(t, false)];
+      return [await get(t, true)];
+    },
+    /* 上位のAIで読み直すときの画像（大きいまま。回線が遅いときは、ふだんの大きさ） */
+    both: async slow => {
+      const t = slow ? 'std' : 'full';
+      if (S.enh === 'off') return [await get(t, false)];
+      if (S.enh === 'enh') return [await get(t, true)];
+      return [await get(t, true), await get(t, false)];
+    }
+  };
 }
 const isAuto = how => how === '自動';
 const recentKeys = new Map(), recentCodes = new Map(), doneCodes = new Map();   /* doneCodes：問番 → 読めた結果（もう一度見せられたら、AIに聞かずに結果をくり返す） */
@@ -1634,7 +1761,7 @@ async function processImage(images, how, code, fast, g, st) {
   if (!fast) setResult({ v: 'reading' });
   let read = null, res;
   try { read = await ocr(images); }
-  catch (e) { res = { v: 'error', sub: 'sys', cfg: !!(e && e.cfg), why: (e && e.message) || String(e) }; }
+  catch (e) { res = { v: 'error', sub: 'sys', cfg: !!(e && e.cfg), tmo: !!(e && e.tmo), why: (e && e.message) || String(e) }; }
   if (read && images.t0) read.total = Math.round(performance.now() - images.t0);   /* 撮ってから結果が出るまで */
   if (st) st.inflight--;
   const auto = isAuto(how);
@@ -1660,7 +1787,7 @@ async function processImage(images, how, code, fast, g, st) {
     let canRetry = false;
     if (res.sub === 'sys') {
       /* 通信の失敗：まだ映っていれば、少し待って自動でやり直す（2回まで） */
-      if (here && st.net < 2) { st.net++; st.tries--; st.retryAt = performance.now() + 1200; holdHint('通信をやり直しています…', 1500); return; }
+      if (here && st.net < (res.tmo ? 1 : 2)) { st.net++; st.tries--; st.retryAt = performance.now() + 1200; holdHint('通信をやり直しています…', 1500); return; }
       res.why = (res.why || '通信できません') + '。もう一度かざしてください';
     } else if (st && auto) {
       st.fails++;
@@ -1736,7 +1863,14 @@ $('#fbClr').addEventListener('click', async () => {
   if (fastList.length && !await ask('「今回の注意」を消す', fastList.length + '件の一覧を消して、番号を1番に戻します（履歴と「確認が必要」には残っています）。', '消す', true)) return;
   clearFast();
 });
-function updQueue() { const q = $('#qbadge'); q.hidden = !jobs; q.textContent = 'AI読み取り中 ' + jobs; }
+const sending = new Set();   /* いま送っている読み取り（送信の進み具合を表示するため） */
+function updQueue() {
+  const q = $('#qbadge'); q.hidden = !jobs; if (!jobs) return;
+  let note = '';
+  for (const m of sending) { if (m.ttf != null) continue; note = m.up == null && m.upPct != null && m.upPct < 100 ? '送信 ' + m.upPct + '%' : m.up != null ? '返事待ち' : ''; if (note) break; }
+  q.textContent = 'AI読み取り中 ' + jobs + (note ? '（' + note + '）' : '');
+}
+setInterval(() => { if (jobs) updQueue(); }, 400);
 
 /* ---------- カメラ・連続スキャン ---------- */
 const V = $('#cam'), stageEl = $('#stage'), frameEl = $('#frame');
@@ -1964,7 +2098,7 @@ async function capture(how, g, code, st) {
   if (!scanning) return;
   const fast = fastMode();
   if (!fast && busy) return;
-  if (fast && jobs >= 4) { holdHint('AIの返事待ちが多いので少し待って', 1200); return; }
+  if (fast && jobs >= maxPar()) { holdHint(netSlow() ? '通信が遅いので、1枚ずつ読んでいます。少し待って' : 'AIの返事待ちが多いので少し待って', 1200); return; }
   const t = Date.now(); calls = calls.filter(x => t - x < 60000);
   if (how !== '手動' && calls.length >= (fast ? 90 : 40)) { S.auto = false; saveS(); chips(); toast('1分間の読み取りが多すぎるため自動撮影を止めました（設定で再開）'); return; }
   const r = guideRect(true); if (!r) return;
@@ -2052,7 +2186,12 @@ function bindStream(st) {
   if (V.srcObject !== st) V.srcObject = st;
   playVideo(false); armVf();
   const tk = track;
-  tk.addEventListener('mute', () => { if (scanning && track === tk) camLog('mute'); });
+  tk.addEventListener('mute', () => {
+    if (!scanning || track !== tk) return;
+    camLog('mute');
+    /* 音や声を出した直後に、端末がカメラを止めた：通話中などで音が出せない状態。以後は音を出そうとしない */
+    if (isIOS && !audioBlocked && soundAt && (performance.now() - soundAt < 8000 || spk())) audioBlock('音のあとに端末がカメラを止めた');
+  });
   tk.addEventListener('unmute', () => { if (scanning && track === tk) { camLog('unmute'); playVideo(false); } });
   act = null; barSeen = ''; lay = ''; layoutVideo(); watchBars();
   let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
@@ -2073,7 +2212,7 @@ async function restartCamera() {
 const spk = () => { try { return !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) { return false; } };
 function camCode() {
   const as = navigator.audioSession;
-  return 'v0.5 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
+  return 'v0.5.1 P' + (V.paused ? 1 : 0) + ' R' + V.readyState + ' M' + (track && track.muted ? 1 : 0) + ' L' + (track ? (track.readyState === 'live' ? 1 : 0) : '-') + ' ' + V.videoWidth + 'x' + V.videoHeight +
     ' F' + vfN + (hasVFC ? '' : 'n') + ' G' + (liveEver ? 1 : 0) + ' A' + (AC ? String(AC.state).slice(0, 3) : '-') + (as ? '/' + String(as.state || '-').slice(0, 3) : '') + (audioHeld ? 'h' : '') + (audioBlocked ? 'b' : '') +
     ' W' + (wl ? 1 : wlFail ? 'x' : 0) + ' E' + (playErr || '-') + ' T' + (fixTried.join('>') || '-') +
     ' S' + (soundAt ? Math.min(999, Math.round((performance.now() - soundAt) / 100)) : '-') + (spk() ? 's' : '') + ' B' + (busy ? 1 : 0) + (bgList.length ? '+' + bgList.length : '');
@@ -2111,8 +2250,7 @@ function videoWatch(now) {
     stallRec = camLog('stall', (ended ? '切れた' : muted ? '一時停止(端末)' : V.paused ? '一時停止' : !V.videoWidth ? '映像なし' : '絵が来ない') + ' ' + camCode());
     stallRec.g = Math.round(dead);   /* 気づくまでの時間（止まっていた長さに足す） */
     if (audioProbeEnd) {   /* 音を戻した直後にまた止まった → 音を出すと映像が止まる状態（通話中など）。このスキャンの間は音を止める */
-      audioProbeEnd = 0; audioHeld = false; audioHold(); audioBlocked = true; chips();
-      toast('通話中などで音を出せないため、音なしで読み取ります（結果は画面で確認してください）');
+      audioBlock('音を出したら映像が止まった');
     }
   } else if (liveNow(now) && !muted && !ended) { stallEnd(now); return false; }
   if (ended) {
@@ -2180,7 +2318,7 @@ async function startScan() {
   if (isIOS && AC) {
     for (let i = 0; i < 8 && AC.state !== 'running'; i++) await new Promise(r => setTimeout(r, 50));
     if (stale(st)) return;
-    if (AC.state !== 'running') { audioHold(); audioProbeAt = performance.now() + 2500; }
+    if (AC.state !== 'running') audioBlock('開始時に音の準備ができない');   /* 通話中など。音を出そうとすると、iPhoneがカメラを数秒止めることがあるので、試さない */
   }
   bindStream(st);
   stageEl.classList.toggle('mirror', S.facing === 'user');
@@ -2760,14 +2898,15 @@ function fillVoices() {
   sel.value = want; if (sel.value !== want) sel.value = '';
 }
 /* 動きの記録：読み取りの速さ（直近20枚）と、カメラの記録 */
-const CAMW = { stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りを普通の受け取り方に切り替えた' };
+const CAMW = { stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りの送り方を切り替えた', ai: 'AIに届かない・返事が遅い', audio: '音を止めた（通話中など）' };
 function renderLog() {
   const hs = H.filter(h => h.ms > 0 && h.engine && h.engine !== 'manual').slice(0, 20), ms = hs.map(h => h.ms);
   const sec = v => (v / 1000).toFixed(1) + '秒', avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const tf = hs.filter(h => h.ttf != null && h.ttf >= 0).map(h => h.ttf), kb = hs.filter(h => h.kb > 0).map(h => h.kb);
+  const tf = hs.filter(h => h.ttf != null && h.ttf >= 0).map(h => h.ttf), kb = hs.filter(h => h.kb > 0).map(h => h.kb), up = hs.filter(h => h.up != null && h.up >= 0).map(h => h.up), ag = hs.filter(h => h.again).length;
   $('#sSpeed').innerHTML = ms.length
     ? '<b>読み取りの速さ（直近' + ms.length + '枚）：平均 ' + sec(avg(ms)) + '</b>（最短 ' + sec(Math.min.apply(null, ms)) + '〜最長 ' + sec(Math.max.apply(null, ms)) + '）' +
-      (tf.length || kb.length ? '<br>' + [tf.length ? '送ってから返事が届きはじめるまで 平均 ' + sec(avg(tf)) : '', kb.length ? '送った画像 平均 ' + Math.round(avg(kb)) + 'KB' : ''].filter(Boolean).join('／') : '') +
+      (tf.length || kb.length ? '<br>' + [up.length ? '画像の送信 平均 ' + sec(avg(up)) : '', tf.length ? '送ってから返事が届きはじめるまで 平均 ' + sec(avg(tf)) : '', kb.length ? '送った画像 平均 ' + Math.round(avg(kb)) + 'KB' : ''].filter(Boolean).join('／') : '') +
+      (ag ? '<br>通信が詰まって送り直した ' + ag + '枚' : '') + (net.ping ? '<br>AIまでの往復 ' + net.ping + 'ms' + (netSlow() ? '（いまは回線が遅いので、軽い画像で1枚ずつ送っています）' : '') : '') +
       '<br>原簿と一致して早く確定 ' + hs.filter(h => h.early).length + '枚／上位AIで読み直し ' + hs.filter(h => h.second).length + '枚'
     : '読み取りの速さ：まだ記録がありません';
   const hm = t => { const d = new Date(t); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
@@ -2811,7 +2950,8 @@ function bindSettings() {
     const out = $('#sTestOut'); out.textContent = 'テスト中…';
     try {
       const r = await ocr(await makeImages(testImage()));
-      out.textContent = 'OK（' + r.ms + 'ms）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
+      const sec = v => (v / 1000).toFixed(1) + '秒';
+      out.textContent = 'OK（' + r.ms + 'ms' + (r.up != null ? '・送信' + sec(r.up) : '') + (r.ttf != null ? '・返事の始まり' + sec(r.ttf) : '') + (r.kb ? '・画像' + r.kb + 'KB' : '') + (r.again ? '・送り直しあり' : '') + (r.early ? '・早く確定' : '') + '）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
     } catch (e) { out.textContent = 'NG：' + e.message; }
   });
   $('#dBak').addEventListener('click', () => {
@@ -2893,7 +3033,7 @@ function chips() {
     else if (m) c.push('<button type="button" class="chip" data-go="unk">原簿なし <b>' + m + '件</b></button>');
   }
   if (needKey()) c.push('<button type="button" class="chip warn" data-go="key">読み取りAIが未設定</button>');
-  if (scanning && audioBlocked) c.push('<span class="chip warn">音なしで動作中（通話中など）</span>');
+  if (scanning && audioBlocked) c.push('<button type="button" class="chip warn" data-go="sound">音なしで動作中（通話中など）・押すと音を試す</button>');
   if (scanning && wlFail) c.push('<button type="button" class="chip warn" data-go="wake">画面が自動で消えるかも</button>');
   if (!S.auto) c.push('<button type="button" class="chip" data-go="set">撮影 <b>手動</b></button>');
   if (S.diag) {
@@ -2902,7 +3042,7 @@ function chips() {
   }
   $('#chips').innerHTML = c.join('');
 }
-function go(v) { if (v === 'confirm') confirmSheet('need'); else if (v === 'unk') confirmSheet('unk'); else if (v === 'key') keySheet(); else if (v === 'wake') toast('この端末では、アプリから画面の自動ロックを止められません。' + (isIOS ? 'iPhoneの「設定」→「画面表示と明るさ」→「自動ロック」を「なし」にしてください' : '端末の設定で、画面が消えるまでの時間を長くしてください')); else show(v); }
+function go(v) { if (v === 'sound') { soundTry(); return; } if (v === 'confirm') confirmSheet('need'); else if (v === 'unk') confirmSheet('unk'); else if (v === 'key') keySheet(); else if (v === 'wake') toast('この端末では、アプリから画面の自動ロックを止められません。' + (isIOS ? 'iPhoneの「設定」→「画面表示と明るさ」→「自動ロック」を「なし」にしてください' : '端末の設定で、画面が消えるまでの時間を長くしてください')); else show(v); }
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 function renderScanAux() {
   chips(); renderCounts();
@@ -2937,7 +3077,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
