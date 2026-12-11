@@ -377,8 +377,8 @@ body.veil>*{visibility:hidden}
         <div class="grid2"><label class="f"><span>モデル（必須）</span><input data-k="oModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="oModel2" autocomplete="off"></label></div>
       </div>
       <div class="eg" data-eng="artifact"><p class="note">claude.ai のプレビュー画面専用です。写真を1枚ずつClaudeが読み取ります。テストには自分宛など支障のない伝票を使ってください。</p></div>
-      <label class="chk"><input type="checkbox" data-k="stream">返事を少しずつ受け取って早く確定する（試験的）</label>
-      <p class="note">ふだんはオフ（まとめて受け取る）。オンにすると、原簿と一致した伝票を少し早く確定できますが、端末や回線によっては返事が届かなくなることがあります。届かないときは自動でオフの動きに戻ります。</p>
+      <label class="chk"><input type="checkbox" data-k="stream">返事を少しずつ受け取って早く確定する</label>
+      <p class="note">ふだんはオン。AIの返事の途中でも、原簿と一致したらすぐ結果を出します。端末や回線によって返事が届かないときは、自動でまとめて受け取る動きに戻ります。</p>
       <p class="note">キーはこの端末の中だけに保存されます。複数人で使う本番では、キーをサーバー側に置く構成にします。</p>
       <div class="row wrap"><button type="button" class="btn" id="sTest">接続テスト</button><span class="small mute" id="sTestOut"></span></div>
     </div>
@@ -431,7 +431,7 @@ body.veil>*{visibility:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.7</p>
+  <p class="small mute">原簿チェッカー 試作版 0.7.1</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -515,6 +515,7 @@ var GC = (function () {
     '1. 「お届け先」（受取人）の欄と「ご依頼主」（差出人）の欄を、欄の見出しと位置で見分ける。2つを取り違えないこと。',
     '2. 手書きや薄い字も丁寧に読む。読めない文字は推測せず「?」にする。',
     '3. 住所や氏名が欄の幅で途中改行されていても、改行を無視して正しくつなげる（数字の途中で切れていれば数字をつなげる）。番地のあとの建物名・部屋番号は b と r に分ける。',
+    '4. 住所や氏名がローマ字・英語で書かれていても、日本語に直して入れる。住所は日本の住所の書き方（例 Kanagawa-ken Yokohama-shi Kanagawa-ku Higashikanagawa 1-12-703 → 神奈川県横浜市神奈川区東神奈川1-12-703）。氏名は、外国の方はカタカナで姓と名の間に空白（例 higa sheenie joyce → ヒガ シーニー ジョイス）、日本人の名前で漢字が分からないときもカタカナ。建物名もカタカナに。',
     '次の形式のJSONだけを、キーをこの順番のまま出力してください（説明文やコードブロックは不要。値の説明は書かず、読み取った内容だけを入れる）。',
     '{"slip":true,"tl":"お届け先の欄の見出しの文字","fl":"ご依頼主の欄の見出しの文字","p":"お届け先の郵便番号7桁","a":"お届け先の住所（都道府県から番地までを1行で）","b":"建物名","r":"部屋番号","n":"受取人の氏名または会社名（様・殿・御中は除く）","s":"氏名のうち姓","t":"お問い合わせ番号12桁","rl":false,"cut":false,"fd":false,"c":0.0,"fp":"差出人の郵便番号","fa":"差出人の住所","fn":"差出人の名前","ln":["お届け先の住所を伝票の改行のとおり1行ずつ"]}',
     '分からない項目は空文字。slip は送り状が写っていれば true（文字が読めなくても true）。rl は還付・返送・転送のシールや印があれば true。cut はお届け先の住所や氏名が画像の端で切れていれば true。fd は字が薄くて読みにくければ true。c はお届け先の読み取りの確からしさ（0〜1）。ln はお届け先の住所が2行以上に分かれて書かれているときだけ入れ、1行のときは [] にする（氏名・電話番号は入れない）。',
@@ -634,8 +635,11 @@ var GC = (function () {
   function addrScore(q, e, qp, ep) {
     var qn = q.nums, en = e.nums, qr = q.room, er = e.room;
     if (!qn.length || !en.length) return 0;
-    if (qn.length === en.length + 1 && !qr && er && String(qn[qn.length - 1]) === er) { qn = qn.slice(0, -1); qr = er; }
-    else if (en.length === qn.length + 1 && !er && qr && String(en[en.length - 1]) === qr) { en = en.slice(0, -1); er = qr; }
+    /* 建物名を書かずに「1-12-703」と書いた伝票：番地のあとの数字を部屋番号とみなす（原簿の同じ建物の 1303号室 とは別の部屋）。
+       3桁以上の数字だけ（2桁までは「号」のことが多いので、そのまま） */
+    var qx = qn.length === en.length + 1 && !qr && er ? String(qn[qn.length - 1]) : '', ex = en.length === qn.length + 1 && !er && qr ? String(en[en.length - 1]) : '';
+    if (qx && (qx === er || qx.length >= 3)) { qn = qn.slice(0, -1); qr = qx; }
+    else if (ex && (ex === qr || ex.length >= 3)) { en = en.slice(0, -1); er = ex; }
     var ns = cmpNums(qn, en);
     if (!ns) return 0;
     var t = townOk(q.town, e.town);
@@ -650,6 +654,23 @@ var GC = (function () {
     return ns * tf * pf * rf * bf;
   }
 
+  /* 伝票の宛先を原簿に登録するとき：「1-12-703」のように建物名がなく、原簿に同じ番地の建物（部屋番号つき）があれば、
+     その建物の部屋として登録する（原簿の一覧で、同じマンションの中に並ぶ） */
+  function fitRoom(r, entries) {
+    var a = parseAddr(r.address, r.building, r.room);
+    if (a.room || a.bldg || a.nums.length < 2) return null;
+    var last = String(a.nums[a.nums.length - 1]);
+    if (last.length < 3) return null;
+    var base = a.nums.slice(0, -1), qp = String(r.postal || '').replace(/[^0-9]/g, '');
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i]; if (!e._a) prepEntry(e);
+      var ea = e._a;
+      if (!ea.room || !ea.bldg || cmpNums(base, ea.nums) !== 1) continue;
+      if (townOk(a.town, ea.town) !== true && !(qp && qp === e._p)) continue;
+      return { addr: e.addr, bldg: e.bldg, room: last };
+    }
+    return null;
+  }
   function normName(name, sei) {
     var s = prep(name).replace(/\s*(様方|様|殿|御中|さま|サマ|さん|宛|行)$/, '').trim();
     s = s.replace(/\(株\)/g, '株式会社').replace(/\(有\)/g, '有限会社');
@@ -1162,7 +1183,7 @@ var GC = (function () {
   }
   function toCSV(rows) { return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n'; }
 
-  return { PROMPT: PROMPT, HEAD: HEAD, earlyObj: earlyObj, tidy: tidy, canonAddr: canonAddr, canonName: canonName, canonEntry: canonEntry, sameTown: sameTown, households: households, places: places, unitBldg: unitBldg, wingJoin: wingJoin, roomCore: roomCore, roomFit: roomFit, harmonize: harmonize, tidyAll: tidyAll, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
+  return { PROMPT: PROMPT, HEAD: HEAD, earlyObj: earlyObj, tidy: tidy, canonAddr: canonAddr, canonName: canonName, canonEntry: canonEntry, sameTown: sameTown, households: households, places: places, unitBldg: unitBldg, wingJoin: wingJoin, roomCore: roomCore, roomFit: roomFit, harmonize: harmonize, tidyAll: tidyAll, prep: prep, kata: kata, kanjiNum: kanjiNum, parseAddr: parseAddr, normName: normName, nameScore: nameScore, addrScore: addrScore, fitRoom: fitRoom, lev: lev, prepEntry: prepEntry, judge: judge, judgeLines: judgeLines, joinVariants: joinVariants, decideAll: decideAll, swapCheck: swapCheck, areaOf: areaOf, enhancePixels: enhancePixels, validTracking: validTracking, parseLoose: parseLoose, cleanRead: cleanRead, csvParse: csvParse, rowsToEntries: rowsToEntries, entryKey: entryKey, toCSV: toCSV, statusOf: statusOf, parseWhen: parseWhen, splitAddr: splitAddr, mergePlan: mergePlan, MERGE_F: MERGE_F };
 })();
 /*CORE-END*/
 </script>
@@ -1202,13 +1223,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: false, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, by: '', ver: 5, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
 S.msg = Object.assign({}, DEF.msg, S.msg || {});
 if (!(savedS.ver >= 4)) { if (S.msg.error === '読み取れません') S.msg.error = DEF.msg.error; S.ver = 4; }
 if (!(savedS.ver >= 5)) { if (Number(S.stableMs) === 300) S.stableMs = 200; S.ver = 5; }   /* 0.5：止める時間の初期値を短くした */
+if (!(savedS.ver >= 6)) { S.stream = true; S.ver = 6; }   /* 0.7.1：返事を少しずつ受け取り、原簿と一致したらすぐ確定する（合わない端末では自動で戻る） */
 /* ---------- 通信先と、動かせるプログラムをしぼる（CSP） ----------
    このページから通信できる相手を「このサイト」と「読み取りAI」だけにし、このサイトのファイル以外のプログラムは動かさない。
    原簿の名前や住所に細工した文字がまぎれこんでも、プログラムとして動かない・外へ送れないようにするための二重の守り。
@@ -1837,7 +1859,7 @@ function renderActs(res, read, no) {
   if (res.m) add('該当の原簿', () => editEntry(res.m));
   add('修正して判定', () => manualSheet(read));
 }
-const fromRead = (r, st) => ({ id: uid(), postal: r.postal || '', addr: r.address || '', bldg: r.building || '', room: r.room || '', name: r.name || '', kana: '', status: st || 'live', movedAt: '', memo: '', src: r.engine === 'manual' ? '手入力' : 'スキャン', _new: true });
+const fromRead = (r, st) => { const f = GC.fitRoom(r, G); return { id: uid(), postal: r.postal || '', addr: f ? f.addr : r.address || '', bldg: f ? f.bldg : r.building || '', room: f ? f.room : r.room || '', name: r.name || '', kana: '', status: st || 'live', movedAt: '', memo: '', src: r.engine === 'manual' ? '手入力' : 'スキャン', _new: true }; };
 let areaCache = null;
 function areaPrefixes() {
   const set = String(S.area || '').normalize('NFKC').split(/[^0-9]+/).filter(x => x.length >= 3).map(x => x.slice(0, 3));
@@ -2002,6 +2024,8 @@ async function viaGemini(b64s, model, second, early, meta, opt) {
     const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
     /* 送る内容は 0.4.1 までと同じ形（1回目は指定なし。読み直しのときだけ、考える量を少なめに指定） */
     if (!plain && second) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
+    /* 1回目は画像を中くらいの細かさで読ませる（文字の読み取りはここで十分とされ、速い）。読み直しはいつもの細かさ */
+    else if (!plain && S.img !== 'full') body.generationConfig = { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' };
     return body;
   };
   const once = async plain => {
@@ -2140,7 +2164,7 @@ async function ocr(images) {
 }
 /* 画像の準備：1回目は薄い字を濃くした画像1枚を、軽くして送る。大きい画像は、読み直すときにだけ作る。
    std ふだん（長辺1280）／light 回線が遅いとき・送り直し（長辺1024）／full 読み直し用（撮ったまま・長辺1600まで） */
-const TIER = { std: { side: 1280, q: .72 }, light: { side: 1024, q: .6 }, full: { side: 1600, q: .8 } };
+const TIER = { std: { side: 1024, q: .7 }, light: { side: 800, q: .6 }, full: { side: 1600, q: .8 } };   /* 0.7.1：ふだんの画像を小さく（AIは中くらいの細かさで読むので、大きく送っても速くならない） */
 const jpeg = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像を作れません')), 'image/jpeg', q || .8));
 async function makeImages(cv) {
   const cache = {};
@@ -4252,7 +4276,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>

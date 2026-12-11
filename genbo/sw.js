@@ -1,6 +1,6 @@
 /* 原簿チェッカー：電波が弱いところでも開けるように、アプリの部品だけを端末に置いておく。
    置くのはこのフォルダの部品（画面・アイコン・バーコードの部品）だけ。原簿・履歴・設定・AIとのやりとりは置かない。 */
-const VER = 'gc-0.7';   /* vendor などの部品を差し替えたときは、ここの番号を上げる（画面はいつも最新を取りにいく） */
+const VER = 'gc-0.7.1';   /* vendor などの部品を差し替えたときは、ここの番号を上げる（画面はいつも最新を取りにいく） */
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './vendor/barcode/ponyfill.js', './vendor/barcode/zxing-exported.js', './vendor/barcode/zxing_reader.wasm', './vendor/qr/qrcode.js'];
 const BASE = new URL('./', self.location).href;
