@@ -245,6 +245,9 @@ body.veil>*{visibility:hidden}
 .map-key .pin{width:22px;height:22px;font-size:14px;box-shadow:none;margin-right:2px}
 .pin-live{background:var(--live)}.pin-moved{background:var(--moved)}.pin-mix{background:var(--check);color:var(--k)}.pin-ap{border-style:dashed}
 .pin-n{position:absolute;right:-9px;top:-9px;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:var(--k);color:var(--w);font-size:11px;line-height:18px;text-align:center}
+.pin-lb{display:none;position:absolute;left:28px;top:1px;white-space:nowrap;background:var(--w);color:var(--k);border:1.5px solid var(--k);border-radius:4px;padding:0 5px;font-size:13px;font-weight:800;line-height:19px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.pin-lb.mv{color:var(--moved);text-decoration:line-through}.mapbox.zn .pin-lb{display:block}
+.mapbox[data-kind=vt]{background:#f6f5f0}
 .pin-me{width:18px;height:18px;border-radius:50%;background:var(--none);border:3px solid var(--w);box-shadow:0 0 0 2px var(--none)}
 .mpop{font:15px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;min-width:200px}.mpop b{font-size:16px}.mpop ul{list-style:none;margin:6px 0;padding:0;max-height:220px;overflow:auto}.mpop li{border-top:1px solid var(--g2);padding:4px 0}
 .mpop .st{font-weight:700;margin-left:6px}.mpop .st.live{color:var(--live)}.mpop .st.moved{color:var(--moved)}.mpop .src{font-size:13px;color:var(--g4);margin:4px 0}.mpop .btn{min-height:40px;font-size:14px;padding:0 10px}
@@ -474,7 +477,7 @@ body.veil>*{visibility:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.8</p>
+  <p class="small mute">原簿チェッカー 試作版 0.9</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -497,7 +500,7 @@ body.veil>*{visibility:hidden}
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
-    <li><b>地図で見る</b>　「地図」に、原簿の家を ○居住・×転居・△まじる で出します。「スキャンした場所を、その家の位置として地図に残す」をオンにすると、配達先で読んだ場所が家の位置になります。まだ位置の分からない家は「住所から位置を調べる」で、おおよその場所に置けます（名前は送りません）。「今いる場所」を押すと、近くの家が近い順に出ます。地図は電波のある所で使います。</li>
+    <li><b>地図で見る</b>　「地図」に、原簿の家を ○居住・×転居・△まじる で出します。「スキャンした場所を、その家の位置として地図に残す」をオンにすると、配達先で読んだ場所が家の位置になります。まだ位置の分からない家は「住所から位置を調べる」で、おおよその場所に置けます（名前は送りません）。「今いる場所」を押すと、近くの家が近い順に出ます。地図は国土地理院の建物の形・道路・住居表示の番地のデータで描いています。寄せると、原簿の家の横に名字（集合住宅は建物名と軒数）が出ます。原簿にない家の名前は出ません。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
     <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
@@ -1293,7 +1296,7 @@ const csp = { on: false, hosts: [], key: '', skip: false };
   if (S.csp === false) return;   /* くわしい設定で外してある（うまく動かないときの逃げ道） */
   csp.hosts = AI_HOSTS.concat(extraHost() || []);
   const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp", "media-src 'self' blob: mediastream:",
-    "connect-src 'self' https://msearch.gsi.go.jp " + csp.hosts.join(' '), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; ');
+    "connect-src 'self' https://msearch.gsi.go.jp https://cyberjapandata.gsi.go.jp " + csp.hosts.join(' '), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; ');
   try { const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = rule; document.head.appendChild(m); csp.on = true; csp.rule = rule; } catch (e) {}
 })();
 /* 決まりが止めたものを「動きの記録」に残す（何を止めたかと、相手のサイトだけ。中身は残さない） */
@@ -1521,6 +1524,7 @@ async function wipeStores() {
   if (mode === 'idb') await Promise.all(['genbo', 'hist', 'del', 'unk', 'genbo_pre05', 'vault', 'sec', 'peers', 'xfer', 'fast', 'veh', 'geo'].map(k => idb.del(k)));
   Object.keys(K).forEach(k => store.del(K[k]));
   Object.keys(EK).forEach(k => store.del('gc1.e.' + k));
+  try { if (window.caches) await caches.delete('gct-1'); } catch (e) {}   /* 一度見た場所の地図のデータも消す（どこを見たかが分かるため） */
 }
 /* G＝原簿、H＝履歴、D＝削除の記録（ほかの端末に「消した」ことを伝えるため180日残す）、U＝確認できず（原簿なし）の控え */
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
@@ -4301,7 +4305,7 @@ const placeKey = p => (p.nums.length ? p.nums.join('-') : '?' + GC.tidy((p.units
 const entryPlaceKey = e => { try { const p = GC.places([e])[0]; return p ? placeKey(p) : ''; } catch (x) { return ''; } };
 const geoDist = (a, b) => { const R = 6371e3, r = Math.PI / 180, dLa = (b.la - a.la) * r, dLo = (b.lo - a.lo) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(x))); };
 const fmtM = m => (m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km');
-const MAP = { m: null, lay: null, me: null, ring: null, fix: null, watch: null, pins: new Map(), fitted: false, pick: '', loading: null, nearAt: 0, nearFix: null, err: 0, want: false };
+const MAP = { m: null, lay: null, me: null, ring: null, fix: null, watch: null, pins: new Map(), fitted: false, pick: '', loading: null, vtLoading: null, base: null, nums: null, kind: '', nearAt: 0, nearFix: null, err: 0, want: false };
 let mFilter = 'all', geoT = 0;
 function geoDirty() { clearTimeout(geoT); geoT = setTimeout(() => persist('geo'), 800); if (cur === 'map') { drawPins(); renderNear(true); } }
 function geoPut(k, la, lo, src, acc) {
@@ -4375,6 +4379,132 @@ function loadLeaflet() {
 }
 function placeStat(p) { let live = 0, moved = 0; p.units.forEach(u => u.items.forEach(e => { if (e.status === 'moved') moved++; else live++; })); return { live, moved }; }
 function placeHead(p) { let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr; return [addr, p.bldg].filter(Boolean).join(' '); }
+/* ---------- 配達用の地図（0.9）：国土地理院の最適化ベクトルタイルを、配達で見やすい色と太さで描く ----------
+   建物は1軒ずつ外周線つき、道路は幅に合わせた白地＋灰色のふち、町名や施設名は日本語の文字で出す。
+   いちばん寄せると、住居表示の番地（基礎番号）を赤い数字で出す。つながらないときは、ふつうの地理院タイルに切り替える。 */
+const GSI_VT = 'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf', GSI_JHJ = 'https://cyberjapandata.gsi.go.jp/xyz/experimental_jhj/{z}/{x}/{y}.geojson';
+const MAP_FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
+const MAP_ATTR_VT = '<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener">国土地理院最適化ベクトルタイル</a>・<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">住居表示住所（国土地理院）</a>';
+const MAP_ATTR_STD = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
+/* 地理院のタイルは、ズーム17用の形と16用の形が同じタイルに入っている（vt_flag17）。地理院の見本（MapLibre）のズームは、この地図より1小さい */
+const vtz = (z, f) => { const g = f.props.vt_flag17; if (g == null) return true; return z - 1 >= 17 ? g === 1 || g === 2 : g === 0 || g === 1; };
+const rdW = f => { const p = f.props; if (typeof p.vt_width === 'number' && p.vt_width > 0) return p.vt_width; return ({ '3m未満': 300, '3m-5.5m未満': 450, '5.5m-13m未満': 900, '13m-19.5m未満': 1800, '19.5m以上': 2700 })[p.vt_rnkwidth] || 600; };
+const rdPx = (z, f) => Math.max(z < 14 ? 1 : 1.6, Math.min(48, rdW(f) * Math.pow(2, z - 24) * 1.15));
+const rdMinor = f => { const p = f.props; return !/国道|都道府県道|高速/.test(p.vt_rdctg || '') && (p.vt_rnkwidth === '3m未満' || p.vt_rnkwidth === '3m-5.5m未満'); };
+const rdSkip = f => { const c = f.props.vt_code; return c === 2703 || c === 2713 || c === 2723 || c === 2733 || c === 2724 || c === 2734 || f.props.vt_rnkwidth === '不明'; };   /* トンネルなど地上に見えない道は描かない */
+const rdFill = f => { const p = f.props; if (p.vt_motorway === 1 || /高速/.test(p.vt_rdctg || '')) return '#bfe3c4'; if (p.vt_rdctg === '国道') return '#f9cfb4'; if (p.vt_rdctg === '都道府県道') return '#fbeaa6'; return '#ffffff'; };
+const rdCase = f => { const p = f.props; if (p.vt_motorway === 1 || /高速/.test(p.vt_rdctg || '')) return '#5f9c6a'; if (p.vt_rdctg === '国道') return '#c98b6a'; if (p.vt_rdctg === '都道府県道') return '#c4ad5c'; return '#a39d92'; };
+const BLD = { 3101: ['#fbf1da', '#b38f60'], 3102: ['#f5dfb8', '#a9824f'], 3103: ['#efcd99', '#9a7141'], 3111: ['#f3efe6', '#b6ab98'], 3112: ['#f3efe6', '#b6ab98'] };
+const annoBig = c => (c >= 110 && c <= 140) || (c >= 1301 && c <= 1403);
+const annoWater = c => c === 521 || c === 7372 || c === 7711;
+function vtRules() {
+  const P = window.protomapsL;
+  const isPoly = f => f.geomType === 3, isLine = f => f.geomType === 2, isPt = f => f.geomType === 1;
+  const paint = [
+    { dataLayer: 'WA', symbolizer: new P.PolygonSymbolizer({ fill: '#c8def3' }) },
+    { dataLayer: 'WL', minzoom: 13, symbolizer: new P.LineSymbolizer({ color: '#7da7d6', width: 1 }) },
+    { dataLayer: 'RvrCL', minzoom: 12, symbolizer: new P.LineSymbolizer({ color: '#8fb4de', width: z => (z >= 16 ? 2 : 1) }) },
+    { dataLayer: 'StrctArea', minzoom: 15, filter: vtz, symbolizer: new P.PolygonSymbolizer({ fill: '#ecebe6', stroke: '#c9c5bb', width: 0.6 }) },
+    { dataLayer: 'AdmBdry', minzoom: 12, filter: (z, f) => f.props.vt_code === 1212, symbolizer: new P.LineSymbolizer({ color: '#b9a3c9', width: 1.4, dash: [6, 4] }) },
+    /* 道路：ふち（灰色）→ 中（白・国道は橙・県道は黄）の順に、細い道から描く */
+    { dataLayer: 'RdCL', minzoom: 11, filter: (z, f) => vtz(z, f) && !rdSkip(f) && (z >= 14 || !rdMinor(f)),
+      symbolizer: new P.LineSymbolizer({ color: (z, f) => rdCase(f), width: (z, f) => rdPx(z, f) + (z >= 15 ? 2 : 1.2), lineCap: 'round', lineJoin: 'round' }) },
+    { dataLayer: 'RdCL', minzoom: 11, filter: (z, f) => vtz(z, f) && !rdSkip(f) && (z >= 14 || !rdMinor(f)),
+      symbolizer: new P.LineSymbolizer({ color: (z, f) => rdFill(f), width: (z, f) => rdPx(z, f), lineCap: 'round', lineJoin: 'round' }) },
+    { dataLayer: 'RdEdg', minzoom: 18, symbolizer: new P.LineSymbolizer({ color: '#8f897e', width: 1 }) },
+    /* 線路：灰色の線に白の切れ目（JR） */
+    { dataLayer: 'RailCL', minzoom: 11, filter: (z, f) => vtz(z, f) && !/トンネル|地下|雪覆い/.test(f.props.vt_railstate || ''),
+      symbolizer: new P.LineSymbolizer({ color: (z, f) => (f.props.vt_rtcode === '地下鉄' ? '#5aa9c4' : '#6c6c6c'), width: z => (z >= 16 ? 4 : 2.5) }) },
+    { dataLayer: 'RailCL', minzoom: 14, filter: (z, f) => vtz(z, f) && f.props.vt_rtcode === 'JR' && !/トンネル|地下|雪覆い/.test(f.props.vt_railstate || '') && f.props.vt_sngldbl !== '駅部分',
+      symbolizer: new P.LineSymbolizer({ color: '#ffffff', width: z => (z >= 16 ? 2.2 : 1.2), dash: [10, 10] }) },
+    /* 建物：1軒ずつ、うすい色の面に外周線 */
+    { dataLayer: 'BldA', minzoom: 15, filter: (z, f) => vtz(z, f) && !!BLD[f.props.vt_code],
+      symbolizer: new P.PolygonSymbolizer({ fill: (z, f) => BLD[f.props.vt_code][0], stroke: (z, f) => BLD[f.props.vt_code][1], width: z => (z >= 18 ? 1.1 : z >= 17 ? 0.9 : 0.6), perFeature: true }) }
+  ];
+  const label = [
+    { dataLayer: 'Anno', filter: (z, f) => isPt(f) && vtz(z, f) && !!f.props.vt_text && f.props.vt_code !== 7352 && f.props.vt_code !== 7372 && !(f.props.vt_code >= 2901 && f.props.vt_code <= 2904),
+      symbolizer: new P.CenteredTextSymbolizer({ labelProps: ['vt_text'], fontFamily: MAP_FONT, fontWeight: (z, f) => (annoBig(f.props.vt_code) ? 700 : 500), fontSize: (z, f) => (annoBig(f.props.vt_code) ? (z >= 16 ? 15 : 13) : z >= 17 ? 12 : 11),
+        fill: (z, f) => (annoWater(f.props.vt_code) ? '#1f5fbf' : annoBig(f.props.vt_code) ? '#2b2b2b' : '#454545'), stroke: '#ffffff', width: 3, lineHeight: 1.2 }),
+      sort: (a, b) => (a.vt_lvorder || 0) - (b.vt_lvorder || 0) },
+    { dataLayer: 'Anno', minzoom: 15, filter: (z, f) => isLine(f) && vtz(z, f) && !!f.props.vt_text,
+      symbolizer: new P.LineLabelSymbolizer({ labelProps: ['vt_text'], fontFamily: MAP_FONT, fontSize: 11, fontWeight: 500, fill: '#454545', stroke: '#ffffff', width: 3 }) }
+  ];
+  void isPoly;
+  return { paint, label };
+}
+/* 住居表示の番地（基礎番号）。地理院はズーム18のタイルだけを出しているので、それより寄せたときも18のタイルを使う */
+const JHJ = new Map();
+function jhjGet(x, y) {
+  const k = x + '/' + y;
+  if (!JHJ.has(k)) {
+    if (JHJ.size > 400) JHJ.delete(JHJ.keys().next().value);
+    JHJ.set(k, fetch(GSI_JHJ.replace('{z}', 18).replace('{x}', x).replace('{y}', y)).then(r => (r.ok ? r.json() : { features: [] })).then(j => (Array.isArray(j.features) ? j.features : [])).catch(() => { JHJ.delete(k); return []; }));
+  }
+  return JHJ.get(k);
+}
+const jhjNum = p => { const v = p['基礎番号'] != null ? p['基礎番号'] : p.kiso; return v == null ? '' : String(v); };
+function numLayer() {
+  const NL = L.GridLayer.extend({
+    createTile(c, done) {
+      const t = document.createElement('canvas'), s = this.getTileSize(), r = Math.min(3, window.devicePixelRatio || 1);
+      t.width = s.x * r; t.height = s.y * r; t.style.width = s.x + 'px'; t.style.height = s.y + 'px';
+      if (c.z < 18) { setTimeout(() => done(null, t), 0); return t; }
+      const f = 1 << (c.z - 18), map = this._map;
+      jhjGet(Math.floor(c.x / f), Math.floor(c.y / f)).then(feats => {
+        const ctx = t.getContext('2d'); ctx.scale(r, r);
+        ctx.font = '700 ' + (c.z >= 19 ? 12 : 11) + 'px ' + MAP_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        const ox = c.x * s.x, oy = c.y * s.y;
+        for (const ft of feats) {
+          const g = ft && ft.geometry; if (!g || g.type !== 'Point') continue;
+          const pp = map.project([g.coordinates[1], g.coordinates[0]], c.z), x = pp.x - ox, y = pp.y - oy;
+          if (x < -20 || y < -10 || x > s.x + 20 || y > s.y + 10) continue;
+          const pr = ft.properties || {}, num = jhjNum(pr);
+          if (/^1413/.test(String(pr['市区町村コード'] || '')) || !num) { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); continue; }   /* 地理院の見本にならい、川崎市は番号を出さない */
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.strokeText(num, x, y); ctx.fillStyle = '#c0392b'; ctx.fillText(num, x, y);
+        }
+        done(null, t);
+      });
+      return t;
+    }
+  });
+  return new NL({ minZoom: 18, maxZoom: 20, pane: 'overlayPane', attribution: '' });
+}
+function loadVT() {
+  if (window.protomapsL) return Promise.resolve();
+  if (MAP.vtLoading) return MAP.vtLoading;
+  MAP.vtLoading = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'vendor/protomaps/protomaps-leaflet.js';
+    s.onload = () => (window.protomapsL ? res() : rej(new Error('vt'))); s.onerror = () => { MAP.vtLoading = null; s.remove(); rej(new Error('vt')); };
+    document.head.appendChild(s);
+  });
+  return MAP.vtLoading;
+}
+function stdBase() {
+  if (MAP.base) MAP.m.removeLayer(MAP.base);
+  if (MAP.nums) { MAP.m.removeLayer(MAP.nums); MAP.nums = null; }
+  MAP.base = L.tileLayer(GSI_TILE, { maxNativeZoom: 18, maxZoom: 20, minZoom: 5, attribution: MAP_ATTR_STD }).addTo(MAP.m);
+  MAP.kind = 'std'; $('#mapBox').dataset.kind = 'std';
+}
+/* 地理院のサーバーから読めるか、日本全体のタイルを1枚読んで確かめてから描く。読めないときは、ふつうの地理院タイルにする。
+   電波がないとき（端末に残した地図だけで見るとき）は、確かめずに配達用の地図で描く */
+async function vtReachable() {
+  if (navigator.onLine === false) return true;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+  try { const r = await fetch(GSI_VT.replace('{z}', 4).replace('{x}', 14).replace('{y}', 6), { signal: ctl.signal }); return r.ok; }
+  catch (e) { return navigator.onLine === false; }
+  finally { clearTimeout(tm); }
+}
+async function addBase() {
+  let ok = false;
+  try { await loadVT(); ok = await vtReachable(); } catch (e) { ok = false; }
+  if (!MAP.m) return;
+  if (!ok) { stdBase(); camLog('map', 'ふつうの地図に切り替え'); return; }
+  const R = vtRules();
+  MAP.base = window.protomapsL.leafletLayer({ url: GSI_VT, maxDataZoom: 16, maxZoom: 20, minZoom: 5, paintRules: R.paint, labelRules: R.label, backgroundColor: '#f6f5f0', attribution: MAP_ATTR_VT });
+  MAP.base.addTo(MAP.m);
+  MAP.nums = numLayer().addTo(MAP.m);
+  MAP.kind = 'vt'; $('#mapBox').dataset.kind = 'vt';
+}
 async function renderMap() {
   const box = $('#mapBox');
   $('#mRec').checked = !!S.geoRec;
@@ -4383,9 +4513,10 @@ async function renderMap() {
   if (cur !== 'map') return;
   if (!MAP.m) {
     box.innerHTML = '';
-    MAP.m = L.map(box, { center: [35.45, 139.63], zoom: 12, maxZoom: 19, minZoom: 5, tap: true });
+    MAP.m = L.map(box, { center: [35.45, 139.63], zoom: 12, maxZoom: 20, minZoom: 5, tap: true });
     MAP.m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    L.tileLayer(GSI_TILE, { maxNativeZoom: 18, maxZoom: 19, minZoom: 5, crossOrigin: false, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(MAP.m);
+    addBase();
+    const zc = () => box.classList.toggle('zn', MAP.m.getZoom() >= 17); MAP.m.on('zoomend', zc); zc();
     MAP.lay = L.layerGroup().addTo(MAP.m);
     MAP.m.on('click', ev => {
       if (!MAP.pick) return;
@@ -4410,6 +4541,13 @@ function popEl(p, k) {
   d.querySelector('[data-mv]').addEventListener('click', () => { MAP.m.closePopup(); MAP.pick = k; $('#mapBox').classList.add('picking'); toast('地図の、正しい場所を押してください'); });
   return d;
 }
+/* 寄せたとき（ズーム17から）印の横に出す名札：一戸建ては名字、集合住宅は建物名と軒数。名前は端末の中だけで使い、外へは送らない */
+const famName = n => { const t = String(n || '').trim().replace(/[\s　]+/g, ' ').replace(/(様|さま|殿)$/, ''); const a = t.split(' ')[0]; return (a.length > 6 ? a.slice(0, 6) + '…' : a); };
+function pinLabel(p, st) {
+  if (p.units.length > 1) return (p.bldg ? (p.bldg.length > 10 ? p.bldg.slice(0, 10) + '…' : p.bldg) + ' ' : '') + p.units.length + '戸';
+  const ns = []; for (const u of p.units) for (const e of u.items) { const f = famName(e.name); if (f && ns.indexOf(f) < 0) ns.push(f); }
+  return ns.slice(0, 2).join('・') + (ns.length > 2 ? '…' : '');
+}
 function drawPins() {
   if (!MAP.m) return;
   MAP.lay.clearLayers(); MAP.pins = new Map();
@@ -4421,7 +4559,8 @@ function drawPins() {
     const st = placeStat(p);
     if (mFilter === 'moved' && !st.moved) continue;
     const cls = st.moved && st.live ? 'pin-mix' : st.moved ? 'pin-moved' : 'pin-live', mark = st.moved && st.live ? '△' : st.moved ? '×' : '○', cnt = p.units.length > 1 ? p.units.length : 0;
-    const icon = L.divIcon({ className: '', html: '<span class="pin ' + cls + (g.src === 'addr' ? ' pin-ap' : '') + '" style="position:relative">' + mark + (cnt ? '<i class="pin-n">' + cnt + '</i>' : '') + '</span>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] });
+    const lb = pinLabel(p, st);
+    const icon = L.divIcon({ className: '', html: '<span class="pin ' + cls + (g.src === 'addr' ? ' pin-ap' : '') + '" style="position:relative">' + mark + (cnt ? '<i class="pin-n">' + cnt + '</i>' : '') + (lb ? '<b class="pin-lb' + (st.moved && !st.live ? ' mv' : '') + '">' + esc(lb) + '</b>' : '') + '</span>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] });
     const mk = L.marker([g.la, g.lo], { icon, title: placeHead(p), zIndexOffset: st.moved ? 500 : 0 });
     mk.bindPopup(() => popEl(p, k), { maxWidth: 300 });
     mk.addTo(MAP.lay); MAP.pins.set(k, mk); pts.push([g.la, g.lo]); n++;
