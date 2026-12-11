@@ -234,6 +234,30 @@ details.adv{margin-top:22px;border-top:3px solid var(--k)}details.adv>summary{fo
 .lock input{font-size:22px;letter-spacing:.08em}
 body.locked>main,body.locked>section,body.locked>nav{visibility:hidden}
 body.veil>*{visibility:hidden}
+/* ---------- 地図・車両（0.8） ---------- */
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tab{font-size:12px;position:relative}.tab svg{width:22px;height:22px}
+.tab-n{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--moved);color:var(--w);font-size:12px;line-height:18px;font-style:normal}
+.mbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
+.mapbox{height:min(58vh,520px);border:2px solid var(--k);border-radius:var(--r);background:var(--g1);position:relative;z-index:0}
+.mapbox .leaflet-control-attribution{font-size:12px}
+.map-key{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.pin{display:inline-grid;place-items:center;width:26px;height:26px;border:2px solid var(--k);border-radius:var(--r);color:var(--w);font-weight:900;font-size:16px;line-height:1;box-shadow:0 0 0 2px var(--w)}
+.map-key .pin{width:22px;height:22px;font-size:14px;box-shadow:none;margin-right:2px}
+.pin-live{background:var(--live)}.pin-moved{background:var(--moved)}.pin-mix{background:var(--check);color:var(--k)}.pin-ap{border-style:dashed}
+.pin-n{position:absolute;right:-9px;top:-9px;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:var(--k);color:var(--w);font-size:11px;line-height:18px;text-align:center}
+.pin-me{width:18px;height:18px;border-radius:50%;background:var(--none);border:3px solid var(--w);box-shadow:0 0 0 2px var(--none)}
+.mpop{font:15px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;min-width:200px}.mpop b{font-size:16px}.mpop ul{list-style:none;margin:6px 0;padding:0;max-height:220px;overflow:auto}.mpop li{border-top:1px solid var(--g2);padding:4px 0}
+.mpop .st{font-weight:700;margin-left:6px}.mpop .st.live{color:var(--live)}.mpop .st.moved{color:var(--moved)}.mpop .src{font-size:13px;color:var(--g4);margin:4px 0}.mpop .btn{min-height:40px;font-size:14px;padding:0 10px}
+.m-h{font-size:20px;margin:18px 0 0}
+.nr{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--g2);padding:10px 2px;color:var(--k)}
+.nr-d{font-weight:900;font-size:17px;min-width:52px}.nr-a{font-size:15px;overflow-wrap:anywhere}.nr-s{font-size:14px;font-weight:700;white-space:nowrap}.nr-s.moved{color:var(--moved)}.nr-s.live{color:var(--live)}
+.car{border-top:3px solid var(--k);margin-top:18px;padding:10px 0 4px}.list .car:first-child{margin-top:0}
+.car-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.car-h b{font-size:20px}.car-km{font-size:15px;color:var(--g4);margin:2px 0 6px}
+.dues{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:4px}.dues li{font-size:15px;font-weight:700;padding:4px 8px;border-left:6px solid var(--g3)}
+.dues .over{border-left-color:var(--moved);color:var(--moved)}.dues .soon{border-left-color:var(--check)}.dues .ok{border-left-color:var(--live);font-weight:400}
+.car .row .btn{min-height:44px;font-size:15px;padding:0 10px}
+.ck{display:grid;gap:0;margin:8px 0}.ck .chk{border-top:1px solid var(--g2);min-height:46px;font-weight:400;font-size:15px}
+.clog{list-style:none;margin:6px 0;padding:0;max-height:240px;overflow:auto;font-size:14px}.clog li{border-top:1px solid var(--g2);padding:5px 0}.clog .ng{color:var(--moved);font-weight:700}
 </style>
 </head>
 <body class="on-scan">
@@ -306,6 +330,25 @@ body.veil>*{visibility:hidden}
   <p class="note">読み取った結果の記録です。画像は残しません。<span id="hKeep"></span></p>
   <div class="row wrap" style="margin:12px 0"><div class="seg" id="hf"><button type="button" data-f="today" aria-pressed="true">今日</button><button type="button" data-f="all" aria-pressed="false">すべて</button></div><button type="button" class="btn ghost" id="hExp" hidden>CSV出力</button><button type="button" class="btn ghost" id="hClr">全削除</button></div>
   <ul class="list" id="hList"></ul>
+</section>
+
+<section id="v-map" class="view page" hidden>
+  <div class="vh"><h2>地図</h2><span class="pill" id="mCount"></span></div>
+  <div class="mbar"><button type="button" class="btn pri" id="mMe">今いる場所</button><div class="seg" id="mf"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="moved" aria-pressed="false">転居あり</button></div></div>
+  <div class="mapbox" id="mapBox" role="region" aria-label="原簿の家の地図"></div>
+  <p class="note map-key"><span class="nw"><span class="pin pin-live">○</span>居住だけ</span><span class="nw"><span class="pin pin-moved">×</span>転居だけ</span><span class="nw"><span class="pin pin-mix">△</span>居住と転居がまじる</span><span class="nw"><span class="pin pin-live pin-ap">○</span>点線＝住所からのおおよその位置</span></p>
+  <div class="row wrap" style="margin:8px 0"><button type="button" class="btn" id="mGeo" hidden></button></div>
+  <label class="chk"><input type="checkbox" id="mRec">スキャンした場所を、その家の位置として地図に残す</label>
+  <p class="note">配達先で伝票をスキャンすると、そのときの場所を家の位置にします。営業所でまとめて読んだときのように、ちがう家を同じ場所で続けて読んだときは残しません。場所は、この端末の中に暗号化して保存します。</p>
+  <h3 class="m-h">近くの家</h3>
+  <ul class="list" id="mNear"></ul>
+</section>
+
+<section id="v-car" class="view page" hidden>
+  <div class="vh"><h2>車両</h2><span class="pill" id="cCount"></span></div>
+  <div class="row wrap" style="margin:14px 0 6px"><button type="button" class="btn pri" id="cAdd">＋ 車を追加</button><button type="button" class="btn ghost" id="cExp">CSV出力</button></div>
+  <ul class="list" id="cList"></ul>
+  <p class="note">期限の30日前から知らせます。オイル交換の間隔は、車の取扱説明書に合わせて直してください。</p>
 </section>
 
 <section id="v-set" class="view page" hidden>
@@ -431,13 +474,15 @@ body.veil>*{visibility:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 0.7.1</p>
+  <p class="small mute">原簿チェッカー 試作版 0.8</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
   <button type="button" class="tab" data-v="scan" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>スキャン</button>
   <button type="button" class="tab" data-v="genbo"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></svg>原簿</button>
   <button type="button" class="tab" data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>履歴</button>
+  <button type="button" class="tab" data-v="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>地図</button>
+  <button type="button" class="tab" data-v="car"><svg viewBox="0 0 24 24"><path d="M3 16V8h11v8M14 11h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>車両<b class="tab-n" id="cBadge" hidden></b></button>
   <button type="button" class="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>設定</button>
 </nav>
 <div class="sheet" id="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"><div id="sheetBody"></div></div></div>
@@ -452,6 +497,8 @@ body.veil>*{visibility:hidden}
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
+    <li><b>地図で見る</b>　「地図」に、原簿の家を ○居住・×転居・△まじる で出します。「スキャンした場所を、その家の位置として地図に残す」をオンにすると、配達先で読んだ場所が家の位置になります。まだ位置の分からない家は「住所から位置を調べる」で、おおよその場所に置けます（名前は送りません）。「今いる場所」を押すと、近くの家が近い順に出ます。地図は電波のある所で使います。</li>
+    <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
   <h4>判定の意味</h4>
@@ -1223,7 +1270,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1245,8 +1292,8 @@ const csp = { on: false, hosts: [], key: '', skip: false };
   csp.key = cspKey();
   if (S.csp === false) return;   /* くわしい設定で外してある（うまく動かないときの逃げ道） */
   csp.hosts = AI_HOSTS.concat(extraHost() || []);
-  const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' blob: mediastream:",
-    "connect-src 'self' " + csp.hosts.join(' '), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; ');
+  const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp", "media-src 'self' blob: mediastream:",
+    "connect-src 'self' https://msearch.gsi.go.jp " + csp.hosts.join(' '), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; ');
   try { const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = rule; document.head.appendChild(m); csp.on = true; csp.rule = rule; } catch (e) {}
 })();
 /* 決まりが止めたものを「動きの記録」に残す（何を止めたかと、相手のサイトだけ。中身は残さない） */
@@ -1361,7 +1408,7 @@ const vault = {
 const meRef = () => (vault.me ? { i: vault.me.id, n: vault.me.name } : { i: '', n: S.by || '' });
 const isAdmin = () => !!(vault.me && vault.me.role === 'admin');
 /* 暗号化して保存・読み出し。k は保存の名前（genbo・hist・del・unk・pre・sec・peers・xfer） */
-const EK = { genbo: 'genbo', hist: 'hist', del: 'del', unk: 'unk', pre: 'genbo_pre05', sec: 'sec', peers: 'peers', xfer: 'xfer', fast: 'fast' };
+const EK = { genbo: 'genbo', hist: 'hist', del: 'del', unk: 'unk', pre: 'genbo_pre05', sec: 'sec', peers: 'peers', xfer: 'xfer', fast: 'fast', veh: 'veh', geo: 'geo' };
 const isEnc = v => !!(v && typeof v === 'object' && !Array.isArray(v) && v.e === 1 && v.iv && v.ct);
 async function sget(k) {
   let raw = null;
@@ -1471,15 +1518,15 @@ const lockUI = {
 };
 /* この端末の保存をすべて消す（暗証番号を忘れたとき・「すべて削除」） */
 async function wipeStores() {
-  if (mode === 'idb') await Promise.all(['genbo', 'hist', 'del', 'unk', 'genbo_pre05', 'vault', 'sec', 'peers', 'xfer', 'fast'].map(k => idb.del(k)));
+  if (mode === 'idb') await Promise.all(['genbo', 'hist', 'del', 'unk', 'genbo_pre05', 'vault', 'sec', 'peers', 'xfer', 'fast', 'veh', 'geo'].map(k => idb.del(k)));
   Object.keys(K).forEach(k => store.del(K[k]));
   Object.keys(EK).forEach(k => store.del('gc1.e.' + k));
 }
 /* G＝原簿、H＝履歴、D＝削除の記録（ほかの端末に「消した」ことを伝えるため180日残す）、U＝確認できず（原簿なし）の控え */
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
 const SECRETS = ['gKey', 'cKey', 'oKey'];   /* APIキーは、設定とは別に、暗号化して保存する */
-let PEERS = [], XFER = [];   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
-const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER,
+let PEERS = [], XFER = [], GEO = {}, CARS = [];   /* GEO＝家の位置（住所ごと）、CARS＝車両と、その記録 */   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
+const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER, veh: () => CARS, geo: () => GEO,
   /* 「今回の注意」の控え：番号・判定・読んだ宛先（原簿の該当は id だけ） */
   fast: () => ({ t: Date.now(), seq, live: fastLive, list: fastList.map(x => { const r = {}; ['v', 'sub', 'why', 'word', 'reg', 'held'].forEach(k => { if (x.res[k] !== undefined) r[k] = x.res[k]; }); if (x.res.m && x.res.m.id) r.mId = x.res.m.id; return { no: x.no, tr: x.tr || '', read: x.read || null, res: r }; }) }) };
 /* 取り込みや移行の計画（GC.mergePlan の結果）を原簿に反映する */
@@ -1528,6 +1575,8 @@ const ready = (async () => {
       const got = [await take('genbo'), await take('hist'), await take('del'), await take('unk')];
       G = arr(got[0]) || []; H = arr(got[1]) || []; D = arr(got[2]) || []; U = arr(got[3]) || [];
       PEERS = arr(await take('peers')) || []; XFER = arr(await take('xfer')) || [];
+      CARS = arr(await take('veh')) || [];
+      { const g0 = await take('geo'); GEO = g0 && typeof g0 === 'object' && !Array.isArray(g0) ? g0 : {}; }
     } catch (e) { bootErr = true; G = []; H = []; D = []; U = []; }   /* 保存の中身をほどけない：空の原簿のまま動かさない */
   }
   if (!bootErr) {
@@ -1880,6 +1929,7 @@ function logH(res, read, how, no) {
   if (res.sub) h.sub = res.sub;
   if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', reg: res.reg || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded, rd: { lines: (read.lines || []).slice(0, 6), toLabel: read.toLabel || '', relabel: !!read.relabel, sei: read.sei || '' }, cached: !!read.cached });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
+  if (res.m && (res.v === 'live' || res.v === 'moved') && how !== '手動') geoNote(res.m);   /* 配達先で読んだ場所を、その家の位置の候補にする */
   H.unshift(h); if (H.length > 3000) H.length = 3000;
   hVer++; saveH(); renderCounts(); if (!scanning) chips();
 }
@@ -2922,6 +2972,7 @@ async function startScan() {
   if (S.barcode) initBarcode();
   clearInterval(loopT); loopT = setInterval(tick, 120);
   warmUp();
+  if (S.geoRec) geoStart();
   tts.say('スキャンを開始します');
 }
 function stopScan(byUser) {
@@ -2932,7 +2983,7 @@ function stopScan(byUser) {
   if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
   stream = null; track = null; V.srcObject = null; torchOn = false; $('#rpill').hidden = true; stalled = false; $('#stall').hidden = true;
   document.body.classList.remove('scanning'); $('#ph').hidden = false; $('#torchBtn').hidden = true; $('#diag').hidden = true;
-  setRing(0); setHint(''); updCtrl(); keepAwake(false);
+  setRing(0); setHint(''); updCtrl(); keepAwake(false); geoStop();
   if (!lastRes || lastRes.v === 'idle') setResult({ v: 'idle' });
 }
 function updCtrl() {
@@ -3588,7 +3639,7 @@ async function openGive(env, info) {
    読み取りAIの種類とAPIキー・判定の決まり・声の言葉を、登録した相手の端末でしか開けないファイルにする。
    ドライバーの端末でAPIキーを打ち込まなくてすむように。受け取る側は「管理者として登録した相手」からのものだけ開く。
    端末ごとにちがうもの（名前・カメラの向き・声の種類・画面ロックの時間・診断表示など）は渡さない。 */
-const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin'];
+const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec'];
 function cfgPick(withKeys) {
   const o = {};
   Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && SECRETS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
@@ -3751,7 +3802,7 @@ async function receiveGive(env, fname) {
 /* バックアップ：合言葉で暗号化したファイル。別の端末でも、合言葉があれば戻せる（原簿・確認待ち・相手・受け渡しの記録・設定。APIキーは入れない） */
 function backupSheet() {
   if (!vault.me) { toast('この開き方では使えません'); return; }
-  sheet('<h3>バックアップを作る</h3><p>原簿・相手・受け渡しの記録を、合言葉で暗号化したファイルにします。端末をなくしたとき・替えるときに、別の端末で戻せます。</p>' +
+  sheet('<h3>バックアップを作る</h3><p>原簿・相手・受け渡しの記録・車両・家の位置を、合言葉で暗号化したファイルにします。端末をなくしたとき・替えるときに、別の端末で戻せます。</p>' +
     '<label class="f"><span>合言葉（8文字以上。戻すときに必要です）</span><input id="bkP" type="password" autocomplete="new-password"></label>' +
     '<label class="f"><span>もう一度</span><input id="bkP2" type="password" autocomplete="new-password"></label>' +
     '<p class="lock-err" id="bkErr" role="alert"></p>' +
@@ -3766,7 +3817,7 @@ function backupSheet() {
         const st = Object.assign({}, S); SECRETS.forEach(k => { delete st[k]; });
         const salt = CR.rnd(16), key = await CR.pbkdf(pw, salt), head = { at: Date.now(), from: { i: vault.me.id, n: vault.me.name }, n: G.length };
         const h = CR.b64u(TE.encode(JSON.stringify(head)));
-        const s = await CR.seal(key, { genbo: G.map(strip), deleted: D, unknown: U, peers: PEERS, xfer: XFER, settings: st }, h);
+        const s = await CR.seal(key, { genbo: G.map(strip), deleted: D, unknown: U, peers: PEERS, xfer: XFER, settings: st, cars: CARS, geo: GEO }, h);
         const text = JSON.stringify({ app: 'genbo-checker', v: 3, kind: 'backup', h, salt: CR.b64(salt), iter: CR.ITER, iv: CR.b64(s.iv), ct: CR.b64(s.ct) });
         closeSheet();
         await shareOrSave('原簿チェッカー_バックアップ_' + ymd() + '.genbo.json', text);
@@ -3790,8 +3841,10 @@ function restoreSheet(env) {
       setU(Array.isArray(j.unknown) ? j.unknown.filter(u => u && u.k) : []);
       if (Array.isArray(j.peers)) { const ix = new Set(PEERS.map(p => p.id)); j.peers.forEach(p => { if (p && p.id && p.ek && p.sk && !ix.has(p.id) && p.id !== vault.me.id) PEERS.push(p); }); persist('peers'); }
       mergeXfer(j.xfer);
+      if (Array.isArray(j.cars)) { CARS = j.cars.filter(c => c && typeof c === 'object' && c.id); persist('veh'); }
+      if (j.geo && typeof j.geo === 'object' && !Array.isArray(j.geo)) { GEO = j.geo; persist('geo'); }
       if (j.settings && typeof j.settings === 'object') { const keep = {}; SECRETS.forEach(k => { keep[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keep); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; saveS(); }
-      await Promise.all([saveG(), saveD(), persist('unk')]);
+      await Promise.all([saveG(), saveD(), persist('unk'), persist('veh'), persist('geo')]);
       location.reload();
     });
     setTimeout(() => $('#rsP', b).focus(), 50);
@@ -4240,13 +4293,368 @@ function renderScanAux() {
   const m = $('#oMan', o); if (m) m.addEventListener('click', () => manualSheet());
   const h = $('#oHint', o); if (h) h.addEventListener('click', () => { store.set(K.hint, 1); renderScanAux(); });
 }
+/* ---------- 地図（0.8）：原簿の家を、地理院タイルの地図に、居住・転居で分けて出す ----------
+   家の位置は3通り：配達先でスキャンしたときの場所（gps）・手で直した場所（hand）・住所から調べたおおよその場所（addr）。
+   位置は「住所（番地）ごと」に1つ。集合住宅の部屋はまとめて1つの印にする。位置は端末の中に暗号化して保存する（geo） */
+const GSI_TILE = 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', GSI_FIND = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
+const placeKey = p => (p.nums.length ? p.nums.join('-') : '?' + GC.tidy((p.units[0] && p.units[0].items[0] && p.units[0].items[0].addr) || '')) + '|' + GC.prep(p.town || '').replace(/\s+/g, '').slice(-4);
+const entryPlaceKey = e => { try { const p = GC.places([e])[0]; return p ? placeKey(p) : ''; } catch (x) { return ''; } };
+const geoDist = (a, b) => { const R = 6371e3, r = Math.PI / 180, dLa = (b.la - a.la) * r, dLo = (b.lo - a.lo) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(x))); };
+const fmtM = m => (m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km');
+const MAP = { m: null, lay: null, me: null, ring: null, fix: null, watch: null, pins: new Map(), fitted: false, pick: '', loading: null, nearAt: 0, nearFix: null, err: 0, want: false };
+let mFilter = 'all', geoT = 0;
+function geoDirty() { clearTimeout(geoT); geoT = setTimeout(() => persist('geo'), 800); if (cur === 'map') { drawPins(); renderNear(true); } }
+function geoPut(k, la, lo, src, acc) {
+  if (!k || !isFinite(la) || !isFinite(lo)) return false;
+  const o = GEO[k], now = Date.now();
+  if (src === 'gps' && o && o.src === 'hand') return false;   /* 手で直した場所は、スキャンで動かさない */
+  if (src === 'addr' && o && o.src !== 'addr') return false;
+  if (src === 'gps' && o && o.src === 'gps') {
+    if (geoDist(o, { la, lo }) > 150) return false;          /* 前の場所から大きく外れた1回は、まちがいとして使わない */
+    const n = Math.min(o.n || 1, 9); o.la = (o.la * n + la) / (n + 1); o.lo = (o.lo * n + lo) / (n + 1); o.n = n + 1; o.t = now;
+  } else GEO[k] = Object.assign({ la, lo, src, n: 1, t: now }, acc != null ? { acc: Math.round(acc) } : {});
+  geoDirty(); return true;
+}
+/* スキャンした場所を家の位置にする。すぐには入れずに控えておき、その場所から離れてから決める。
+   同じ場所で「ちがう家」を3軒以上読んだ（営業所での仕分けなど）ときは、どれも入れない。集合住宅は同じ家なので入れる */
+const GP = [];
+function geoNote(m) {
+  if (!S.geoRec || !m) return;
+  const f = MAP.fix; if (!f || Date.now() - f.t > 30000 || f.acc > 40) return;
+  const k = entryPlaceKey(m); if (!k) return;
+  GP.push({ k, la: f.la, lo: f.lo, acc: f.acc, t: Date.now() }); if (GP.length > 300) GP.shift();
+}
+function geoSettle(fix) {
+  if (!GP.length) return;
+  const now = Date.now(), keep = [], put = [];
+  for (const q of GP) {
+    if (now - q.t > 3600e3) continue;
+    if (geoDist(q, fix) <= 60) { keep.push(q); continue; }
+    const ks = new Set(GP.filter(x => geoDist(x, q) <= 30 && Math.abs(x.t - q.t) < 15 * 60e3).map(x => x.k));
+    if (ks.size <= 2) put.push(q);
+  }
+  GP.length = 0; keep.forEach(x => GP.push(x));
+  put.forEach(q => geoPut(q.k, q.la, q.lo, 'gps', q.acc));
+}
+function onFix(pos) {
+  const c = pos.coords, f = { la: c.latitude, lo: c.longitude, acc: c.accuracy || 999, t: Date.now() };
+  MAP.fix = f; MAP.err = 0;
+  geoSettle(f);
+  if (MAP.m && window.L) {
+    const ll = [f.la, f.lo];
+    if (!MAP.me) { MAP.me = L.marker(ll, { icon: L.divIcon({ className: '', html: '<span class="pin-me"></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), keyboard: false, zIndexOffset: 1000 }).addTo(MAP.m); MAP.ring = L.circle(ll, { radius: f.acc, color: '#1f5fd8', weight: 1, fillOpacity: .08, interactive: false }).addTo(MAP.m); }
+    else { MAP.me.setLatLng(ll); MAP.ring.setLatLng(ll).setRadius(f.acc); }
+    if (MAP.want) { MAP.want = false; MAP.m.setView(ll, Math.max(MAP.m.getZoom(), 17)); }
+  }
+  if (cur === 'map') renderNear(false);
+}
+function geoStart() {
+  if (MAP.watch != null || !navigator.geolocation) return;
+  try {
+    MAP.watch = navigator.geolocation.watchPosition(onFix, err => {
+      MAP.err = err.code;
+      if (err.code === 1) { geoStop(true); if (cur === 'map') { toast('位置情報が許可されていません。端末の設定で、このサイトの位置情報を許可してください'); renderNear(true); } }
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  } catch (e) { MAP.watch = null; }
+}
+function geoStop(force) {
+  if (!force && (cur === 'map' || (scanning && S.geoRec))) return;
+  if (MAP.watch != null) { try { navigator.geolocation.clearWatch(MAP.watch); } catch (e) {} }
+  MAP.watch = null;
+}
+function loadLeaflet() {
+  if (window.L && window.L.map) return Promise.resolve();
+  if (MAP.loading) return MAP.loading;
+  MAP.loading = new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.js';
+    s.onload = () => res(); s.onerror = () => { MAP.loading = null; s.remove(); rej(new Error('地図の部品を読み込めません')); };
+    document.head.appendChild(s);
+  });
+  return MAP.loading;
+}
+function placeStat(p) { let live = 0, moved = 0; p.units.forEach(u => u.items.forEach(e => { if (e.status === 'moved') moved++; else live++; })); return { live, moved }; }
+function placeHead(p) { let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr; return [addr, p.bldg].filter(Boolean).join(' '); }
+async function renderMap() {
+  const box = $('#mapBox');
+  $('#mRec').checked = !!S.geoRec;
+  try { await loadLeaflet(); }
+  catch (e) { box.innerHTML = '<p class="empty" style="padding:20px">地図の部品を読み込めませんでした。電波のよい所で、もう一度開いてください。</p>'; return; }
+  if (cur !== 'map') return;
+  if (!MAP.m) {
+    box.innerHTML = '';
+    MAP.m = L.map(box, { center: [35.45, 139.63], zoom: 12, maxZoom: 19, minZoom: 5, tap: true });
+    MAP.m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    L.tileLayer(GSI_TILE, { maxNativeZoom: 18, maxZoom: 19, minZoom: 5, crossOrigin: false, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(MAP.m);
+    MAP.lay = L.layerGroup().addTo(MAP.m);
+    MAP.m.on('click', ev => {
+      if (!MAP.pick) return;
+      const k = MAP.pick; MAP.pick = ''; box.classList.remove('picking');
+      GEO[k] = { la: ev.latlng.lat, lo: ev.latlng.lng, src: 'hand', n: 1, t: Date.now() }; geoDirty(); toast('位置を直しました');
+    });
+  }
+  setTimeout(() => { if (MAP.m) MAP.m.invalidateSize(); }, 0);
+  drawPins(); renderNear(true);
+  if (S.geoRec) geoStart();
+}
+function popEl(p, k) {
+  const g = GEO[k] || {}, d = document.createElement('div'); d.className = 'mpop';
+  let h = '<b>' + nw(placeHead(p)) + '</b><ul>';
+  for (const u of p.units) for (const e of u.items) {
+    const room = (p.mixed && u.bldgText ? u.bldgText + ' ' : '') + (u.room ? fmtRoom(u.room) : '');
+    h += '<li>' + (room ? esc(room) + '　' : '') + esc(e.name || '') + '<span class="st ' + (e.status === 'moved' ? 'moved">× 転居' : 'live">○ 居住') + '</span></li>';
+  }
+  h += '</ul><p class="src">' + (g.src === 'gps' ? '配達でスキャンした場所（' + (g.n || 1) + '回）' : g.src === 'hand' ? '手で直した場所' : '住所から調べたおおよその場所' + (g.lv === 1 ? '（丁目まで）' : '')) + '</p>' +
+    '<button type="button" class="btn" data-mv>位置を直す</button>';
+  d.innerHTML = h;
+  d.querySelector('[data-mv]').addEventListener('click', () => { MAP.m.closePopup(); MAP.pick = k; $('#mapBox').classList.add('picking'); toast('地図の、正しい場所を押してください'); });
+  return d;
+}
+function drawPins() {
+  if (!MAP.m) return;
+  MAP.lay.clearLayers(); MAP.pins = new Map();
+  const ps = GC.places(G), pts = [];
+  let n = 0, nNo = 0;
+  for (const p of ps) {
+    const k = placeKey(p), g = GEO[k];
+    if (!g) { if (p.nums.length) nNo++; continue; }
+    const st = placeStat(p);
+    if (mFilter === 'moved' && !st.moved) continue;
+    const cls = st.moved && st.live ? 'pin-mix' : st.moved ? 'pin-moved' : 'pin-live', mark = st.moved && st.live ? '△' : st.moved ? '×' : '○', cnt = p.units.length > 1 ? p.units.length : 0;
+    const icon = L.divIcon({ className: '', html: '<span class="pin ' + cls + (g.src === 'addr' ? ' pin-ap' : '') + '" style="position:relative">' + mark + (cnt ? '<i class="pin-n">' + cnt + '</i>' : '') + '</span>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] });
+    const mk = L.marker([g.la, g.lo], { icon, title: placeHead(p), zIndexOffset: st.moved ? 500 : 0 });
+    mk.bindPopup(() => popEl(p, k), { maxWidth: 300 });
+    mk.addTo(MAP.lay); MAP.pins.set(k, mk); pts.push([g.la, g.lo]); n++;
+  }
+  $('#mCount').textContent = n + 'か所' + (nNo ? '・位置なし ' + nNo + 'か所' : '');
+  const b = $('#mGeo'); b.hidden = !nNo; b.textContent = '住所から位置を調べる（' + nNo + 'か所）';
+  if (!MAP.fitted && pts.length) { MAP.fitted = true; if (pts.length === 1) MAP.m.setView(pts[0], 17); else MAP.m.fitBounds(pts, { padding: [30, 30], maxZoom: 17 }); }
+}
+function renderNear(force) {
+  const ul = $('#mNear'), f = MAP.fix;
+  if (!f) { ul.innerHTML = '<li class="empty">' + (MAP.err === 1 ? '位置情報が許可されていません。' : '「今いる場所」を押すと、近くの家が近い順に出ます。') + '</li>'; return; }
+  if (!force && MAP.nearFix && geoDist(MAP.nearFix, f) < 15 && Date.now() - MAP.nearAt < 10000) return;
+  MAP.nearFix = f; MAP.nearAt = Date.now();
+  const near = [];
+  for (const p of GC.places(G)) { const k = placeKey(p), g = GEO[k]; if (!g) continue; const d = geoDist(f, g); if (d <= 500) near.push({ p, k, d }); }
+  near.sort((a, b) => a.d - b.d);
+  if (!near.length) { ul.innerHTML = '<li class="empty">500m以内に、位置の分かる家はありません。</li>'; return; }
+  ul.innerHTML = near.slice(0, 15).map(x => { const st = placeStat(x.p); return '<li><button type="button" class="nr" data-k="' + esc(x.k) + '"><span class="nr-d">' + fmtM(x.d) + '</span><span class="nr-a">' + nw(placeHead(x.p)) + '</span><span class="nr-s ' + (st.moved ? 'moved">× 転居 ' + st.moved + '人' : 'live">○ 居住') + '</span></button></li>'; }).join('');
+  $$('.nr', ul).forEach(b => b.addEventListener('click', () => { const mk = MAP.pins.get(b.dataset.k); if (mk && MAP.m) { MAP.m.setView(mk.getLatLng(), Math.max(MAP.m.getZoom(), 18)); mk.openPopup(); window.scrollTo(0, 0); } }));
+}
+/* 住所から位置を調べる（国土地理院の住所検索）。送るのは住所（町名と番地）だけ。名前・建物名・部屋番号は送らない */
+function geoLookupSheet() {
+  const todo = GC.places(G).filter(p => p.nums.length && !GEO[placeKey(p)]);
+  if (!todo.length) { toast('位置の分からない住所はありません'); return; }
+  sheet('<h3>住所から位置を調べる</h3><p>位置の分からない ' + todo.length + 'か所を、国土地理院の住所検索で調べます。送るのは住所（町名と番地）だけで、名前・建物名・部屋番号は送りません。</p>' +
+    '<p class="note">分かるのは番地のあたりまでの、おおよその場所です（地図では点線の印）。配達でスキャンすると、その場所に置きかわります。この住所検索は国土地理院の地図サイト向けのもので、いつまで使えるかは決まっていません。</p>' +
+    '<p class="note" id="glOut" role="status"></p><div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="glGo">調べる</button></div>', b => {
+    let stop = false; onSheetClose = () => { stop = true; };
+    $('#glGo', b).addEventListener('click', async () => {
+      $('#glGo', b).disabled = true; const out = $('#glOut', b);
+      let ok = 0, ng = 0, i = 0;
+      for (const p of todo) {
+        if (stop) break;
+        i++; out.textContent = i + ' / ' + todo.length + ' か所目を調べています（見つかった ' + ok + '）';
+        const r = await geoFind(p);
+        if (r) { if (geoPut(placeKey(p), r.la, r.lo, 'addr')) { GEO[placeKey(p)].lv = r.lv; ok++; } } else ng++;
+        if (r === null && i === 1 && !navigator.onLine) break;
+        await sleep(350);
+      }
+      persist('geo');
+      if (!stop) { onSheetClose = null; closeSheet(); toast(ok + 'か所の位置が分かりました' + (ng ? '（分からなかった ' + ng + 'か所）' : '')); }
+      if (cur === 'map') { MAP.fitted = false; drawPins(); renderNear(true); }
+    });
+  });
+}
+async function geoFind(p) {
+  let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
+  const a0 = GC.parseAddr(addr, '', ''), q = (a0.town || '') + p.nums.join('-');
+  if (!a0.town || !/[市区郡]/.test(a0.town.slice(0, -1))) return null;   /* 市・区が書いていない住所は、ほかの町と取り違えるので調べない */
+  let arr = null;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(GSI_FIND + encodeURIComponent(q), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
+    clearTimeout(tm); if (!r.ok) return null; arr = await r.json();
+  } catch (e) { return null; }
+  if (!Array.isArray(arr)) return null;
+  let best = null;
+  for (const f of arr.slice(0, 10)) {
+    const c = f && f.geometry && f.geometry.coordinates, t = f && f.properties && f.properties.title;
+    if (!Array.isArray(c) || !t || !isFinite(c[0]) || !isFinite(c[1])) continue;
+    const a = GC.parseAddr(GC.canonAddr(String(t), '', '').addr, '', '');
+    if (!a.town || !GC.sameTown(a.town, a0.town)) continue;
+    let lv = 0; while (lv < p.nums.length && lv < a.nums.length && String(a.nums[lv]) === String(p.nums[lv])) lv++;
+    if (lv < a.nums.length) continue;                      /* 別の番地の結果 */
+    if (!lv && p.nums.length) continue;                    /* 町の真ん中だけの結果は使わない */
+    const hit = { la: Number(c[1]), lo: Number(c[0]), lv };
+    if (!best || lv > best.lv) best = hit; else if (lv === best.lv && geoDist(best, hit) > 2000) best.far = true;   /* 同じくらい合う結果が離れた場所にある：どちらか分からない */
+  }
+  return best && !best.far ? best : null;
+}
+$$('#mf button').forEach(b => b.addEventListener('click', () => { mFilter = b.dataset.f; $$('#mf button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawPins(); }));
+$('#mMe').addEventListener('click', () => { MAP.want = true; if (MAP.fix && MAP.m) { MAP.want = false; MAP.m.setView([MAP.fix.la, MAP.fix.lo], Math.max(MAP.m.getZoom(), 17)); } geoStop(true); geoStart(); renderNear(true); });
+$('#mGeo').addEventListener('click', geoLookupSheet);
+$('#mRec').addEventListener('change', e => { S.geoRec = e.target.checked; saveS(); if (S.geoRec) { geoStart(); toast('スキャンした場所を残します。位置情報の許可を求められたら「許可」を選んでください'); } else GP.length = 0; });
+
+/* ---------- 車両（0.8）：車検・点検・保険・リースの期限、オイル交換、走行距離、日常点検の記録 ---------- */
+const CAR_DATES = [['shaken', '車検'], ['tenken', '定期点検'], ['ins', '任意保険'], ['lease', 'リース']];
+const DAILY = ['ブレーキ（踏みしろ・きき）', '駐車ブレーキ（引きしろ）', 'タイヤ（空気圧・亀裂や傷・溝の深さ）', 'ライト・ウインカー（点灯・点滅・汚れや傷）', 'ブレーキ液の量', '冷却水の量', 'エンジンオイルの量', 'バッテリー液の量', 'ウォッシャー液の量・ワイパーのふき取り', 'エンジンのかかり具合・異音', '前の日に異常があった所'];
+const dayMs = 864e5;
+const parseDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0; };
+const fmtDay = s => { const t = parseDay(s); return t ? fmtDate(t) : ''; };
+const isoDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const addMonths = (ms, n) => { const d = new Date(ms); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.getTime(); };
+const kmFmt = n => Number(n || 0).toLocaleString('ja-JP');
+const saveCars = () => { persist('veh'); renderCarBadge(); };
+function carDues(c) {
+  const out = [], t0 = today0();
+  for (const [k, label] of CAR_DATES) {
+    const t = parseDay(c[k]); if (!t) continue;
+    const d = Math.round((t - t0) / dayMs);
+    if (d < 0) out.push({ lv: 'over', text: label + 'の期限が過ぎています（' + fmtDay(c[k]) + '）' });
+    else if (d <= 30) out.push({ lv: 'soon', text: label + 'まで、あと' + d + '日（' + fmtDay(c[k]) + '）' });
+  }
+  const every = Number(c.oilEvery) || 0, mon = Number(c.oilMon) || 0;
+  if (c.oilAt) {
+    const run = c.oilKm != null && c.km ? c.km - c.oilKm : null, due = mon ? addMonths(c.oilAt, mon) : 0, dd = due ? Math.round((due - t0) / dayMs) : null;
+    if ((every && run != null && run >= every) || (dd != null && dd < 0)) out.push({ lv: 'over', text: 'オイル交換の時期を過ぎています（前回から' + (run != null ? kmFmt(run) + 'km・' : '') + fmtDate(c.oilAt) + '）' });
+    else {
+      const why = [];
+      if (every && run != null && run >= every - 500) why.push('あと' + kmFmt(Math.max(0, every - run)) + 'km');
+      if (dd != null && dd <= 30) why.push(fmtDate(due) + 'まで');
+      if (why.length) out.push({ lv: 'soon', text: 'オイル交換がもうすぐです（' + why.join('・') + '）' });
+    }
+  }
+  return out;
+}
+const dailyToday = c => (c.log || []).find(l => l.k === 'daily' && l.t >= today0());
+function renderCarBadge() {
+  const n = CARS.reduce((a, c) => a + carDues(c).length, 0), b = $('#cBadge');
+  b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+}
+function carLog(c, l) { c.log = c.log || []; c.log.unshift(Object.assign({ t: Date.now(), by: S.by || '' }, l)); if (c.log.length > 500) c.log.length = 500; c.ub = Date.now(); }
+function renderCars() {
+  const ul = $('#cList');
+  $('#cCount').textContent = CARS.length ? CARS.length + '台' : '';
+  renderCarBadge();
+  if (!CARS.length) { ul.innerHTML = '<li class="empty">車はまだ登録されていません。「＋ 車を追加」で、車検や点検の期限を入れると、近くなったら知らせます。</li>'; return; }
+  ul.innerHTML = CARS.map(c => {
+    const dues = carDues(c), dt = dailyToday(c);
+    const lines = dues.map(d => '<li class="' + d.lv + '">' + (d.lv === 'over' ? '× ' : '△ ') + esc(d.text) + '</li>');
+    lines.push(dt ? '<li class="' + (dt.ng && dt.ng.length ? 'over">× 今日の点検：異常あり（' + esc(dt.ng.join('、')) + '）' : 'ok">○ 今日の点検：済み（' + esc(dt.by || '') + '）') + '</li>' : '<li>今日の点検：まだ</li>');
+    if (!dues.length) lines.push('<li class="ok">○ 近い期限はありません</li>');
+    return '<li class="car" data-id="' + esc(c.id) + '"><div class="car-h"><b>' + esc(c.name || '名前なし') + '</b>' + (c.plate ? '<span>' + esc(c.plate) + '</span>' : '') + (c.driver ? '<span class="mute">' + esc(c.driver) + '</span>' : '') + '</div>' +
+      '<div class="car-km">' + (c.km ? '走行 ' + kmFmt(c.km) + ' km（' + fmtDate(c.kmAt) + '）' : '走行距離はまだ入っていません') + '</div><ul class="dues">' + lines.join('') + '</ul>' +
+      '<div class="row wrap"><button type="button" class="btn' + (dt ? '' : ' pri') + '" data-a="daily">今日の点検</button><button type="button" class="btn" data-a="km">走行距離</button><button type="button" class="btn" data-a="oil">オイル交換した</button><button type="button" class="btn" data-a="more">記録・編集</button></div></li>';
+  }).join('');
+  $$('.car [data-a]', ul).forEach(b => b.addEventListener('click', () => { const c = CARS.find(x => x.id === b.closest('.car').dataset.id); if (!c) return; ({ daily: dailySheet, km: kmSheet, oil: oilSheet, more: carSheet })[b.dataset.a](c); }));
+}
+function kmField(c, id) { return '<label class="f"><span>メーターの距離（km）</span><input id="' + id + '" type="number" inputmode="numeric" min="0" max="2000000" step="1" placeholder="' + (c.km ? esc(String(c.km)) : '例 45210') + '"></label>'; }
+function readKm(b, id, c) {
+  const v = $('#' + id, b).value.trim(); if (!v) return { none: true };
+  const n = Math.round(Number(v)); if (!isFinite(n) || n < 0 || n > 2000000) return { bad: '距離は数字で入れてください' };
+  if (c.km && n < c.km && !$('#' + id, b).dataset.ok) { $('#' + id, b).dataset.ok = '1'; return { bad: '前に入れた ' + kmFmt(c.km) + 'km より少なくなっています。合っていれば、もう一度押してください' }; }
+  return { km: n };
+}
+function setKm(c, n) { c.km = n; c.kmAt = Date.now(); }
+function dailySheet(c) {
+  sheet('<h3>今日の点検　' + esc(c.name || '') + '</h3><p class="note">異常がなかった所に印を付けます。印のない所は「異常あり」として残します。</p>' +
+    '<div class="ck">' + DAILY.map((d, i) => '<label class="chk"><input type="checkbox" data-i="' + i + '">' + esc(d) + '</label>').join('') + '</div>' +
+    '<div class="row wrap"><button type="button" class="btn" id="dkAll">すべて異常なし</button></div>' + kmField(c, 'dkKm') +
+    '<label class="f"><span>メモ（異常の内容など）</span><input id="dkMemo" maxlength="200" autocomplete="off"></label><p class="lock-err" id="dkErr" role="alert"></p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="dkGo">記録する</button></div>', b => {
+    $('#dkAll', b).addEventListener('click', () => $$('.ck input', b).forEach(x => { x.checked = true; }));
+    $('#dkGo', b).addEventListener('click', () => {
+      const ng = $$('.ck input', b).filter(x => !x.checked).map(x => DAILY[+x.dataset.i]), memo = $('#dkMemo', b).value.trim(), km = readKm(b, 'dkKm', c), err = $('#dkErr', b);
+      if (km.bad) { err.textContent = km.bad; return; }
+      if (ng.length === DAILY.length && !memo) { err.textContent = '印が1つもありません。点検した所に印を付けてください'; return; }
+      if (km.km != null) setKm(c, km.km);
+      carLog(c, { k: 'daily', ng, memo, km: km.km != null ? km.km : undefined });
+      saveCars(); closeSheet(); renderCars(); toast(ng.length ? '異常ありで記録しました。管理者に伝えてください' : '点検を記録しました');
+    });
+  });
+}
+function kmSheet(c) {
+  sheet('<h3>走行距離　' + esc(c.name || '') + '</h3>' + kmField(c, 'kmV') + '<p class="lock-err" id="kmErr" role="alert"></p><div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="kmGo">記録する</button></div>', b => {
+    $('#kmGo', b).addEventListener('click', () => {
+      const km = readKm(b, 'kmV', c); if (km.none) { $('#kmErr', b).textContent = '距離を入れてください'; return; } if (km.bad) { $('#kmErr', b).textContent = km.bad; return; }
+      setKm(c, km.km); carLog(c, { k: 'km', km: km.km }); saveCars(); closeSheet(); renderCars(); toast('走行距離を記録しました');
+    });
+    setTimeout(() => { const x = $('#kmV', b); if (x) x.focus(); }, 50);
+  });
+}
+function oilSheet(c) {
+  sheet('<h3>オイル交換した　' + esc(c.name || '') + '</h3>' + kmField(c, 'olKm') + '<label class="f"><span>交換した日</span><input id="olD" type="date" value="' + isoDay(Date.now()) + '"></label><label class="chk"><input type="checkbox" id="olF">オイルフィルターも替えた</label><p class="lock-err" id="olErr" role="alert"></p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="olGo">記録する</button></div>', b => {
+    $('#olGo', b).addEventListener('click', () => {
+      const km = readKm(b, 'olKm', c), d = parseDay($('#olD', b).value), err = $('#olErr', b);
+      if (km.bad) { err.textContent = km.bad; return; } if (!d || d > Date.now()) { err.textContent = '交換した日を入れてください'; return; }
+      if (km.km != null) setKm(c, km.km);
+      c.oilAt = d; c.oilKm = km.km != null ? km.km : (c.km || null);
+      carLog(c, { k: 'oil', km: c.oilKm != null ? c.oilKm : undefined, memo: $('#olF', b).checked ? 'フィルターも交換' : '' });
+      saveCars(); closeSheet(); renderCars(); toast('オイル交換を記録しました');
+    });
+  });
+}
+const LOGK = { daily: '日常点検', km: '走行距離', oil: 'オイル交換', tenken: '定期点検', memo: 'メモ', shaken: '車検' };
+function carSheet(c) {
+  const isNew = !c;
+  c = c || { id: uid(), name: '', plate: '', driver: S.by || '', oilEvery: 5000, oilMon: 6, km: 0, log: [] };
+  const f = (k, label, type, ph) => '<label class="f"><span>' + label + '</span><input data-f="' + k + '" type="' + (type || 'text') + '"' + (type === 'number' ? ' inputmode="numeric" min="0" step="1"' : ' maxlength="40" autocomplete="off"') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(c[k] == null ? '' : c[k]) + '"></label>';
+  const log = (c.log || []).slice(0, 40).map(l => '<li>' + fmtTime(l.t) + '　' + esc(LOGK[l.k] || l.k) + (l.km != null ? '　' + kmFmt(l.km) + 'km' : '') + (l.k === 'daily' ? (l.ng && l.ng.length ? '　<span class="ng">異常あり：' + esc(l.ng.join('、')) + '</span>' : '　異常なし') : '') + (l.memo ? '　' + esc(l.memo) : '') + (l.by ? '　<span class="mute">' + esc(l.by) + '</span>' : '') + '</li>').join('');
+  sheet('<h3>' + (isNew ? '車を追加' : esc(c.name || '車')) + '</h3>' +
+    f('name', '名前', 'text', '例 1号車') + f('plate', 'ナンバー', 'text', '例 横浜 480 あ 12-34') + f('driver', 'いつも乗る人', 'text') +
+    f('shaken', '車検の満了日', 'date') + f('tenken', '次の定期点検の日', 'date') + f('ins', '任意保険の満了日', 'date') + f('lease', 'リースの満了日', 'date') +
+    f('oilEvery', 'オイル交換の間隔（km）', 'number') + f('oilMon', 'オイル交換の間隔（か月）', 'number') +
+    (isNew ? '' : '<div class="row wrap" style="margin:10px 0"><button type="button" class="btn" id="cTk">定期点検をした</button><button type="button" class="btn" id="cSk">車検を受けた</button></div><h4 style="margin-top:14px">記録</h4><ul class="clog">' + (log || '<li class="mute">まだ記録はありません</li>') + '</ul>') +
+    '<p class="lock-err" id="cErr" role="alert"></p><div class="row end wrap">' + (isNew ? '' : '<button type="button" class="btn danger" id="cDel">この車を消す</button>') + '<button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="cSave">保存する</button></div>', b => {
+    const take = () => { const o = {}; $$('[data-f]', b).forEach(x => { const k = x.dataset.f; o[k] = x.type === 'number' ? (x.value === '' ? '' : Math.max(0, Math.round(Number(x.value) || 0))) : x.value.trim(); }); return o; };
+    $('#cSave', b).addEventListener('click', () => {
+      const o = take(); if (!o.name && !o.plate) { $('#cErr', b).textContent = '名前かナンバーを入れてください'; return; }
+      Object.assign(c, o); c.ub = Date.now(); if (isNew) { c.at = Date.now(); CARS.push(c); }
+      saveCars(); closeSheet(); renderCars(); toast(isNew ? '車を追加しました' : '保存しました');
+    });
+    const done = (k, field, months, label) => {
+      const base = parseDay(c[field]) || Date.now(), next = isoDay(addMonths(Math.max(base, today0()), months));
+      $('[data-f="' + field + '"]', b).value = next;
+      carLog(c, { k, memo: label + '（次は ' + fmtDay(next) + ' にしました）' }); c[field] = next; saveCars(); renderCars();
+      toast('記録しました。次の日を ' + fmtDay(next) + ' にしました（ちがえば直して保存してください）');
+    };
+    if (!isNew) {
+      $('#cTk', b).addEventListener('click', () => done('tenken', 'tenken', 3, '定期点検'));
+      $('#cSk', b).addEventListener('click', () => done('shaken', 'shaken', 24, '車検'));
+      $('#cDel', b).addEventListener('click', async () => {
+        if (await ask('車を消す', (c.name || 'この車') + ' と、その記録をすべて消します。', '消す', true)) { CARS = CARS.filter(x => x !== c); saveCars(); renderCars(); toast('消しました'); }
+      });
+    }
+  });
+}
+function carsCSV() {
+  const rows = [['車', 'ナンバー', '日時', '記録', '走行距離(km)', '日常点検', '異常の箇所', 'メモ', '記録した人']];
+  for (const c of CARS) for (const l of (c.log || []).slice().reverse()) rows.push([c.name || '', c.plate || '', stamp(l.t), LOGK[l.k] || l.k, l.km != null ? String(l.km) : '', l.k === 'daily' ? (l.ng && l.ng.length ? '異常あり' : '異常なし') : '', (l.ng || []).join('、'), l.memo || '', l.by || '']);
+  rows.push([]); rows.push(['車', 'ナンバー', 'いつも乗る人', '車検の満了日', '次の定期点検', '任意保険の満了日', 'リースの満了日', '走行距離(km)', '前のオイル交換']);
+  for (const c of CARS) rows.push([c.name || '', c.plate || '', c.driver || '', c.shaken || '', c.tenken || '', c.ins || '', c.lease || '', c.km ? String(c.km) : '', c.oilAt ? fmtDate(c.oilAt) + (c.oilKm != null ? '・' + c.oilKm + 'km' : '') : '']);
+  return GC.toCSV(rows);
+}
+$('#cAdd').addEventListener('click', () => carSheet(null));
+$('#cExp').addEventListener('click', () => { if (!CARS.length) { toast('車がまだ登録されていません'); return; } saveText('車両の記録_' + ymd() + '.csv', carsCSV(), 'text/csv'); });
+/* 開いたときに1日1回だけ、期限の過ぎた・近い車を知らせる */
+function carNotice() {
+  const dues = CARS.reduce((a, c) => a + carDues(c).length, 0), day = ymd();
+  if (!dues || store.get('gc1.carday', '') === day) return;
+  store.set('gc1.carday', day);
+  toast('車検・点検などの期限が近い車があります（' + dues + '件）', { label: '車両を見る', fn: () => show('car') });
+}
+
 function show(v) {
   if (v !== 'scan' && scanning) stopScan(true);
   cur = v;
   document.body.classList.toggle('on-scan', v === 'scan');
   $$('.view').forEach(el => { el.hidden = el.id !== 'v-' + v; });
   $$('.tab').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  if (v === 'genbo') renderG(); else if (v === 'hist') renderH(); else if (v === 'set') renderS(); else renderScanAux();
+  if (v !== 'map') geoStop();
+  if (v === 'genbo') renderG(); else if (v === 'hist') renderH(); else if (v === 'set') renderS(); else if (v === 'map') renderMap(); else if (v === 'car') renderCars(); else renderScanAux();
   window.scrollTo(0, 0);
 }
 $$('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
@@ -4268,15 +4676,16 @@ ready.then(() => {
     if (cspKey() !== csp.key) { if (!once) { try { sessionStorage.setItem('gc1.cspfix', '1'); } catch (e) {} location.reload(); return; } }
     else if (once) { try { sessionStorage.removeItem('gc1.cspfix'); } catch (e) {} }
   }
-  syncSettings();
+  syncSettings(); renderCarBadge();
   if (cur === 'scan') renderScanAux(); else show(cur);
+  if (vault.on) setTimeout(carNotice, 1500);
   updCtrl();
   if (noKeep) toast('この開き方では、原簿を端末に保存できません（画面を閉じると消えます）');
   if (bootErr) sheet('<h3>原簿を読み込めませんでした</h3><p>端末に保存してある原簿を開けませんでした。アプリを一度閉じて、開き直してください。原簿は消えていません。</p><div class="row end"><button type="button" class="btn pri" id="bRe">開き直す</button></div>', b => { $('#bRe', b).addEventListener('click', () => location.reload()); });
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
