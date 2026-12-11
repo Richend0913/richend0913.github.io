@@ -464,7 +464,7 @@ body.on-map{overflow:hidden}
     <label class="f"><span>地図の絵</span><select data-k="mapBase"><option value="gsi">国土地理院（無料・電波が弱くても見られる）</option><option value="google">Googleマップ（APIキーが必要）</option></select></label>
     <label class="chk"><input type="checkbox" data-k="gGeo">ピンの場所もGoogleで調べる（Googleマップのときだけ。番地のピンが正確になります）</label>
     <p class="note">Googleマップにすると、地図の絵をGoogleから読みます。Googleの地図は端末に残せないので、電波がないときは国土地理院の地図になります。「ピンの場所もGoogleで調べる」は、キーで「Geocoding API」も使えるようにしたときだけ働きます（月1万回まで無料、超えた分はカードに請求。同じ住所は30日のあいだ調べ直しません）。作り方は「使い方」の「Googleマップを使う」にあります。</p>
-    <p class="note">場所を調べるときは、国土地理院（Googleで調べるときはGoogle）に町名と番地だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。Googleで調べた場所は、決まりにより30日で消して調べ直し、国土地理院の地図にしたときは使いません。</p>
+    <p class="note">場所を調べるときは、国土地理院（Googleで調べるときはGoogle）に町名と番地だけを送ります。地図を長押ししたときは、押した場所の住所を調べるために、その場所の緯度・経度だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。Googleで調べた場所は、決まりにより30日で消して調べ直し、国土地理院の地図にしたときは使いません。</p>
     <label class="f"><span>ナビに使う地図アプリ</span><select data-k="navApp"><option value="auto">端末に合わせる（iPhoneはマップ、ほかはGoogleマップ）</option><option value="google">Googleマップ</option><option value="apple">マップ（Apple）</option></select></label>
   </div>
   <div class="card" id="xCard">
@@ -573,7 +573,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.4</p>
+  <p class="small mute">原簿チェッカー 試作版 1.5</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -596,7 +596,7 @@ body.on-map{overflow:hidden}
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
-    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>配達証のない荷物は、地図の何もない所を長押し</b>すると、その場所に足せます（住所・名前は分かる分だけ）。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
+    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>配達証のない荷物は、地図の何もない所を長押し</b>すると、その場所に足せます（押した場所の住所を自動で入れます。名前などは分かる分だけ）。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
     <li><b>Googleマップを使う</b>　地図をGoogleマップの見た目にできます。キーはご自身で作ります（月1万回まで地図の表示は無料。超えた分はカードに請求）。<br>①Google Cloud（console.cloud.google.com）でプロジェクトを作る　②「お支払い」でカードを登録する　③「Maps JavaScript API」を有効にする　④「認証情報」でAPIキーを作り、「ウェブサイト」の制限に <b>https://richend0913.github.io/*</b> を入れ、使えるAPIを「Maps JavaScript API」だけにする　⑤「割り当て」で1日の地図の読み込みを300回ほどにする（月1万回を超えないように）　⑥このアプリの「設定」の「配達」にキーを貼り、「地図の絵」をGoogleマップにする。キーがまちがっているときや電波がないときは、国土地理院の地図に戻ります。<br>ピンの場所もGoogleで調べるときは、③で「Geocoding API」も有効にし、④の使えるAPIに「Geocoding API」も足して、設定の「ピンの場所もGoogleで調べる」に印を付けます（こちらも月1万回まで無料）。運転中は画面を操作しないでください。</li>
     <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
@@ -1405,7 +1405,7 @@ const csp = { on: false, hosts: [], key: '', skip: false };
   /* Googleマップを選んだときだけ、Googleが示す通信先を足す（Googleの地図はこの決まりがないと動かない。そのぶん守りは少しゆるくなる） */
   const gm = S.mapBase === 'google' ? GM_CSP : null;
   const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'" + (gm ? ' ' + gm.script : ''), "style-src 'self' 'unsafe-inline'" + (gm ? ' ' + gm.style : ''), "img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp" + (gm ? ' ' + gm.img : ''), "media-src 'self' blob: mediastream:",
-    "connect-src 'self' https://msearch.gsi.go.jp https://cyberjapandata.gsi.go.jp " + csp.hosts.join(' ') + (gm ? ' ' + gm.connect : ''), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].concat(gm ? ['font-src ' + gm.font, 'frame-src ' + gm.frame] : []).join('; ');
+    "connect-src 'self' https://msearch.gsi.go.jp https://mreversegeocoder.gsi.go.jp https://maps.gsi.go.jp https://cyberjapandata.gsi.go.jp " + csp.hosts.join(' ') + (gm ? ' ' + gm.connect : ''), "manifest-src 'self'", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].concat(gm ? ['font-src ' + gm.font, 'frame-src ' + gm.frame] : []).join('; ');
   try { const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = rule; document.head.appendChild(m); csp.on = true; csp.rule = rule; } catch (e) {}
 })();
 /* 決まりが止めたものを「動きの記録」に残す（何を止めたかと、相手のサイトだけ。中身は残さない） */
@@ -5319,6 +5319,71 @@ function holdBind(box) {
     stop(); MAP.holdAt = Date.now(); HOLD_UP = Date.now(); holdAdd(e.latlng);
   });
 }
+/* --- 押した場所の住所（逆引き）：Googleで調べる設定ならGoogle、それ以外は国土地理院（町名）＋住居表示の番号の点（番地） ---
+   送るのは押した場所の緯度・経度だけ。名前などは送らない */
+const GSI_REV = 'https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress', GSI_MUNI = 'https://maps.gsi.go.jp/js/muni.js';
+let MUNI = null;
+function muniName(cd) {
+  if (!MUNI) MUNI = fetch(GSI_MUNI, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(r => (r.ok ? r.text() : '')).then(t => {
+    const m = new Map(); const re = /\[\s*["']?(\d+)["']?\s*\]\s*=\s*["']([^"']*)["']/g; let x;
+    while ((x = re.exec(t))) { const f = x[2].split(','); if (f.length >= 4) m.set(String(Number(x[1])), (f[3] || '').replace(/[\s　]+/g, '')); }
+    return m;
+  }).catch(() => { MUNI = null; return new Map(); });
+  return MUNI.then(m => m.get(String(Number(cd))) || '');
+}
+async function gsiRev(ll) {
+  let j = null;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(GSI_REV + '?lat=' + ll.lat.toFixed(6) + '&lon=' + ll.lng.toFixed(6), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
+    clearTimeout(tm); if (r.ok) j = await r.json();
+  } catch (e) { j = null; }
+  const res = j && j.results; if (!res || !res.lv01Nm || res.lv01Nm === '－') return null;
+  let city = ''; try { city = await muniName(res.muniCd); } catch (e) { city = ''; }
+  const town = chomeFix(res.lv01Nm), cm = /^(.*?)([0-9]+)丁目$/.exec(town), base = cm ? cm[1] : town;
+  /* 住居表示の番号の点のうち、押した場所にいちばん近い点（30m以内）から、街区（番）と基礎番号（号）をとる */
+  let num = '';
+  try {
+    const z = 18, N = 1 << z, cx = Math.floor((ll.lng + 180) / 360 * N), r0 = ll.lat * Math.PI / 180, cy = Math.floor((1 - Math.log(Math.tan(r0) + 1 / Math.cos(r0)) / Math.PI) / 2 * N);
+    const jobs = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) jobs.push(jhjGet(cx + dx, cy + dy));
+    const all = [].concat(...(await Promise.all(jobs))), pt = { la: ll.lat, lo: ll.lng }; let best = null;
+    for (const f of all) {
+      const g = f && f.geometry, pr = (f && f.properties) || {}; if (!g || g.type !== 'Point') continue;
+      const ks = jhjNum(pr), gk = propOf(pr, /街区/); if (!ks || gk == null) continue;
+      const tn = propOf(pr, /町又は字|町字|町名/);
+      if (tn != null) { const t = chomeFix(tn); if (t !== town && !town.endsWith(t) && !t.endsWith(town)) continue; }   /* 別の町の点は使わない */
+      const d = geoDist({ la: g.coordinates[1], lo: g.coordinates[0] }, pt);
+      if (d <= 30 && (!best || d < best.d)) best = { d, gk: String(GC.prep(String(gk))).replace(/[^0-9]/g, ''), ks: String(ks).replace(/[^0-9]/g, '') };
+    }
+    if (best && best.gk && best.ks) num = best.gk + '-' + best.ks;
+  } catch (e) { num = ''; }
+  if (num) return { addr: city + (cm ? base + cm[2] + '-' : town) + num, bldg: '', full: 1 };
+  return { addr: city + town, bldg: '', full: 0 };
+}
+async function gRev(ll) {
+  let Geo = null;
+  try { await loadGM(); Geo = google.maps.importLibrary ? (await google.maps.importLibrary('geocoding')).Geocoder : google.maps.Geocoder; } catch (e) { return null; }
+  if (!Geo) return null;
+  let res = null;
+  try { res = await Promise.race([new Geo().geocode({ location: { lat: ll.lat, lng: ll.lng }, language: 'ja', region: 'jp' }), sleep(8000).then(() => { throw new Error('timeout'); })]); }
+  catch (e) { const c = String((e && (e.code || e.message)) || e); if (/REQUEST_DENIED|OVER_QUERY_LIMIT|OVER_DAILY_LIMIT/.test(c)) { GGEO_OFF = true; camLog('geo', 'Googleの住所検索をやめた ' + c); } return null; }
+  for (const r of ((res && res.results) || []).slice(0, 6)) {
+    const ty = r.types || []; if (!ty.some(t => t === 'premise' || t === 'street_address' || t === 'subpremise')) continue;
+    const loc = r.geometry && r.geometry.location; if (!loc) continue;
+    const la = typeof loc.lat === 'function' ? loc.lat() : loc.lat, lo = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
+    if (geoDist({ la, lo }, { la: ll.lat, lo: ll.lng }) > 60) continue;
+    const t = String(r.formatted_address || '').replace(/^日本[、,]\s*/, '').replace(/^〒?\s*[0-9０-９]{3}[-－ー−][0-9０-９]{4}\s*/, '').replace(/^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)/, '');
+    const a = GC.parseAddr(GC.canonAddr(t, '', '').addr, '', ''); if (!a.town || !a.nums.length) continue;
+    let bldg = '';
+    for (const c of r.address_components || []) if ((c.types || []).includes('premise') && !/^[0-9０-９\-－ー−]+$/.test(c.long_name || '')) bldg = c.long_name;
+    return { addr: a.town + a.nums.join('-'), bldg, full: 1 };
+  }
+  return null;
+}
+async function revAddr(ll) {
+  if (gOn()) { const g = await gRev(ll).catch(() => null); if (g) return g; }
+  return gsiRev(ll);
+}
 /* 押した場所の近く（25m以内）に、住所の分かっている家があれば、その住所を入れておく */
 function nearAddr(ll) {
   const pt = { la: ll.lat, lo: ll.lng }; let best = null;
@@ -5330,14 +5395,27 @@ function nearAddr(ll) {
 function holdAdd(ll) {
   if (S.vib && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
   const mk = L.circleMarker(ll, { radius: 10, color: '#111', weight: 3, fillColor: '#ffd43b', fillOpacity: 1, interactive: false }).addTo(MAP.m);
-  const nb = nearAddr(ll);
-  sheet('<h3>ここに荷物を追加</h3>' + (nb ? '<p class="note">近くの家の住所を入れました。ちがうときは直してください。</p>' : '<p class="note">名前や住所は、分かる分だけで大丈夫です。住所を入れると、原簿で転居などを確かめます。</p>') +
+  const nb0 = nearAddr(ll), nb = nb0 && nb0.d <= 8 ? nb0 : null;   /* 押した所にある、住所の分かっている家 */
+  sheet('<h3>ここに荷物を追加</h3><p class="note" id="haNote">' + (nb ? 'この家の住所を入れました。ちがうときは直してください。' : (navigator.onLine === false ? '名前や住所は、分かる分だけで大丈夫です。住所を入れると、原簿で転居などを確かめます。' : '押した場所の住所を調べています…')) + '</p>' +
     '<label class="f"><span>住所</span><input id="haA" autocomplete="off" value="' + esc(nb ? nb.addr : '') + '" placeholder="例 見本町1-2-3"></label>' +
     '<div class="grid2"><label class="f"><span>建物名</span><input id="haB" autocomplete="off" value="' + esc(nb ? nb.bldg : '') + '"></label><label class="f"><span>部屋番号</span><input id="haR" autocomplete="off"></label></div>' +
     '<label class="f"><span>名前</span><input id="haN" autocomplete="off"></label>' +
     '<label class="f"><span>配達希望の時間帯</span><select id="haS">' + SLOTS.map(x => '<option value="' + x[0] + '"' + (x[0] === '' ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="haGo">追加する</button></div>', b => {
     onSheetClose = () => { if (MAP.m) MAP.m.removeLayer(mk); };
+    if (!nb && navigator.onLine !== false) {
+      const A = $('#haA', b), B = $('#haB', b); let typedA = false, typedB = false;
+      A.addEventListener('input', () => { typedA = true; }); B.addEventListener('input', () => { typedB = true; });
+      revAddr(ll).then(r => {
+        if (!b.isConnected || !$('#haNote', b)) return;
+        if (!r && nb0) r = { addr: nb0.addr, bldg: nb0.bldg, full: 1, near: 1 };
+        const note = $('#haNote', b);
+        if (!r) { note.textContent = '押した場所の住所が分かりませんでした。分かる分だけ入れてください。住所を入れると、原簿で転居などを確かめます。'; return; }
+        if (!typedA && !A.value) A.value = r.addr;
+        if (!typedB && !B.value && r.bldg) B.value = r.bldg;
+        note.textContent = r.near ? '近くの家の住所を入れました。ちがうときは直してください。' : r.full ? '押した場所の住所を入れました。ちがうときは直してください。' : '押した場所の町名を入れました。番地を足してください。';
+      }).catch(() => { const note = $('#haNote', b); if (note) note.textContent = '押した場所の住所が分かりませんでした。分かる分だけ入れてください。'; });
+    }
     $('#haGo', b).addEventListener('click', () => {
       const v = id => $(id, b).value.trim();
       const p = pkgAddAt(ll, { addr: v('#haA'), bldg: v('#haB'), room: v('#haR'), name: v('#haN'), slot: $('#haS', b).value });
@@ -5733,7 +5811,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, geoGPrune, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
