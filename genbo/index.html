@@ -250,6 +250,7 @@ body.veil>*{visibility:hidden}
 .pin-lb.mv{color:var(--moved);text-decoration:line-through}.mapbox.zn .pin-lb{display:block}
 .mapbox[data-kind=vt]{background:#f6f5f0}
 .mapbox.leaflet-container[data-kind=google]{background:#f6f5f0}.mapbox .gmap{position:absolute;inset:0;z-index:0;pointer-events:none}
+.mapview .mapbox{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .mapbox[data-kind=google] .leaflet-bottom{bottom:26px}
 .pin-me{width:18px;height:18px;border-radius:50%;background:var(--none);border:3px solid var(--w);box-shadow:0 0 0 2px var(--none)}
 .mpop{font:15px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;min-width:200px}.mpop b{font-size:16px}.mpop ul{list-style:none;margin:6px 0;padding:0;max-height:220px;overflow:auto}.mpop li{border-top:1px solid var(--g2);padding:4px 0}
@@ -571,7 +572,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.2</p>
+  <p class="small mute">原簿チェッカー 試作版 1.3</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -594,7 +595,7 @@ body.on-map{overflow:hidden}
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
-    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
+    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>配達証のない荷物は、地図の何もない所を長押し</b>すると、その場所に足せます（住所・名前は分かる分だけ）。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
     <li><b>Googleマップを使う</b>　地図をGoogleマップの見た目にできます。キーはご自身で作ります（月1万回まで地図の表示は無料。超えた分はカードに請求）。<br>①Google Cloud（console.cloud.google.com）でプロジェクトを作る　②「お支払い」でカードを登録する　③「Maps JavaScript API」を有効にする　④「認証情報」でAPIキーを作り、「ウェブサイト」の制限に <b>https://richend0913.github.io/*</b> を入れ、使えるAPIを「Maps JavaScript API」だけにする　⑤「割り当て」で1日の地図の読み込みを300回ほどにする（月1万回を超えないように）　⑥このアプリの「設定」の「配達」にキーを貼り、「地図の絵」をGoogleマップにする。キーがまちがっているときや電波がないときは、国土地理院の地図に戻ります。運転中は画面を操作しないでください。</li>
     <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
@@ -4174,7 +4175,7 @@ function addSamples() {
 }
 /* 原簿が変わったあと：表示・確認リスト・スキャン中の一覧を今の原簿でやり直す */
 function afterGChange() {
-  gVer++;
+  gVer++; setTimeout(genboGeoKick, 300);
   if (cur === 'genbo') renderG();
   if (fastList.length) {
     const keep = [];
@@ -4616,6 +4617,18 @@ const GSI_VT = 'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y
 const MAP_FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic","Meiryo",sans-serif';
 const MAP_ATTR_VT = '<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener">国土地理院最適化ベクトルタイル</a>・<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">住居表示住所（国土地理院）</a>';
 const MAP_ATTR_GM = '地図の絵：Google';
+/* Googleの地図から、お店・会社・学校などの印と名前を消す（建物の名前と道・駅・線路は残す） */
+const GM_STYLE = [
+  { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.attraction', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.government', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.medical', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.place_of_worship', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.school', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.sports_complex', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit.station.bus', stylers: [{ visibility: 'off' }] }
+];
 const MAP_ATTR_STD = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
 /* 地理院のタイルは、ズーム17用の形と16用の形が同じタイルに入っている（vt_flag17）。地理院の見本（MapLibre）のズームは、この地図より1小さい */
 const vtz = (z, f) => { const g = f.props.vt_flag17; if (g == null) return true; return z - 1 >= 17 ? g === 1 || g === 2 : g === 0 || g === 1; };
@@ -4763,7 +4776,7 @@ function gmBase() {
   const box = $('#mapBox');
   let div = box.querySelector('.gmap'); if (!div) { div = document.createElement('div'); div.className = 'gmap'; div.setAttribute('aria-hidden', 'true'); box.insertBefore(div, box.firstChild); }
   const c = MAP.m.getCenter();
-  MAP.gm = new google.maps.Map(div, { center: { lat: c.lat, lng: c.lng }, zoom: MAP.m.getZoom(), disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, isFractionalZoomEnabled: true, tilt: 0, heading: 0, mapTypeId: 'roadmap', backgroundColor: '#f6f5f0' });
+  MAP.gm = new google.maps.Map(div, { center: { lat: c.lat, lng: c.lng }, zoom: MAP.m.getZoom(), disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, isFractionalZoomEnabled: true, tilt: 0, heading: 0, mapTypeId: 'roadmap', backgroundColor: '#f6f5f0', styles: GM_STYLE });
   MAP.gmSync = () => { if (!MAP.gm || !MAP.m) return; const p = MAP.m.getCenter(); MAP.gm.moveCamera({ center: { lat: p.lat, lng: p.lng }, zoom: MAP.m.getZoom() }); };
   MAP.m.on('move zoom resize viewreset', MAP.gmSync);
   MAP.kind = 'google'; box.dataset.kind = 'google';
@@ -4804,16 +4817,18 @@ async function renderMap() {
     const zc = () => box.classList.toggle('zn', MAP.m.getZoom() >= 17); MAP.m.on('zoomend', zc); zc();
     MAP.lay = L.layerGroup().addTo(MAP.m);
     MAP.m.on('click', ev => {
+      if (Date.now() - (MAP.holdAt || 0) < 900) return;   /* 長押しで荷物を足したあとの「押した」は、無視する */
       if (!MAP.pick) { if (pSel && Date.now() - (MAP.dropAt || 0) > 600) pClose(); return; }
       const k = MAP.pick; MAP.pick = ''; box.classList.remove('picking');
       GEO[k] = { la: ev.latlng.lat, lo: ev.latlng.lng, src: 'hand', n: 1, t: Date.now() }; geoDirty(); toast('この場所にピンを立てました。次からこの場所に立ちます');
       if (MAPL === 'pkg') { pSel = k; pCard(k); drawPins(); }
     });
+    MAP.m.on('dragstart', () => { MAP.moved = true; }); holdBind(box);
     MAP.m.on('dragstart', () => { if (MAP.follow) { MAP.follow = false; $('#mMe').setAttribute('aria-pressed', 'false'); } });
     box.addEventListener('contextmenu', ev => ev.preventDefault());
   }
   setTimeout(() => { if (MAP.m) MAP.m.invalidateSize(); }, 0);
-  pkgPrune(); pkgChips(); drawPins(); renderNear(true); renderPkgBadge(); pkgGeoKick();
+  pkgPrune(); pkgChips(); drawPins(); renderNear(true); renderPkgBadge(); pkgGeoKick(); genboGeoKick();
   if (MAPL === 'pkg' && !MAP.fittedP && !pkgToday().some(p => GEO[p.k]) && MAP.fix) MAP.m.setView([MAP.fix.la, MAP.fix.lo], 17);
   if (S.geoRec) geoStart();
 }
@@ -4898,10 +4913,27 @@ function geoLookupSheet() {
     });
   });
 }
+/* 市・区の書いていない住所（原簿は町名から書く）を調べるときの手がかり：今いる場所 → これまでにピンを立てた家のまん中 → 見ている地図のまん中 */
+function geoRef() {
+  for (const f of [MAP.fix, MAP.fix0]) if (f && Date.now() - (f.t || 0) < 3 * 3600e3) return { la: f.la, lo: f.lo };
+  const all = Object.values(GEO).filter(g => g && isFinite(g.la) && isFinite(g.lo)), sure = all.filter(g => g.src !== 'addr'), use = sure.length ? sure : all;
+  if (use.length) { const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; return { la: mid(use.map(g => g.la)), lo: mid(use.map(g => g.lo)) }; }
+  if (MAP.m && MAP.moved) { const c = MAP.m.getCenter(); return { la: c.lat, lo: c.lng }; }
+  return null;
+}
+/* 手がかりが何もないとき：位置情報がもう許可されていれば、今いる場所を1回だけ読む（許可をたずねる画面は出さない） */
+async function refFix() {
+  if (geoRef() || !navigator.geolocation) return;
+  try { const st = await navigator.permissions.query({ name: 'geolocation' }); if (st.state !== 'granted') return; } catch (e) { return; }
+  await new Promise(res => navigator.geolocation.getCurrentPosition(pos => { MAP.fix0 = { la: pos.coords.latitude, lo: pos.coords.longitude, t: Date.now() }; res(); }, () => res(), { maximumAge: 600000, timeout: 8000 }));
+}
+const REF_M = 25000;   /* 市・区のない住所は、手がかりから25km以内の同じ町名だけを使う（同じ名前の町がその中に2つあれば、決めない） */
 async function geoFind(p) {
   let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
   const a0 = GC.parseAddr(addr, '', ''), q = (a0.town || '') + p.nums.join('-');
-  if (!a0.town || !/[市区郡]/.test(a0.town.slice(0, -1))) return null;   /* 市・区が書いていない住所は、ほかの町と取り違えるので調べない */
+  if (!a0.town) return null;
+  const noCity = !/[市区郡]/.test(a0.town.slice(0, -1)), ref = noCity ? geoRef() : null;
+  if (noCity && !ref) return null;   /* 市・区がなく、手がかりもないときは、ほかの町と取り違えるので調べない */
   let arr = null;
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
@@ -4919,6 +4951,7 @@ async function geoFind(p) {
     if (lv < a.nums.length) continue;                      /* 別の番地の結果 */
     if (!lv && p.nums.length) continue;                    /* 町の真ん中だけの結果は使わない */
     const hit = { la: Number(c[1]), lo: Number(c[0]), lv };
+    if (ref && geoDist(ref, hit) > REF_M) continue;
     if (!best || lv > best.lv) best = hit; else if (lv === best.lv && geoDist(best, hit) > 2000) best.far = true;   /* 同じくらい合う結果が離れた場所にある：どちらか分からない */
   }
   return best && !best.far ? best : null;
@@ -4938,7 +4971,7 @@ $('#mFind').addEventListener('click', findSheet);
 $$('#pSort button').forEach(b => b.addEventListener('click', () => { pSort = b.dataset.s; if (pSort === 'near' || pSort === 'route') geoStart(); pkgList(); }));
 $('#pMan').addEventListener('click', () => manualSheet());
 $('#pClr').addEventListener('click', pkgClearSheet);
-window.addEventListener('online', () => pkgGeoKick());
+window.addEventListener('online', () => { pkgGeoKick(); genboGeoKick(); });
 $('#mGeo').addEventListener('click', geoLookupSheet);
 $('#mRec').addEventListener('change', e => { S.geoRec = e.target.checked; saveS(); if (S.geoRec) { geoStart(); toast('スキャンした場所を残します。位置情報の許可を求められたら「許可」を選んでください'); } else GP.length = 0; });
 
@@ -4959,6 +4992,9 @@ function pkgPrune() {
   const lim = Date.now() - 7 * 864e5, n = PKG.length;
   PKG = PKG.filter(p => p && p.id && Math.max(p.t || 0, p.stT || 0) >= lim);   /* 7日より前の荷物は消す */
   if (PKG.length !== n) pkgSave();
+  const used = new Set(PKG.map(p => p.k)); let gone = 0;
+  Object.keys(GEO).forEach(k => { if (/^h:/.test(k) && !used.has(k)) { delete GEO[k]; gone++; } });
+  if (gone) persist('geo');
 }
 function renderPkgBadge() {
   const b = $('#pBadge'); if (!b) return;
@@ -4999,19 +5035,20 @@ function pkgChanged() { if (cur === 'map' && MAP.m) { drawPins(); pkgChips(); if
 function pkgGeoKick() {
   if (gq || !S.geoAuto || navigator.onLine === false) return;
   gq = (async () => {
-    {
+    { if (pkgToday().some(x => !GEO[x.k])) await refFix();
       for (let guard = 0; guard < 200; guard++) {
-        const now = Date.now(), p = pkgToday().find(x => !GEO[x.k] && !(x.gf && now - x.gf < 10 * 60e3));
+        const now = Date.now(), p = pkgToday().find(x => !GEO[x.k] && !/^h:/.test(x.k) && !(GFAIL.get(x.k) && now - GFAIL.get(x.k) < 10 * 60e3));
         if (!p) break;
         const ok = await pkgLocate(p);
-        if (!ok) { PKG.forEach(x => { if (x.k === p.k) x.gf = now; }); if (navigator.onLine === false) break; }
+        if (ok) geoDirty(); else { GFAIL.set(p.k, now); if (navigator.onLine === false) break; }
         await sleep(250);
       }
     }
   })().catch(e => camLog('pkg', String(e && e.message || e))).finally(() => { gq = null; });
 }
-async function pkgLocate(p) {
-  const pl = pkgPlace(p); if (!pl || !pl.nums.length) return false;
+const pkgLocate = p => placeLocate(pkgPlace(p), p.k);
+async function placeLocate(pl, k) {
+  if (!pl || !pl.nums.length || !k) return false;
   const r = await geoFind(pl); if (!r) return false;
   let pt = { la: r.la, lo: r.lo }, lv = r.lv, jh = null;
   try { jh = await jhjFind(pt, pl, r.lv); } catch (e) { jh = null; }
@@ -5019,9 +5056,28 @@ async function pkgLocate(p) {
   let b = null;
   if (lv >= pl.nums.length) { try { b = await bldSnap(pt, jh ? 22 : 15); } catch (e) { b = null; } }   /* 番地まで分かったときだけ、近くの建物に合わせる */
   if (b) pt = b;
-  if (!geoPut(p.k, pt.la, pt.lo, b ? 'bld' : 'addr')) return !!GEO[p.k];
-  GEO[p.k].lv = lv; GEO[p.k].full = lv >= pl.nums.length ? 1 : 0;
+  if (!geoPut(k, pt.la, pt.lo, b ? 'bld' : 'addr')) return !!GEO[k];
+  GEO[k].lv = lv; GEO[k].full = lv >= pl.nums.length ? 1 : 0;
   return true;
+}
+/* 原簿に足した・直した家も、住所から自動で場所を調べる（この2週間に登録・変更した家だけ。1回に40か所まで） */
+const GFAIL = new Map();   /* 調べて分からなかった場所：10分は調べ直さない（端末を開き直すと忘れる） */
+let gq2 = null;
+function genboGeoKick() {
+  if (gq2 || !S.geoAuto || navigator.onLine === false) return;
+  gq2 = (async () => {
+    const lim = Date.now() - 14 * 864e5, todo = GC.places(G.filter(e => e.src !== 'サンプル' && (e.updatedAt || 0) >= lim)).filter(p => p.nums.length && !GEO[placeKey(p)]);
+    if (todo.length) await refFix();
+    let n = 0;
+    for (const pl of todo) {
+      const k = placeKey(pl), now = Date.now();
+      if (GEO[k] || (GFAIL.get(k) && now - GFAIL.get(k) < 10 * 60e3)) continue;
+      if (++n > 40) break;
+      const ok = await placeLocate(pl, k);
+      if (ok) geoDirty(); else { GFAIL.set(k, now); if (navigator.onLine === false) break; }
+      await sleep(350);
+    }
+  })().catch(e => camLog('geo', String(e && e.message || e))).finally(() => { gq2 = null; });
 }
 /* 漢数字の丁目を算用数字に（一丁目→1丁目、十二丁目→12丁目） */
 const kjN = s => { const d = '〇一二三四五六七八九'; if (/^[0-9]+$/.test(s)) return Number(s); let n = 0, t = 0; for (const c of s) { if (c === '十') { t = (t || 1) * 10; n += t; t = 0; } else { const i = d.indexOf(c); if (i < 0) return NaN; t = t * 10 + i; } } return n + t; };
@@ -5173,6 +5229,68 @@ function lpBind(mk, k) {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', ev => { if (Date.now() - (MAP.dropAt || 0) < 600) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   el.addEventListener('contextmenu', ev => ev.preventDefault());
+}
+/* --- 地図の何もない所を長押しすると、その場所に荷物を足す（配達証がない荷物や、読めなかった荷物のため） --- */
+function holdBind(box) {
+  let tm = 0, x0 = 0, y0 = 0; const on = new Set();
+  const stop = () => { clearTimeout(tm); tm = 0; };
+  box.addEventListener('pointerdown', ev => {
+    on.add(ev.pointerId); if (on.size > 1) { stop(); return; }   /* 2本指（寄せ引き）のときは足さない */
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const t = ev.target; if (!t || !t.closest || t.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup,.mtop,.mside,.mcard,.mdrawer') || MAP.pick || MAP.lifting) return;
+    x0 = ev.clientX; y0 = ev.clientY; const r = box.getBoundingClientRect(), cp = L.point(x0 - r.left, y0 - r.top); stop();
+    tm = setTimeout(() => { tm = 0; if (on.size !== 1 || MAP.lifting || !MAP.m) return; MAP.holdAt = Date.now(); holdAdd(MAP.m.containerPointToLatLng(cp)); }, 550);
+  });
+  box.addEventListener('pointermove', ev => { if (tm && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); });
+  const up = ev => { on.delete(ev.pointerId); stop(); };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  MAP.m.on('movestart zoomstart', stop);
+}
+/* 押した場所の近く（25m以内）に、住所の分かっている家があれば、その住所を入れておく */
+function nearAddr(ll) {
+  const pt = { la: ll.lat, lo: ll.lng }; let best = null;
+  const take = (k, addr, bldg) => { const g = GEO[k]; if (!g || !addr) return; const d = geoDist(g, pt); if (d <= 25 && (!best || d < best.d)) best = { d, addr, bldg: bldg || '' }; };
+  for (const p of pkgToday()) take(p.k, p.addr, p.bldg);
+  for (const e of G) { if (e.src === 'サンプル') continue; take(entryPlaceKey(e), e.addr, e.bldg); }
+  return best;
+}
+function holdAdd(ll) {
+  if (S.vib && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+  const mk = L.circleMarker(ll, { radius: 10, color: '#111', weight: 3, fillColor: '#ffd43b', fillOpacity: 1, interactive: false }).addTo(MAP.m);
+  const nb = nearAddr(ll);
+  sheet('<h3>ここに荷物を追加</h3>' + (nb ? '<p class="note">近くの家の住所を入れました。ちがうときは直してください。</p>' : '<p class="note">名前や住所は、分かる分だけで大丈夫です。住所を入れると、原簿で転居などを確かめます。</p>') +
+    '<label class="f"><span>住所</span><input id="haA" autocomplete="off" value="' + esc(nb ? nb.addr : '') + '" placeholder="例 永田東2-16-5"></label>' +
+    '<div class="grid2"><label class="f"><span>建物名</span><input id="haB" autocomplete="off" value="' + esc(nb ? nb.bldg : '') + '"></label><label class="f"><span>部屋番号</span><input id="haR" autocomplete="off"></label></div>' +
+    '<label class="f"><span>名前</span><input id="haN" autocomplete="off"></label>' +
+    '<label class="f"><span>配達希望の時間帯</span><select id="haS">' + SLOTS.map(x => '<option value="' + x[0] + '"' + (x[0] === '' ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="haGo">追加する</button></div>', b => {
+    onSheetClose = () => { if (MAP.m) MAP.m.removeLayer(mk); };
+    $('#haGo', b).addEventListener('click', () => {
+      const v = id => $(id, b).value.trim();
+      const p = pkgAddAt(ll, { addr: v('#haA'), bldg: v('#haB'), room: v('#haR'), name: v('#haN'), slot: $('#haS', b).value });
+      closeSheet();
+      if (p) { if (MAPL !== 'pkg') setLayer('pkg'); pSel = p.k; pkgChanged(); pCard(p.k); drawPins(); }
+    });
+  });
+}
+function pkgAddAt(ll, f) {
+  const now = Date.now(), day = dayOf(now);
+  let k = f.addr ? entryPlaceKey(GC.prepEntry(pkgEntry(f))) : '';
+  if (!k) k = 'h:' + uid();
+  const same = PKG.find(x => x.day === day && x.k === k && x.name === f.name && roomKey(x.room) === roomKey(f.room));
+  let res = null;
+  if (f.addr) { const read = { postal: '', address: f.addr, building: f.bldg, room: f.room, name: f.name, sei: '', tracking: '', confidence: 1, engine: 'manual', note: '' }; try { res = decide(read); } catch (e) { res = null; } if (res && res.v === 'error') res = null; }
+  const g = GEO[k];
+  if (!g || geoDist(g, { la: ll.lat, lo: ll.lng }) > 30) GEO[k] = { la: ll.lat, lo: ll.lng, src: 'hand', n: 1, t: now };   /* 押した場所を、この住所の場所として覚える */
+  geoDirty();
+  if (same) { toast(same.no + '番の荷物として、もう入っています'); return same; }
+  const p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: f.name || '', postal: '', addr: f.addr || '', bldg: f.bldg || '', room: f.room || '', tracking: '', slot: f.slot || '', slotHand: f.slot ? 1 : 0, st: 'todo', by: S.by || '', hand: 1 };
+  if (res) Object.assign(p, { v: res.v, sub: res.sub || '', why: res.why || '', mStatus: res.m ? res.m.status : '', mId: res.m ? res.m.id : '' });
+  PKG.push(p); pkgSave();
+  const mv = p.v === 'moved' || p.mStatus === 'moved';
+  toast(p.no + '番の荷物を追加しました' + (mv ? '。原簿では転居です' : p.v === 'check' ? '。原簿と合わないので確かめてください' : ''));
+  if (mv && S.voice !== false) { try { announce(res, { name: p.name, room: p.room }); } catch (e) {} }
+  return p;
 }
 function pinMoved(k, ll) {
   const prev = GEO[k] ? Object.assign({}, GEO[k]) : null;
