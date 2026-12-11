@@ -462,8 +462,9 @@ body.on-map{overflow:hidden}
     <label class="chk"><input type="checkbox" data-k="mapNums">地図に番地の数字（住居表示の番号）を出す</label>
     <label class="f"><span>Google Maps APIキー（Googleの地図を使うときだけ）</span><input type="password" data-k="mapKey" autocomplete="off" placeholder="AIza…"></label>
     <label class="f"><span>地図の絵</span><select data-k="mapBase"><option value="gsi">国土地理院（無料・電波が弱くても見られる）</option><option value="google">Googleマップ（APIキーが必要）</option></select></label>
-    <p class="note">Googleマップにすると、地図の絵だけをGoogleから読みます。ピンの場所さがしは今までどおり国土地理院です。Googleの地図は端末に残せないので、電波がないときは国土地理院の地図になります。作り方は「使い方」の「Googleマップを使う」にあります。</p>
-    <p class="note">場所を調べるときは、国土地理院に町名と番地だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。</p>
+    <label class="chk"><input type="checkbox" data-k="gGeo">ピンの場所もGoogleで調べる（Googleマップのときだけ。番地のピンが正確になります）</label>
+    <p class="note">Googleマップにすると、地図の絵をGoogleから読みます。Googleの地図は端末に残せないので、電波がないときは国土地理院の地図になります。「ピンの場所もGoogleで調べる」は、キーで「Geocoding API」も使えるようにしたときだけ働きます（月1万回まで無料、超えた分はカードに請求。同じ住所は30日のあいだ調べ直しません）。作り方は「使い方」の「Googleマップを使う」にあります。</p>
+    <p class="note">場所を調べるときは、国土地理院（Googleで調べるときはGoogle）に町名と番地だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。Googleで調べた場所は、決まりにより30日で消して調べ直し、国土地理院の地図にしたときは使いません。</p>
     <label class="f"><span>ナビに使う地図アプリ</span><select data-k="navApp"><option value="auto">端末に合わせる（iPhoneはマップ、ほかはGoogleマップ）</option><option value="google">Googleマップ</option><option value="apple">マップ（Apple）</option></select></label>
   </div>
   <div class="card" id="xCard">
@@ -572,7 +573,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.3</p>
+  <p class="small mute">原簿チェッカー 試作版 1.4</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -596,7 +597,7 @@ body.on-map{overflow:hidden}
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
     <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>配達証のない荷物は、地図の何もない所を長押し</b>すると、その場所に足せます（住所・名前は分かる分だけ）。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
-    <li><b>Googleマップを使う</b>　地図をGoogleマップの見た目にできます。キーはご自身で作ります（月1万回まで地図の表示は無料。超えた分はカードに請求）。<br>①Google Cloud（console.cloud.google.com）でプロジェクトを作る　②「お支払い」でカードを登録する　③「Maps JavaScript API」を有効にする　④「認証情報」でAPIキーを作り、「ウェブサイト」の制限に <b>https://richend0913.github.io/*</b> を入れ、使えるAPIを「Maps JavaScript API」だけにする　⑤「割り当て」で1日の地図の読み込みを300回ほどにする（月1万回を超えないように）　⑥このアプリの「設定」の「配達」にキーを貼り、「地図の絵」をGoogleマップにする。キーがまちがっているときや電波がないときは、国土地理院の地図に戻ります。運転中は画面を操作しないでください。</li>
+    <li><b>Googleマップを使う</b>　地図をGoogleマップの見た目にできます。キーはご自身で作ります（月1万回まで地図の表示は無料。超えた分はカードに請求）。<br>①Google Cloud（console.cloud.google.com）でプロジェクトを作る　②「お支払い」でカードを登録する　③「Maps JavaScript API」を有効にする　④「認証情報」でAPIキーを作り、「ウェブサイト」の制限に <b>https://richend0913.github.io/*</b> を入れ、使えるAPIを「Maps JavaScript API」だけにする　⑤「割り当て」で1日の地図の読み込みを300回ほどにする（月1万回を超えないように）　⑥このアプリの「設定」の「配達」にキーを貼り、「地図の絵」をGoogleマップにする。キーがまちがっているときや電波がないときは、国土地理院の地図に戻ります。<br>ピンの場所もGoogleで調べるときは、③で「Geocoding API」も有効にし、④の使えるAPIに「Geocoding API」も足して、設定の「ピンの場所もGoogleで調べる」に印を付けます（こちらも月1万回まで無料）。運転中は画面を操作しないでください。</li>
     <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
@@ -1378,7 +1379,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { mapBase: 'gsi', mapKey: '', engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1688,7 +1689,7 @@ const ready = (async () => {
       G = arr(got[0]) || []; H = arr(got[1]) || []; D = arr(got[2]) || []; U = arr(got[3]) || [];
       PEERS = arr(await take('peers')) || []; XFER = arr(await take('xfer')) || [];
       CARS = arr(await take('veh')) || [];
-      { const g0 = await take('geo'); GEO = g0 && typeof g0 === 'object' && !Array.isArray(g0) ? g0 : {}; }
+      { const g0 = await take('geo'); GEO = g0 && typeof g0 === 'object' && !Array.isArray(g0) ? g0 : {}; if (geoGPrune()) persist('geo'); }
       PKG = (arr(await take('pkg')) || []).filter(x => x && typeof x === 'object' && x.id && x.k);
       { const m0 = await take('memo'); MEMO = m0 && typeof m0 === 'object' && !Array.isArray(m0) ? m0 : {}; }
     } catch (e) { bootErr = true; G = []; H = []; D = []; U = []; }   /* 保存の中身をほどけない：空の原簿のまま動かさない */
@@ -1837,7 +1838,8 @@ function sheet(html, mount) {
   if (mount) mount(b);
 }
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(false); } }
-$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+var HOLD_UP = 0;   /* 地図の長押しで指を離した時刻。離したときの「押した」で、出したばかりの画面を閉じない */
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && Date.now() - HOLD_UP > 500) closeSheet(); });
 function ask(title, body, ok, danger) {
   return new Promise(res => {
     sheet('<h3>' + esc(title) + '</h3><p>' + esc(body) + '</p><div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn ' + (danger ? 'danger' : 'pri') + '" id="aOk">' + esc(ok) + '</button></div>', b => {
@@ -4078,7 +4080,7 @@ function restoreSheet(env) {
       if (Array.isArray(j.peers)) { const ix = new Set(PEERS.map(p => p.id)); j.peers.forEach(p => { if (p && p.id && p.ek && p.sk && !ix.has(p.id) && p.id !== vault.me.id) PEERS.push(p); }); persist('peers'); }
       mergeXfer(j.xfer);
       if (Array.isArray(j.cars)) { CARS = j.cars.filter(c => c && typeof c === 'object' && c.id); persist('veh'); }
-      if (j.geo && typeof j.geo === 'object' && !Array.isArray(j.geo)) { GEO = j.geo; persist('geo'); }
+      if (j.geo && typeof j.geo === 'object' && !Array.isArray(j.geo)) { GEO = j.geo; geoGPrune(); persist('geo'); }
       if (Array.isArray(j.pkg)) { PKG = j.pkg.filter(x => x && typeof x === 'object' && x.id && x.k); persist('pkg'); }
       if (j.memo && typeof j.memo === 'object' && !Array.isArray(j.memo)) { MEMO = j.memo; persist('memo'); }
       if (j.settings && typeof j.settings === 'object') { const keep = {}; SECRETS.forEach(k => { keep[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keep); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; saveS(); }
@@ -4329,6 +4331,7 @@ function bindSettings() {
       if (!csp.skip && (k === 'csp' || ((k === 'engine' || k === 'oBase') && csp.on && extraHost() && csp.hosts.indexOf(extraHost()) < 0))) {
         toast(k === 'csp' ? '通信の制限を変えたので、開き直します' : 'AIの接続先を変えたので、開き直します'); setTimeout(() => location.reload(), 900);
       }
+      if (k === 'gGeo' && S.gGeo) { GGEO_OFF = false; setTimeout(() => { pkgGeoKick(); genboGeoKick(); }, 300); }
       if (k === 'mapBase' || (k === 'mapKey' && S.mapBase === 'google')) {
         toast(k === 'mapBase' ? '地図を切り替えたので、開き直します' : '地図のキーを変えたので、開き直します'); setTimeout(() => location.reload(), 900);
       }
@@ -4535,13 +4538,13 @@ const geoDist = (a, b) => { const R = 6371e3, r = Math.PI / 180, dLa = (b.la - a
 const fmtM = m => (m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km');
 const MAP = { m: null, lay: null, me: null, ring: null, fix: null, watch: null, pins: new Map(), fitted: false, pick: '', loading: null, vtLoading: null, base: null, nums: null, kind: '', nearAt: 0, nearFix: null, err: 0, want: false };
 let mFilter = 'all', geoT = 0;
-const GEO_RANK = { addr: 1, bld: 2, gps: 3, hand: 4 };
+const GEO_RANK = { addr: 1, bld: 2, gaddr: 2.5, gps: 3, hand: 4 };
 function geoDirty() { clearTimeout(geoT); geoT = setTimeout(() => persist('geo'), 800); if (cur === 'map') { drawPins(); renderNear(true); } }
 function geoPut(k, la, lo, src, acc) {
   if (!k || !isFinite(la) || !isFinite(lo)) return false;
   const o = GEO[k], now = Date.now();
   if (src === 'gps' && o && o.src === 'hand') return false;   /* 手で直した場所は、スキャンで動かさない */
-  if ((src === 'addr' || src === 'bld') && o && (GEO_RANK[o.src] || 0) > GEO_RANK[src]) return false;   /* 調べた場所は、スキャンした場所・手で直した場所を動かさない */
+  if ((src === 'addr' || src === 'bld' || src === 'gaddr') && o && (GEO_RANK[o.src] || 0) > GEO_RANK[src]) return false;   /* 調べた場所は、スキャンした場所・手で直した場所を動かさない */
   if (src === 'gps' && o && o.src === 'gps') {
     if (geoDist(o, { la, lo }) > 150) return false;          /* 前の場所から大きく外れた1回は、まちがいとして使わない */
     const n = Math.min(o.n || 1, 9); o.la = (o.la * n + la) / (n + 1); o.lo = (o.lo * n + lo) / (n + 1); o.n = n + 1; o.t = now;
@@ -4627,7 +4630,8 @@ const GM_STYLE = [
   { featureType: 'poi.place_of_worship', elementType: 'labels', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.school', elementType: 'labels', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.sports_complex', elementType: 'labels', stylers: [{ visibility: 'off' }] },
-  { featureType: 'transit.station.bus', stylers: [{ visibility: 'off' }] }
+  { featureType: 'transit.station.bus', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }
 ];
 const MAP_ATTR_STD = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
 /* 地理院のタイルは、ズーム17用の形と16用の形が同じタイルに入っている（vt_flag17）。地理院の見本（MapLibre）のズームは、この地図より1小さい */
@@ -4785,7 +4789,7 @@ function gmBase() {
 }
 /* Googleの地図が使えないと分かったら、国土地理院の地図に戻す */
 function gmFailed(msg) {
-  MAP.gmFail = true; camLog('map', 'Googleの地図をやめた');
+  MAP.gmFail = true; camLog('map', 'Googleの地図をやめた'); if (geoGPrune(true)) geoDirty();
   if (MAP.m && MAP.kind === 'google') {
     MAP.m.off('move zoom resize viewreset', MAP.gmSync); MAP.gm = null;
     const div = $('#mapBox').querySelector('.gmap'); if (div) div.remove();
@@ -4817,7 +4821,7 @@ async function renderMap() {
     const zc = () => box.classList.toggle('zn', MAP.m.getZoom() >= 17); MAP.m.on('zoomend', zc); zc();
     MAP.lay = L.layerGroup().addTo(MAP.m);
     MAP.m.on('click', ev => {
-      if (Date.now() - (MAP.holdAt || 0) < 900) return;   /* 長押しで荷物を足したあとの「押した」は、無視する */
+      if (Date.now() - (MAP.holdAt || 0) < 900 || Date.now() - HOLD_UP < 500) return;   /* 長押しで荷物を足したあとの「押した」は、無視する */
       if (!MAP.pick) { if (pSel && Date.now() - (MAP.dropAt || 0) > 600) pClose(); return; }
       const k = MAP.pick; MAP.pick = ''; box.classList.remove('picking');
       GEO[k] = { la: ev.latlng.lat, lo: ev.latlng.lng, src: 'hand', n: 1, t: Date.now() }; geoDirty(); toast('この場所にピンを立てました。次からこの場所に立ちます');
@@ -4927,6 +4931,51 @@ async function refFix() {
   try { const st = await navigator.permissions.query({ name: 'geolocation' }); if (st.state !== 'granted') return; } catch (e) { return; }
   await new Promise(res => navigator.geolocation.getCurrentPosition(pos => { MAP.fix0 = { la: pos.coords.latitude, lo: pos.coords.longitude, t: Date.now() }; res(); }, () => res(), { maximumAge: 600000, timeout: 8000 }));
 }
+/* Googleで調べた場所（gaddr）は、Googleの決まりで30日までしか残せず、Googleの地図の上でしか使えない */
+function geoGPrune(all) {
+  const lim = Date.now() - 30 * 864e5, off = all || S.mapBase !== 'google'; let n = 0;
+  for (const k of Object.keys(GEO)) { const g = GEO[k]; if (g && g.src === 'gaddr' && (off || (g.t || 0) < lim)) { delete GEO[k]; n++; } }
+  return n;
+}
+let GGEO_OFF = false;
+const gOn = () => S.gGeo && S.mapBase === 'google' && !!S.mapKey && !MAP.gmFail && !GGEO_OFF;
+/* Googleの住所検索（Geocoding）：町名と番地だけを送り、番地まで合う答えだけを使う */
+async function gFind(pl) {
+  let addr = ''; for (const u of pl.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
+  const a0 = GC.parseAddr(addr, '', ''); if (!a0.town || !pl.nums.length) return null;
+  const noCity = !/[市区郡]/.test(a0.town.slice(0, -1)), ref = geoRef();
+  if (noCity && !ref) return null;
+  let Geo = null;
+  try { await loadGM(); Geo = google.maps.importLibrary ? (await google.maps.importLibrary('geocoding')).Geocoder : google.maps.Geocoder; } catch (e) { return null; }
+  if (!Geo) return null;
+  const req = { address: a0.town + pl.nums.join('-'), region: 'jp', language: 'ja', componentRestrictions: { country: 'JP' } };
+  if (ref) req.bounds = { south: ref.la - 0.15, north: ref.la + 0.15, west: ref.lo - 0.18, east: ref.lo + 0.18 };
+  let res = null;
+  try {
+    res = await Promise.race([new Geo().geocode(req), sleep(8000).then(() => { throw new Error('timeout'); })]);
+  } catch (e) {
+    const c = String((e && (e.code || e.message)) || e);
+    if (/REQUEST_DENIED|OVER_QUERY_LIMIT|OVER_DAILY_LIMIT/.test(c)) {
+      GGEO_OFF = true; camLog('geo', 'Googleの住所検索をやめた ' + c);
+      toast(/REQUEST_DENIED/.test(c) ? 'Googleの住所検索が使えませんでした（キーで「Geocoding API」を使えるようにしてください）。国土地理院で調べます' : 'Googleの住所検索の回数が上限になりました。国土地理院で調べます');
+    }
+    return null;
+  }
+  const arr = (res && res.results) || []; let best = null;
+  for (const r of arr.slice(0, 5)) {
+    const loc = r && r.geometry && r.geometry.location; if (!loc) continue;
+    const la = typeof loc.lat === 'function' ? loc.lat() : loc.lat, lo = typeof loc.lng === 'function' ? loc.lng() : loc.lng; if (!isFinite(la) || !isFinite(lo)) continue;
+    const t = String(r.formatted_address || '').replace(/^日本[、,]\s*/, '').replace(/^〒?\s*[0-9０-９]{3}[-－ー−][0-9０-９]{4}\s*/, '');
+    const a = GC.parseAddr(GC.canonAddr(t, '', '').addr, '', '');
+    if (!a.town || !GC.sameTown(a.town, a0.town)) continue;
+    let lv = 0; while (lv < pl.nums.length && lv < a.nums.length && String(a.nums[lv]) === String(pl.nums[lv])) lv++;
+    if (lv < pl.nums.length || lv < a.nums.length) continue;   /* 番地の最後まで同じ答えだけ */
+    const hit = { la: Number(la), lo: Number(lo) };
+    if (ref && geoDist(ref, hit) > REF_M) continue;
+    if (!best) best = hit; else if (geoDist(best, hit) > 300) best.far = true;
+  }
+  return best && !best.far ? best : null;
+}
 const REF_M = 25000;   /* 市・区のない住所は、手がかりから25km以内の同じ町名だけを使う（同じ名前の町がその中に2つあれば、決めない） */
 async function geoFind(p) {
   let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
@@ -5035,9 +5084,9 @@ function pkgChanged() { if (cur === 'map' && MAP.m) { drawPins(); pkgChips(); if
 function pkgGeoKick() {
   if (gq || !S.geoAuto || navigator.onLine === false) return;
   gq = (async () => {
-    { if (pkgToday().some(x => !GEO[x.k])) await refFix();
+    { if (pkgToday().some(x => geoWant(x.k))) await refFix();
       for (let guard = 0; guard < 200; guard++) {
-        const now = Date.now(), p = pkgToday().find(x => !GEO[x.k] && !/^h:/.test(x.k) && !(GFAIL.get(x.k) && now - GFAIL.get(x.k) < 10 * 60e3));
+        const now = Date.now(), p = pkgToday().find(x => geoWant(x.k) && !/^h:/.test(x.k) && !(GFAIL.get(x.k) && now - GFAIL.get(x.k) < 10 * 60e3));
         if (!p) break;
         const ok = await pkgLocate(p);
         if (ok) geoDirty(); else { GFAIL.set(p.k, now); if (navigator.onLine === false) break; }
@@ -5049,6 +5098,11 @@ function pkgGeoKick() {
 const pkgLocate = p => placeLocate(pkgPlace(p), p.k);
 async function placeLocate(pl, k) {
   if (!pl || !pl.nums.length || !k) return false;
+  if (gOn()) {
+    let g = null; try { g = await gFind(pl); } catch (e) { g = null; }
+    if (g) { if (geoPut(k, g.la, g.lo, 'gaddr')) { GEO[k].lv = pl.nums.length; GEO[k].full = 1; } return !!GEO[k]; }
+    if (GEO[k]) { GEO[k].gt = Date.now(); return true; }   /* Googleで分からなかった：国土地理院で調べた場所のまま */
+  }
   const r = await geoFind(pl); if (!r) return false;
   let pt = { la: r.la, lo: r.lo }, lv = r.lv, jh = null;
   try { jh = await jhjFind(pt, pl, r.lv); } catch (e) { jh = null; }
@@ -5057,21 +5111,22 @@ async function placeLocate(pl, k) {
   if (lv >= pl.nums.length) { try { b = await bldSnap(pt, jh ? 22 : 15); } catch (e) { b = null; } }   /* 番地まで分かったときだけ、近くの建物に合わせる */
   if (b) pt = b;
   if (!geoPut(k, pt.la, pt.lo, b ? 'bld' : 'addr')) return !!GEO[k];
-  GEO[k].lv = lv; GEO[k].full = lv >= pl.nums.length ? 1 : 0;
+  GEO[k].lv = lv; GEO[k].full = lv >= pl.nums.length ? 1 : 0; if (gOn()) GEO[k].gt = Date.now();
   return true;
 }
 /* 原簿に足した・直した家も、住所から自動で場所を調べる（この2週間に登録・変更した家だけ。1回に40か所まで） */
+const geoWant = k => { const g = GEO[k]; return !g || (gOn() && (g.src === 'addr' || g.src === 'bld') && !g.gt); };   /* まだ場所がない、またはGoogleでまだ調べていない */
 const GFAIL = new Map();   /* 調べて分からなかった場所：10分は調べ直さない（端末を開き直すと忘れる） */
 let gq2 = null;
 function genboGeoKick() {
   if (gq2 || !S.geoAuto || navigator.onLine === false) return;
   gq2 = (async () => {
-    const lim = Date.now() - 14 * 864e5, todo = GC.places(G.filter(e => e.src !== 'サンプル' && (e.updatedAt || 0) >= lim)).filter(p => p.nums.length && !GEO[placeKey(p)]);
+    const lim = Date.now() - 14 * 864e5, todo = GC.places(G.filter(e => e.src !== 'サンプル' && (e.updatedAt || 0) >= lim)).filter(p => p.nums.length && geoWant(placeKey(p)));
     if (todo.length) await refFix();
     let n = 0;
     for (const pl of todo) {
       const k = placeKey(pl), now = Date.now();
-      if (GEO[k] || (GFAIL.get(k) && now - GFAIL.get(k) < 10 * 60e3)) continue;
+      if (!geoWant(k) || (GFAIL.get(k) && now - GFAIL.get(k) < 10 * 60e3)) continue;
       if (++n > 40) break;
       const ok = await placeLocate(pl, k);
       if (ok) geoDirty(); else { GFAIL.set(k, now); if (navigator.onLine === false) break; }
@@ -5232,19 +5287,37 @@ function lpBind(mk, k) {
 }
 /* --- 地図の何もない所を長押しすると、その場所に荷物を足す（配達証がない荷物や、読めなかった荷物のため） --- */
 function holdBind(box) {
-  let tm = 0, x0 = 0, y0 = 0; const on = new Set();
+  const TOL = 18; let tm = 0, x0 = 0, y0 = 0, ll0 = null, fired = false, multi = false; const ptrs = new Set();
   const stop = () => { clearTimeout(tm); tm = 0; };
+  const bad = t => !t || !t.closest || !!t.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup,.mtop,.mside,.mcard,.mdrawer') || !!MAP.pick || !!MAP.lifting;
+  const fire = () => { tm = 0; if (multi || MAP.lifting || !MAP.m || !ll0) return; fired = true; MAP.holdAt = Date.now(); holdAdd(ll0); };
+  const begin = (x, y, t) => {
+    if (tm || multi || bad(t) || !MAP.m) return;   /* 指（タッチ）とポインターの両方から来るので、先に来たほうだけで始める */
+    const r = box.getBoundingClientRect(); x0 = x; y0 = y; fired = false;
+    ll0 = MAP.m.containerPointToLatLng(L.point(x - r.left, y - r.top));   /* 押した瞬間の場所を使う（指の揺れで地図が少し動いても、ずれない） */
+    tm = setTimeout(fire, 550);
+  };
+  const move = (x, y) => { if (tm && Math.hypot(x - x0, y - y0) > TOL) stop(); };
+  const end = () => { stop(); if (fired) { HOLD_UP = Date.now(); fired = false; } };
   box.addEventListener('pointerdown', ev => {
-    on.add(ev.pointerId); if (on.size > 1) { stop(); return; }   /* 2本指（寄せ引き）のときは足さない */
+    ptrs.add(ev.pointerId); if (ptrs.size > 1) { multi = true; stop(); return; }   /* 2本指（寄せ引き）のときは足さない */
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    const t = ev.target; if (!t || !t.closest || t.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup,.mtop,.mside,.mcard,.mdrawer') || MAP.pick || MAP.lifting) return;
-    x0 = ev.clientX; y0 = ev.clientY; const r = box.getBoundingClientRect(), cp = L.point(x0 - r.left, y0 - r.top); stop();
-    tm = setTimeout(() => { tm = 0; if (on.size !== 1 || MAP.lifting || !MAP.m) return; MAP.holdAt = Date.now(); holdAdd(MAP.m.containerPointToLatLng(cp)); }, 550);
+    begin(ev.clientX, ev.clientY, ev.target);
   });
-  box.addEventListener('pointermove', ev => { if (tm && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); });
-  const up = ev => { on.delete(ev.pointerId); stop(); };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
-  MAP.m.on('movestart zoomstart', stop);
+  box.addEventListener('pointermove', ev => move(ev.clientX, ev.clientY));
+  box.addEventListener('pointerup', ev => { ptrs.delete(ev.pointerId); if (!ptrs.size) multi = false; end(); });
+  box.addEventListener('pointercancel', ev => { ptrs.delete(ev.pointerId); if (!ptrs.size) multi = false; if (ev.pointerType !== 'touch') end(); });   /* iPhoneは指のときに途中で取り消しを送ることがあるので、指はタッチのほうで見る */
+  box.addEventListener('touchstart', ev => { if (ev.touches.length > 1) { multi = true; stop(); return; } const t = ev.touches[0]; begin(t.clientX, t.clientY, ev.target); }, { passive: true });
+  box.addEventListener('touchmove', ev => { if (ev.touches.length > 1) { multi = true; stop(); return; } const t = ev.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
+  box.addEventListener('touchend', ev => { const f = fired; if (!ev.touches.length) { multi = false; ptrs.clear(); } end(); if (f && ev.cancelable) ev.preventDefault(); }, { passive: false });   /* 足す画面を出したあとは、離したときの「押した」を出さない */
+  box.addEventListener('touchcancel', ev => { if (!ev.touches.length) { multi = false; ptrs.clear(); } end(); }, { passive: true });
+  MAP.m.on('zoomstart', stop);
+  /* 地図の部品（Leaflet）も、iPhoneの長押しを「右クリック」として知らせる。こちらで出せなかったときの予備にする */
+  MAP.m.on('contextmenu', e => {
+    if (Date.now() - (MAP.holdAt || 0) < 1500 || MAP.pick || MAP.lifting) return;
+    const t = e.originalEvent && e.originalEvent.target; if (t && bad(t)) return;
+    stop(); MAP.holdAt = Date.now(); HOLD_UP = Date.now(); holdAdd(e.latlng);
+  });
 }
 /* 押した場所の近く（25m以内）に、住所の分かっている家があれば、その住所を入れておく */
 function nearAddr(ll) {
@@ -5259,7 +5332,7 @@ function holdAdd(ll) {
   const mk = L.circleMarker(ll, { radius: 10, color: '#111', weight: 3, fillColor: '#ffd43b', fillOpacity: 1, interactive: false }).addTo(MAP.m);
   const nb = nearAddr(ll);
   sheet('<h3>ここに荷物を追加</h3>' + (nb ? '<p class="note">近くの家の住所を入れました。ちがうときは直してください。</p>' : '<p class="note">名前や住所は、分かる分だけで大丈夫です。住所を入れると、原簿で転居などを確かめます。</p>') +
-    '<label class="f"><span>住所</span><input id="haA" autocomplete="off" value="' + esc(nb ? nb.addr : '') + '" placeholder="例 永田東2-16-5"></label>' +
+    '<label class="f"><span>住所</span><input id="haA" autocomplete="off" value="' + esc(nb ? nb.addr : '') + '" placeholder="例 見本町1-2-3"></label>' +
     '<div class="grid2"><label class="f"><span>建物名</span><input id="haB" autocomplete="off" value="' + esc(nb ? nb.bldg : '') + '"></label><label class="f"><span>部屋番号</span><input id="haR" autocomplete="off"></label></div>' +
     '<label class="f"><span>名前</span><input id="haN" autocomplete="off"></label>' +
     '<label class="f"><span>配達希望の時間帯</span><select id="haS">' + SLOTS.map(x => '<option value="' + x[0] + '"' + (x[0] === '' ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' +
@@ -5660,7 +5733,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, geoGPrune, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
