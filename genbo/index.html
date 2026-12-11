@@ -165,6 +165,7 @@ body:not(.scanning) .ring{display:none}
 .item.mei{width:auto;display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border:2px solid var(--k);border-radius:var(--r);font-size:19px;font-weight:700}
 .hh-add.in{display:block;margin:10px 0 2px}
 .pend{display:flex;align-items:center;gap:10px;border:2px solid var(--k);border-radius:var(--r);padding:10px 12px;margin:10px 0}
+.rml{max-height:52vh;overflow:auto;margin:8px 0}.rmi{padding:10px 0;border-bottom:1px solid var(--g2)}.rmi .chk{align-items:flex-start}.rmi s{color:var(--g4);font-size:14px}.rmi b{font-size:17px}.rmw{color:#b3261e;font-size:13px;font-weight:700}
 .pend div{flex:1 1 auto;display:grid;gap:2px}.pend span{font-size:14px;color:var(--g4)}.pend .btn{flex:none}
 /* 設定：区切り線で分けた章 */
 .card{border-top:3px solid var(--k);padding:14px 0 6px;margin:22px 0 0}.card h3{margin:0 0 8px;font-size:22px;font-weight:900}.card h4{font-size:16px;margin:16px 0 4px}
@@ -374,6 +375,7 @@ body.on-map{overflow:hidden}
   <div class="vh"><h2>原簿</h2><span class="pill" id="gCount"></span></div>
   <div class="gbar"><button type="button" class="btn pri" id="gAdd">＋ 追加</button><button type="button" class="btn" id="gExp">渡す</button><button type="button" class="btn" id="gImp">受け取る</button></div>
   <div id="gPend"></div>
+  <div id="gRoma"></div>
   <div class="tools">
     <input id="gq" type="search" placeholder="名前・住所でさがす" autocomplete="off">
     <div class="row wrap"><div class="seg" id="gf"><button type="button" data-f="all" aria-pressed="true">すべて</button><button type="button" data-f="live" aria-pressed="false">居住</button><button type="button" data-f="moved" aria-pressed="false">転居</button></div></div>
@@ -454,6 +456,7 @@ body.on-map{overflow:hidden}
     <h3>配達（荷物と地図）</h3>
     <label class="chk"><input type="checkbox" data-k="pkgAdd">読んだ配達証を「今日の荷物」に入れて、地図にピンを立てる</label>
     <label class="chk"><input type="checkbox" data-k="geoAuto">ピンの場所を、住所から自動で調べる</label>
+    <label class="chk"><input type="checkbox" data-k="mapNums">地図に番地の数字（住居表示の番号）を出す</label>
     <p class="note">場所を調べるときは、国土地理院に町名と番地だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。</p>
     <label class="f"><span>ナビに使う地図アプリ</span><select data-k="navApp"><option value="auto">端末に合わせる（iPhoneはマップ、ほかはGoogleマップ）</option><option value="google">Googleマップ</option><option value="apple">マップ（Apple）</option></select></label>
   </div>
@@ -563,7 +566,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.0</p>
+  <p class="small mute">原簿チェッカー 試作版 1.1</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -586,7 +589,7 @@ body.on-map{overflow:hidden}
     <li><b>原簿を足す</b>　「原簿」の「＋ 追加」は住所と名前だけ。住所は町名から（県や市は不要）。続けて登録するときは番地だけでも入ります。「2丁目16番5号」「2-16-5」「2 16 5」のどれで書いても、同じ形（2-16-5）にそろえて登録し、同じ住所の人は1つの世帯にまとめます。家族は「＋ 人を追加」で名前だけ足せます。</li>
     <li><b>原簿を見る</b>　一覧は住所ごとです。戸建てなどは、住所の下に家族がそのまま並びます（同じ姓は1回だけ書いて、名を並べます。姓のちがう同居の人は別の行）。集合住宅は、住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出ます。「ハイツA 201」と「ハイツ A201」のような書き方のちがいは、同じ部屋として1つにまとめます。名前や住所でさがすと、見つかった所がそのまま開きます。</li>
     <li><b>完了した配達証で登録する</b>　上の切り替えを「登録」にして、配達が完了した配達証を読むと、宛先を「居住」で原簿に入れます（「＋ 登録」）。もう入っている人は「登録済み」。読みがはっきりしない・転送や還付の印がある・原簿では転居になっている・原簿の人と名前が少しだけちがう、というときは自動では入れずに「要確認」で止めます。まちがえたら札の「登録を取り消す」。終わったら「判定」に戻してください。</li>
-    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路・住居表示の番地のデータで描いています。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
+    <li><b>地図で配達する</b>　スキャンで読んだ配達証は「今日の荷物」に入り、「地図」の、その建物にピンが立ちます（ピンの色は配達希望の時間帯、数字は読んだ順番）。ピンを押すと、名前・部屋・時間帯・原簿の判定（転居など）と配達メモが出て、「完了」「不在」を付けたり、「ナビ」で地図アプリの道案内を開いたりできます。<b>ピンの場所がちがうときは、ピンを長押しして、正しい場所へ動かしてください。</b>次からは、その住所の荷物は直した場所に立ちます。上の札で「未配達」「不在」「時間帯」にしぼりこめ、右の「一覧」で番号順・近い順・時間帯順・配達順に並べられます。完了した配達証を「登録」で読むと、その荷物は完了になります。荷物は7日たつと消えます。地図は国土地理院の建物の形・道路のデータで描いています（番地の数字は、設定で出すこともできます）。「原簿」に切り替えると、原簿の家を ○居住・×転居・△まじる で出します。一度見た場所の地図は端末に残るので、電波が弱い所でも見られることがあります。</li>
     <li><b>車両</b>　「車両」に車を入れると、車検・定期点検・任意保険・リースの期限とオイル交換の時期を、30日前から知らせます。毎日の始業前に「今日の点検」で日常点検を記録できます。記録は「CSV出力」で表にできます。</li>
     <li><b>原簿を渡す・受け取る</b>　各自の端末には、自分が登録した分だけが入ります。「原簿」の「渡す」で相手（管理者など）を選ぶと、その相手の端末でしか開けないファイルができます。受け取った人は「受け取る」でファイルを選ぶと、自分の原簿に合わさります。同じ人は、更新が新しいほうを残します。だれが・だれに・いつ・何人分を渡したかは、設定の「受け渡しの記録」に残ります。</li>
   </ol>
@@ -1368,7 +1371,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -3275,10 +3278,131 @@ function renderG() {
   ul.innerHTML = html;
   const more = $('#gMore'); if (more) more.addEventListener('click', () => { gLimit += 300; renderG(); });
 }
+/* ---------- ローマ字のまま登録された原簿を日本語に直す（1.1） ----------
+   0.7.1 より前に読んだ配達証は、ローマ字の宛先がそのまま原簿に入っている。日本語で読んだ配達証と合わないので、
+   まとめて日本語に直す。AIに送るのは、その登録の氏名・住所・建物名・郵便番号の文字だけ（画像や、ほかの登録は送らない）。
+   直したあとの番地・部屋の数字が前と同じものだけを、はじめから選んでおく */
+const JP_CH = /[぀-ヿ㐀-鿿ｦ-ﾟ]/g;
+const isRoma = v => { const s = String(v || ''); const la = (s.match(/[A-Za-z]/g) || []).length; if (la < 3) return false; return la > (s.match(JP_CH) || []).length * 2; };
+const romaOf = e => isRoma(e.name) || isRoma(e.addr) || isRoma(e.bldg);
+const romaList = () => G.filter(e => e.status !== 'deleted' && e.status !== 'unknown' && romaOf(e));
+const digs = v => (String(v || '').normalize('NFKC').match(/\d+/g) || []).join('-');
+async function aiText(prompt) {
+  const pick = (a, b) => [a, b].filter((x, i, l) => x && l.indexOf(x) === i);
+  const tryAll = async (models, fn) => { let err; for (const m of models) { try { return await fn(m); } catch (e) { err = e; if (e.cfg && e.status !== 404 && e.status !== 400) throw e; } } throw err; };
+  if (S.engine === 'gemini') {
+    if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
+    return tryAll(pick(S.gModel2, S.gModel), async m => {
+      const j = await post('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(m)) + ':generateContent', { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey }, { contents: [{ role: 'user', parts: [{ text: prompt }] }] });
+      const c = j.candidates && j.candidates[0], parts = (c && c.content && c.content.parts) || [];
+      const t = parts.filter(x => x && typeof x.text === 'string' && !x.thought).map(x => x.text).join('');
+      if (!t) throw new Error('AIの応答が空です'); return t;
+    });
+  }
+  if (S.engine === 'claude') {
+    if (!S.cKey) throw cfgError('Claude APIキーが未設定です');
+    return tryAll(pick(S.cModel2, S.cModel), async m => {
+      const j = await post('https://api.anthropic.com/v1/messages', { 'content-type': 'application/json', 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, { model: mdl(m), max_tokens: 3000, messages: [{ role: 'user', content: prompt }] });
+      const t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      if (!t) throw new Error('AIの応答が空です'); return t;
+    });
+  }
+  if (S.engine === 'openai') {
+    if (!S.oKey || !mdl(S.oModel)) throw cfgError('OpenAI互換のキーとモデルが未設定です');
+    return tryAll(pick(S.oModel2, S.oModel), async m => {
+      const j = await post(String(S.oBase || '').replace(/\/+$/, '') + '/chat/completions', { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + S.oKey }, { model: mdl(m), messages: [{ role: 'user', content: prompt }] });
+      const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      const t = typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => x.text || '').join('') : '';
+      if (!t) throw new Error('AIの応答が空です'); return t;
+    });
+  }
+  throw cfgError('日本語に直すには、設定で読み取りAI（Gemini・Claude・OpenAI互換）とキーを入れてください');
+}
+const ROMA_PROMPT = '次は、日本の配達先の原簿の一部です。ローマ字・英語で書かれた氏名・住所・建物名を、日本語に直してください。\n' +
+  '- 住所は日本の住所の書き方（例 Kanagawa-ken Yokohama-shi Kanagawa-ku Higashikanagawa 1-12 → 神奈川県横浜市神奈川区東神奈川1-12）。区切りのない書き方（Kanagawa-kenyokohamashi…）も読み分ける。郵便番号（z）があれば、町名を決める手がかりにする。\n' +
+  '- 氏名は、外国の方はカタカナで姓と名の間に空白（例 higa sheenie joyce → ヒガ シーニー ジョイス）。日本人の名前で漢字が分からないときもカタカナ。会社名は日本での表記。\n' +
+  '- 建物名はカタカナに。\n' +
+  '- 番地・部屋番号の数字は、算用数字のまま変えない。すでに日本語の部分は、そのまま返す。分からない部分は、元の文字のまま返す。\n' +
+  'JSONだけを返す：{"list":[{"i":番号,"n":"氏名","a":"住所","b":"建物名"}]}\n入力：';
+async function romaRun(list, prog) {
+  const out = new Map();
+  for (let i = 0; i < list.length; i += 8) {
+    const part = list.slice(i, i + 8);
+    prog(i, list.length);
+    const inp = part.map((e, j) => ({ i: i + j, n: e.name || '', a: e.addr || '', b: e.bldg || '', z: e.postal || '' }));
+    const t = await aiText(ROMA_PROMPT + JSON.stringify(inp));
+    let j = null; const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { j = null; }
+    const arr = j && Array.isArray(j.list) ? j.list : [];
+    arr.forEach(x => { const k = Number(x && x.i); if (k >= i && k < i + part.length) out.set(k, { name: String(x.n || '').trim(), addr: String(x.a || '').trim(), bldg: String(x.b == null ? '' : x.b).trim() }); });
+  }
+  prog(list.length, list.length);
+  return list.map((e, k) => {
+    const r = out.get(k); if (!r) return { e, key: GC.entryKey(e), r: null, ok: false, why: '直せませんでした' };
+    const nw = { name: r.name || e.name, addr: r.addr || e.addr, bldg: e.bldg ? (r.bldg || e.bldg) : r.bldg };
+    const same = nw.name === e.name && nw.addr === e.addr && nw.bldg === (e.bldg || '');
+    const numOk = digs(nw.addr) === digs(e.addr);
+    return { e, key: GC.entryKey(e), r: nw, ok: !same && numOk && !romaOf(nw), why: same ? '変わりませんでした' : !numOk ? '番地の数字が前と合いません' : romaOf(nw) ? 'ローマ字が残っています' : '' };
+  });
+}
+function romaSheet() {
+  const list = romaList();
+  if (!list.length) { toast('ローマ字のままの登録はありません'); return; }
+  const who = engW(S);
+  sheet('<h3>ローマ字の登録を日本語に直す</h3>' +
+    '<p>' + list.length + '件の登録の<b>氏名・住所・建物名・郵便番号の文字だけ</b>を、設定で選んだAI（' + esc(who) + '）に送って、日本語に直します。画像や、ほかの登録は送りません。</p>' +
+    '<p class="note">直す前に、直した内容を1件ずつ見せます。そこで「直す」を押すまで、原簿は変わりません。</p>' +
+    '<p class="note" id="rmProg" role="status"></p>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="rmGo">AIで日本語に直す</button></div>', b => {
+    $('#rmGo', b).addEventListener('click', async ev => {
+      const btn = ev.currentTarget; btn.disabled = true;
+      let res;
+      try { res = await romaRun(list, (i, n) => { const pg = $('#rmProg'); if (pg) pg.textContent = '直しています… ' + i + ' / ' + n + '件'; }); }
+      catch (e) { const pg = $('#rmProg'); if (pg) pg.textContent = ''; btn.disabled = false; toast((e && e.message) || '直せませんでした'); return; }
+      romaReview(res);
+    });
+  });
+}
+function romaReview(res) {
+  const row = (x, i) => '<li class="rmi"><label class="chk"><input type="checkbox" data-i="' + i + '"' + (x.ok ? ' checked' : '') + (x.r ? '' : ' disabled') + '>' +
+    '<span><s>' + esc([x.e.name, x.e.addr, x.e.bldg].filter(Boolean).join('　')) + '</s><br>' +
+    (x.r ? '<b>' + esc([x.r.name, x.r.addr, x.r.bldg].filter(Boolean).join('　')) + '</b>' : '') +
+    (x.why ? '<br><span class="rmw">' + esc(x.why) + '</span>' : '') + '</span></label></li>';
+  sheet('<h3>直した内容を見てください</h3>' +
+    '<p class="note">チェックしたものだけを直します。番地の数字が合わないものは、はじめはチェックしていません。</p>' +
+    '<ul class="list rml">' + res.map(row).join('') + '</ul>' +
+    '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="rmOk">直す</button></div>', b => {
+    const cnt = () => { const k = $$('input[data-i]:checked', b).length; $('#rmOk', b).textContent = 'チェックした' + k + '件を直す'; $('#rmOk', b).disabled = !k; };
+    $$('input[data-i]', b).forEach(c => c.addEventListener('change', cnt)); cnt();
+    $('#rmOk', b).addEventListener('click', () => {
+      const now = Date.now(); let k = 0, nd = 0;
+      $$('input[data-i]:checked', b).forEach(c => { const x = res[Number(c.dataset.i)]; if (!x || !x.r) return; const cur = G.indexOf(x.e) >= 0 ? x.e : G.find(y => GC.entryKey(y) === x.key); if (!cur) return; nd += applyEdit(cur, x.r, now); k++; });
+      GC.harmonize(G); saveG(); saveD(); closeSheet(); afterGChange();
+      toast(k + '件を日本語に直しました' + (nd ? '（同じ人の登録は1つにまとめました）' : ''));
+    });
+  });
+}
+/* 原簿の1件を直す。名前や住所を直すと別の人として扱われるので、前の内容は「削除」として記録し、ほかの端末にも伝わるようにする。
+   同じ人の登録が2つになったら1つにまとめ、まとめた数を返す（保存と画面の更新は呼んだ側で） */
+function applyEdit(e, o, now) {
+  const oldKey = GC.entryKey(e), old = tombOf(e, now);
+  Object.assign(e, o, { updatedAt: now, by: S.by || e.by || '', ub: meRef() }); if (!e.own) e.own = meRef();
+  GC.canonEntry(e);
+  const newKey = GC.entryKey(e);
+  if (newKey !== oldKey) D.push(old);
+  D = D.filter(t => t.k !== newKey);
+  if (UIDX().has(newKey)) setU(U.filter(u => u.k !== newKey));
+  const dups = G.filter(x => x !== e && GC.entryKey(x) === newKey);
+  if (dups.length) { dups.forEach(x => { if (!e.kana && x.kana) e.kana = x.kana; if (!e.memo && x.memo) e.memo = x.memo; if (!e.postal && x.postal) e.postal = x.postal; }); G = G.filter(x => dups.indexOf(x) < 0); GC.prepEntry(e); }
+  return dups.length;
+}
 function renderPend() {
   const n = confirmList().length, m = unkList().length, box = $('#gPend');
   box.innerHTML = (n || m) ? '<div class="pend"><div><b>' + (n ? '確認が必要な宛先が' + n + '件' : '原簿なし（確認できず）が' + m + '件') + '</b><span>' + (n ? '確認が取れたら「居住」か「転居」を選ぶだけで原簿に入ります' : '確認が取れたら、ここから原簿に入れられます') + '</span></div><button type="button" class="btn pri" id="gPendGo">' + (n ? '確認する' : '開く') + '</button></div>' : '';
   const b = $('#gPendGo'); if (b) b.addEventListener('click', () => confirmSheet(n ? 'need' : 'unk'));
+  const rl = romaList(), rb = $('#gRoma');
+  rb.innerHTML = rl.length ? '<div class="pend"><div><b>ローマ字のままの登録が' + rl.length + '件あります</b><span>日本語に直すと、日本語で読んだ配達証と合うようになります</span></div><button type="button" class="btn pri" id="gRomaGo">日本語に直す</button></div>' : '';
+  const rg = $('#gRomaGo'); if (rg) rg.addEventListener('click', romaSheet);
 }
 $('#gList').addEventListener('click', e => {
   const ph = e.target.closest('.pl-head, .un-head');
@@ -4084,20 +4208,11 @@ function editEntry(e) {
         toast(regMsg([e], u), { label: '取り消す', fn: () => undoAdd(u) });
         return;
       }
-      /* 名前や住所を直すと別の人として扱われるので、前の内容は「削除」として記録し、ほかの端末にも伝わるようにする */
-      const oldKey = GC.entryKey(e), old = tombOf(e, now);
-      Object.assign(e, o, { updatedAt: now, by: S.by || e.by || '', ub: meRef() }); if (!e.own) e.own = meRef();
-      GC.canonEntry(e);
-      const newKey = GC.entryKey(e);
-      if (newKey !== oldKey) D.push(old);
-      D = D.filter(t => t.k !== newKey);
-      if (UIDX().has(newKey)) setU(U.filter(u => u.k !== newKey));
-      const dups = G.filter(x => x !== e && GC.entryKey(x) === newKey);
-      if (dups.length) { dups.forEach(x => { if (!e.kana && x.kana) e.kana = x.kana; if (!e.memo && x.memo) e.memo = x.memo; if (!e.postal && x.postal) e.postal = x.postal; }); G = G.filter(x => dups.indexOf(x) < 0); GC.prepEntry(e); }
+      const nd = applyEdit(e, o, now);
       GC.harmonize(G);
       reveal([e.id]);
       saveG(); saveD(); closeSheet();
-      toast(dups.length ? '保存しました。同じ人の登録が2つになったので、1つにまとめました' : '保存しました');
+      toast(nd ? '保存しました。同じ人の登録が2つになったので、1つにまとめました' : '保存しました');
       afterGChange();
     });
     const del = $('#eDel', b);
@@ -4605,12 +4720,20 @@ async function addBase() {
   const R = vtRules();
   MAP.base = window.protomapsL.leafletLayer({ url: GSI_VT, maxDataZoom: 16, maxZoom: 20, minZoom: 5, paintRules: R.paint, labelRules: R.label, backgroundColor: '#f6f5f0', attribution: MAP_ATTR_VT });
   MAP.base.addTo(MAP.m);
-  MAP.nums = numLayer().addTo(MAP.m);
   MAP.kind = 'vt'; $('#mapBox').dataset.kind = 'vt';
+  numsSync();
+}
+/* 地図の番地の数字（住居表示の番号）は、設定で選んだときだけ出す。ピンの場所さがしには、出さなくても使う */
+function numsSync() {
+  if (!MAP.m || MAP.kind !== 'vt') return;
+  const want = !!S.mapNums;
+  if (want && !MAP.nums) MAP.nums = numLayer().addTo(MAP.m);
+  else if (!want && MAP.nums) { MAP.m.removeLayer(MAP.nums); MAP.nums = null; }
 }
 async function renderMap() {
   const box = $('#mapBox');
   $('#mRec').checked = !!S.geoRec;
+  numsSync();
   try { await loadLeaflet(); }
   catch (e) { box.innerHTML = '<p class="empty" style="padding:20px">地図の部品を読み込めませんでした。電波のよい所で、もう一度開いてください。</p>'; return; }
   if (cur !== 'map') return;
@@ -5361,7 +5484,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
