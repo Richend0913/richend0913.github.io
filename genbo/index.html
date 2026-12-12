@@ -198,6 +198,7 @@ details.adv{margin-top:22px;border-top:3px solid var(--k)}details.adv>summary{fo
 .p-seg button{min-height:48px;padding:2px 6px;border:0;border-left:2px solid var(--k);background:transparent;color:var(--k);font-weight:700;font-size:16px;line-height:1.15}.p-seg button:first-child{border-left:0}
 .p-seg button[aria-pressed=true][data-s=live]{background:var(--live);color:var(--w)}.p-seg button[aria-pressed=true][data-s=moved]{background:var(--moved);color:var(--w)}
 .p-seg button[aria-pressed=true][data-s=unk],.p-seg button[aria-pressed=true][data-s=drop],.p-seg button[aria-pressed=true][data-s=skip]{background:var(--sys);color:var(--w)}
+.plist li.p-head{display:block;padding:14px 0 4px;border-top:2px solid var(--k);font-size:15px;font-weight:700}
 .p-no{display:inline-block;margin-right:8px;padding:0 8px;border-radius:3px;background:var(--k);color:var(--w);font-size:14px}
 .p-again{font-size:14px;font-weight:700}
 #cTab{display:grid;grid-template-columns:1fr 1fr;width:100%}#cTab b{display:inline-block;min-width:1.6em;margin-left:4px;font-size:14px}
@@ -573,7 +574,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.7</p>
+  <p class="small mute">原簿チェッカー 試作版 1.8</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -3537,22 +3538,45 @@ function confirmList() {
   confCache = { g: gVer, h: hVer, u: uVer, list };
   return list;
 }
+/* 原簿の確認しやすい順：町ごと、丁目ごとにまとめ、番地・号・部屋番号の若い順。同じ住所は続けて並ぶ */
+const townSort = t => String(t || '').replace(/^.*(?:市|区|郡)(?=.)/, '');
+function addrOrd(addr, bldg, room) {
+  let a = null; try { a = GC.parseAddr(addr || '', bldg || '', room || ''); } catch (e) { a = null; }
+  const nums = a && a.nums ? a.nums : [], town = townSort(a ? a.town : '');
+  const cho = nums.length >= 3 || /丁目/.test(GC.prep(addr || '')) || /[0-9]+丁目/.test(addr || '');
+  const rm = a && a.room ? a.room : '', rn = parseInt(String(rm).replace(/\D/g, ''), 10);
+  return { town, nums, cho, rm, rn: isNaN(rn) ? -1 : rn, head: town ? town + (cho && nums.length ? nums[0] + '丁目' : '') : '住所が読めない宛先' };
+}
+function ordCmp(p, q) {
+  if (p.town !== q.town) return !p.town ? 1 : !q.town ? -1 : p.town < q.town ? -1 : 1;
+  const n = Math.max(p.nums.length, q.nums.length);
+  for (let i = 0; i < n; i++) { const x = p.nums[i], y = q.nums[i]; if (x === y) continue; if (x == null) return -1; if (y == null) return 1; return x - y; }
+  if (p.rn !== q.rn) return p.rn - q.rn;
+  return p.rm < q.rm ? -1 : p.rm > q.rm ? 1 : 0;
+}
+/* 並べたものに、丁目ごとの見出しを入れる */
+function withHeads(items, ordOf, row) {
+  const xs = items.map(x => ({ x, o: ordOf(x) })).sort((p, q) => ordCmp(p.o, q.o) || ((q.x.t || (q.x.h && q.x.h.t) || 0) - (p.x.t || (p.x.h && p.x.h.t) || 0)));
+  const choT = new Set(xs.filter(y => y.o.cho).map(y => y.o.town));   /* 同じ町に丁目の書き方があれば、号の無い書き方（1-2）も丁目で見出しにする */
+  xs.forEach(y => { if (y.o.town && y.o.nums.length && choT.has(y.o.town)) y.o.head = y.o.town + y.o.nums[0] + '丁目'; });
+  let last = null; const out = [];
+  xs.forEach(({ x, o }) => { if (o.head !== last) { out.push('<li class="p-head">' + esc(o.head) + '</li>'); last = o.head; } out.push(row(x)); });
+  return out;
+}
 function confirmSheet(tab) {
   let cur = tab === 'unk' ? 'unk' : 'need';
   const sel = new Map();
   const seg3 = (a, b, c) => '<div class="p-seg"><button type="button" data-s="live" aria-pressed="false">居住</button><button type="button" data-s="moved" aria-pressed="false">転居</button><button type="button" data-s="' + a + '" aria-pressed="false"' + (c ? ' aria-label="' + c + '"' : '') + '>' + b + '</button></div>';
   const draw = b => {
-    const hk = x => { const c = GC.canonAddr(x.read.address, x.read.building, x.read.room); return c.addr + '|' + c.room; };
-    const near = list => { const at = new Map(); list.forEach((x, i) => { const k = hk(x); if (!at.has(k)) at.set(k, i); }); return list.slice().sort((p, q) => at.get(hk(p)) - at.get(hk(q))); };
-    const need = near(confirmList()), unk = unkList();
+    const need = confirmList(), unk = unkList();
     $$('#cTab button', b).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.t === cur)));
     $('#cTabN', b).textContent = need.length; $('#cTabU', b).textContent = unk.length;
     $('#cNote', b).textContent = cur === 'need'
       ? '読み取ったのに、原簿で居住を確かめられなかった宛先です。現地で確認が取れたら「居住」、転居していたら「転居」、確かめられなかったら「確認できず」を選びます。'
       : '確認が取れなかった宛先です（原簿には入っていません）。次に同じ宛先の荷物が来ると、もう一度「確認が必要」に出ます。あとで確認が取れたら、ここからも原簿に入れられます。';
     const rows = cur === 'need'
-      ? need.slice(0, 150).map(x => '<li data-k="' + esc(x.k) + '"><div class="p-main"><b>' + (x.h.no && x.h.t >= today0() ? '<span class="p-no">' + x.h.no + '番</span>' : '') + esc(GC.canonName(x.read.name)) + '</b><span class="it-addr">' + nw(showAddr(x.read)) + '</span><span class="it-meta">' + esc(fmtTime(x.h.t) + '・' + (x.res.v === 'none' ? '原簿に住所なし' : x.res.why)) + '</span>' + (x.again ? '<span class="p-again">前回 ' + esc(fmtDate(x.again.t).slice(5)) + ' は確認できず' + (x.again.n > 1 ? '（' + x.again.n + '回）' : '') + '</span>' : '') + '</div>' + seg3('unk', '確認<br>できず') + '</li>')
-      : unk.slice(0, 150).map(u => '<li data-k="' + esc(u.k) + '"><div class="p-main"><b>' + esc(u.name) + '</b><span class="it-addr">' + nw(showAddr({ postal: u.postal, address: u.addr, building: u.bldg, room: u.room })) + '</span><span class="it-meta">' + esc(fmtDate(u.t) + ' 確認できず' + (u.n > 1 ? '（' + u.n + '回）' : '') + (u.by ? '・' + u.by : '')) + '</span></div>' + seg3('drop', '消す', '一覧から消す') + '</li>');
+      ? withHeads(need.slice(0, 150), x => addrOrd(x.read.address, x.read.building, x.read.room), x => '<li data-k="' + esc(x.k) + '"><div class="p-main"><b>' + (x.h.no && x.h.t >= today0() ? '<span class="p-no">' + x.h.no + '番</span>' : '') + esc(GC.canonName(x.read.name)) + '</b><span class="it-addr">' + nw(showAddr(x.read)) + '</span><span class="it-meta">' + esc(fmtTime(x.h.t) + '・' + (x.res.v === 'none' ? '原簿に住所なし' : x.res.why)) + '</span>' + (x.again ? '<span class="p-again">前回 ' + esc(fmtDate(x.again.t).slice(5)) + ' は確認できず' + (x.again.n > 1 ? '（' + x.again.n + '回）' : '') + '</span>' : '') + '</div>' + seg3('unk', '確認<br>できず') + '</li>')
+      : withHeads(unk.slice(0, 150), u => addrOrd(u.addr, u.bldg, u.room), u => '<li data-k="' + esc(u.k) + '"><div class="p-main"><b>' + esc(u.name) + '</b><span class="it-addr">' + nw(showAddr({ postal: u.postal, address: u.addr, building: u.bldg, room: u.room })) + '</span><span class="it-meta">' + esc(fmtDate(u.t) + ' 確認できず' + (u.n > 1 ? '（' + u.n + '回）' : '') + (u.by ? '・' + u.by : '')) + '</span></div>' + seg3('drop', '消す', '一覧から消す') + '</li>');
     $('#cList', b).innerHTML = rows.join('') || '<li class="empty" style="display:block">' + (cur === 'need' ? '確認が必要な宛先はありません' : '確認できずの宛先はありません') + '</li>';
     $('#cAll', b).hidden = cur !== 'need' || !need.length;
     paint(b);
@@ -5930,7 +5954,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
