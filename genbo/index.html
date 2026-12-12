@@ -136,7 +136,7 @@ body:not(.scanning) .ring{display:none}
 .gbar{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin:14px 0 10px}.gbar .btn{padding:0 8px;min-height:52px;font-size:17px}
 .list{list-style:none;margin:14px 0 0;padding:0}
 .item{width:100%;text-align:left;display:grid;gap:2px;background:var(--w);border:0;border-top:1px solid var(--g2);padding:12px 2px;color:var(--k)}
-.it-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.it-top b{font-size:19px}.it-addr{font-size:15px;overflow-wrap:anywhere}.it-memo{font-size:14px;color:var(--g4)}.it-meta{font-size:13px;color:var(--g4);margin-left:auto;text-align:right}
+.it-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.it-top b{font-size:19px}.it-addr{font-size:15px;overflow-wrap:anywhere}.it-memo{font-size:14px;color:var(--g4)}.it-del{display:block;font-size:14px;font-weight:700;color:#1e6b3a;margin-top:2px}.un-del{margin-left:8px;color:#1e6b3a;font-weight:700}.it-meta{font-size:13px;color:var(--g4);margin-left:auto;text-align:right}
 .seg{display:inline-flex;border:2px solid var(--k);border-radius:var(--r);overflow:hidden;background:var(--w)}
 .seg button{min-height:44px;padding:0 16px;border:0;background:transparent;color:var(--k);font-weight:700;font-size:16px}.seg button+button{border-left:2px solid var(--k)}.seg button[aria-pressed=true]{background:var(--k);color:var(--w)}
 .empty{padding:28px 8px;color:var(--g4);border-top:1px solid var(--g2);font-size:16px;line-height:1.8}
@@ -303,6 +303,7 @@ body.on-map{overflow:hidden}
 .pl-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;text-align:left;background:none;border:0;padding:10px 2px;color:var(--k)}
 .pl-m{display:grid;gap:2px}.pl-m b{font-size:17px}.pl-a{font-size:14px;color:var(--g4);overflow-wrap:anywhere}.pl-o{display:inline-block;font-size:12px;font-weight:900;background:var(--none);color:var(--w);border-radius:3px;padding:0 5px;margin-right:6px;vertical-align:2px}.pl-d{font-size:14px;font-weight:800}
 .pl-ok{min-height:44px;padding:0 14px}.pl.st-done .pl-m{opacity:.55}
+#gList > .pl{display:block;gap:0;border-top:3px solid var(--k)}   /* 地図の一覧の .pl と名前がかぶるので、原簿の建物は元の形にもどす */
 /* 荷物のピン：時間帯の色のしずく形に番号。完了は灰色の ✓、転居・不在・再配達は上に札 */
 .pk-ic{background:none;border:0}
 .pk{position:relative;width:36px;height:44px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -579,7 +580,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.2</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.3</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1876,7 +1877,7 @@ const fmtTrack = t => { t = String(t || ''); return t.length === 12 ? t.slice(0,
 const fmtDate = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()); };
 const fmtTime = ms => { const d = new Date(ms); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const ymd = () => { const d = new Date(); return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); };
-const fmtRoom = r => r ? (/[号室]$/.test(r) ? r : r + '号室') : '';
+const fmtRoom = r => r ? (/([号室階]|[0-9][FＦ])$/i.test(r) ? r : r + '号室') : '';
 const fmtAddr = e => [e.postal ? '〒' + fmtPostal(e.postal) : '', e.addr, e.bldg, fmtRoom(e.room)].filter(Boolean).join(' ');
 const readAddr = r => [r.postal ? '〒' + fmtPostal(r.postal) : '', r.address, r.building, fmtRoom(r.room)].filter(Boolean).join(' ');
 /* そろえた書き方で見せる（確認の一覧など。札には伝票のとおりに出す） */
@@ -3321,11 +3322,19 @@ let gReveal = new Set(), gUnits = new Map();   /* gReveal：次に描くとき�
 const reveal = ids => { ids.forEach(i => { if (i) gReveal.add(i); }); while (gReveal.size > 6) gReveal.delete(gReveal.values().next().value); };
 const cmpArr = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
 const cmpEntry = (a, b) => a._a.town.localeCompare(b._a.town, 'ja') || cmpArr(a._a.nums, b._a.nums) || (a._a.room || '').localeCompare(b._a.room || '', 'ja', { numeric: true }) || (a.name || '').localeCompare(b.name || '', 'ja');
+/* 前回配達した日（直近の1回だけ）：完了した配達証を読んだとき・地図で完了にしたときに控える */
+const lastDel = e => { let t = e.cf || 0; for (const p of PKG) if (p.st === 'done' && p.mId === e.id && (p.stT || 0) > t) t = p.stT; return t; };
+function delText(t) {
+  if (!t) return '';
+  const d = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(n) - day(d)) / 864e5);
+  return '前回配達 ' + (k <= 0 ? '今日' : k === 1 ? '昨日' : (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate() + '（' + k + '日前）');
+}
+const delSpan = t => t ? '<span class="it-del">' + esc(delText(t)) + '</span>' : '';
 const metaOf = e => [fmtDate(e.updatedAt), e.own && vault.me && e.own.i !== vault.me.id ? e.own.n + ' 登録' : '', e.status === 'moved' && e.movedAt ? '転居 ' + e.movedAt : '', e.src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・');
 const stLabel = st => (st === 'moved' ? '転居' : '居住');
 const seiMei = nm => { nm = String(nm || '').trim().replace(/\s+/g, ' '); const i = nm.indexOf(' '); return i > 0 ? [nm.slice(0, i), nm.slice(i + 1)] : ['', nm]; };
 const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'ja');
-const itemRow = x => '<button type="button" class="item" data-id="' + esc(x.id) + '" data-name="' + esc(x.name || '') + '"><span class="it-top"><span class="badge ' + (x.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(x.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(x)) + '</span></span>' + (x.memo ? '<span class="it-memo">' + esc(x.memo) + '</span>' : '') + '</button>';
+const itemRow = x => '<button type="button" class="item" data-id="' + esc(x.id) + '" data-name="' + esc(x.name || '') + '"><span class="it-top"><span class="badge ' + (x.status === 'moved' ? 'moved">転居' : 'live">居住') + '</span><b>' + esc(x.name || '（氏名なし）') + '</b><span class="it-meta">' + esc(metaOf(x)) + '</span></span>' + delSpan(lastDel(x)) + (x.memo ? '<span class="it-memo">' + esc(x.memo) + '</span>' : '') + '</button>';
 /* 世帯（同じ家・同じ部屋）の中身。居住の人は姓ごとにまとめる：同じ姓は1回だけ書いて、名を並べる（家族）。
    姓のちがう同居の人は別の行。転居した人は1人ずつ。名を押すと、その人の登録を開く */
 function famHTML(items) {
@@ -3339,6 +3348,7 @@ function famHTML(items) {
     g.list.forEach(e => { if (e.own && vault.me && e.own.i !== vault.me.id && who.indexOf(e.own.n) < 0) who.push(e.own.n); });
     h += '<div class="fam-row"><span class="it-top"><span class="badge live">居住</span><b class="fam-sei">' + esc(g.sei) + '</b><span class="fam-n">' + g.list.length + '人</span><span class="it-meta">' + esc([fmtDate(last), who.length ? who.join('・') + ' 登録' : '', g.list[0].src === 'サンプル' ? 'サンプル' : ''].filter(Boolean).join('・')) + '</span></span>' +
       '<span class="fam-mei">' + g.list.map(e => '<button type="button" class="item mei" data-id="' + esc(e.id) + '" data-name="' + esc(e.name || '') + '" aria-label="' + esc(e.name || '') + '">' + esc(seiMei(e.name)[1]) + '</button>').join('') + '</span>' +
+      delSpan(g.list.reduce((a, e) => Math.max(a, lastDel(e)), 0)) +
       g.list.filter(e => e.memo).map(e => '<span class="it-memo">' + esc(seiMei(e.name)[1] + '：' + e.memo) + '</span>').join('') + '</div>';
   }
   for (const e of moved) h += itemRow(e);
@@ -3353,6 +3363,40 @@ function unitSum(items) {
   return (seis.length ? seis.slice(0, 3).join('・') + (seis.length > 3 ? ' ほか' : '') + '　' : '') + items.length + '人' + (nm ? (live.length ? '（うち転居' + nm + '）' : '（転居）') : '');
 }
 const unitBody = u => famHTML(u.items) + '<button type="button" class="hh-add in" data-id="' + esc(u.items[0].id) + '">＋ 人を追加</button>';
+/* 同じ建物なのに番地の書き方がちがう登録（1-12・1-12-1・1-12-5 など）を、原簿の一覧では1つの建物にまとめる。
+   建物名がまったく同じで同じ町・同じ丁目、または番地の片方がもう片方の続き（号の有る無し）。
+   建物名のない 1-12-703 のような住所は、703 を部屋番号とみて、その建物が1つに決まるときだけ入れる。見せ方だけで、登録は変えない */
+function ledJoin(ps) {
+  const n = ps.length, par = ps.map((x, i) => i), top = i => par[i] === i ? i : (par[i] = top(par[i]));
+  const hasB = ps.map(p => !!plBldg(p) && p.nums.length > 0);
+  for (let i = 0; i < n; i++) { if (!hasB[i]) continue; for (let j = i + 1; j < n; j++) { if (!hasB[j]) continue; if (bldSame(ps[i], ps[j]) || kinOf(ps[i], ps[j]) || kinOf(ps[j], ps[i])) par[top(j)] = top(i); } }
+  const roomOf = new Map();
+  for (let i = 0; i < n; i++) {
+    if (hasB[i] || !ps[i].nums.length || ps[i].units.some(u => u.room)) continue;
+    const pre = ps[i].nums.slice(0, -1).join('-'), g = new Set(), g1 = new Set();
+    for (let j = 0; j < n; j++) if (hasB[j] && kinOf(ps[i], ps[j])) { g.add(top(j)); if (ps[j].nums.join('-') === pre) g1.add(top(j)); }
+    if (g1.size === 1) { g.clear(); g.add(Array.from(g1)[0]); }   /* 番地がちょうど同じ（1-12）建物を先に見る */
+    if (g.size === 1) { par[i] = Array.from(g)[0]; roomOf.set(i, String(ps[i].nums[ps[i].nums.length - 1])); }
+  }
+  const grp = new Map(); ps.forEach((p, i) => { const r = top(i); if (!grp.has(r)) grp.set(r, []); grp.get(r).push(i); });
+  const out = [];
+  grp.forEach(ix => {
+    if (ix.length === 1) { out.push(ps[ix[0]]); return; }
+    const mem = ix.map(i => ps[i]), bs = mem.filter((p, k) => hasB[ix[k]]), base = bs.slice().sort((a, b) => a.nums.length - b.nums.length)[0];
+    let addr = ''; for (const u of base.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
+    const units = [], uBy = new Map();
+    ix.forEach(i => ps[i].units.forEach(u0 => {
+      const u = roomOf.has(i) ? Object.assign({}, u0, { room: roomOf.get(i), bldgText: '' }) : u0, rk = roomKey(u.room);
+      const key = rk || '\u0000' + (u.bldgText ? bNorm(u.bldgText) : 'x' + units.length);
+      const o = uBy.get(key);
+      if (o && rk) { o.items = o.items.concat(u.items); return; }
+      const c = Object.assign({}, u, { items: u.items.slice() }); uBy.set(key, c); units.push(c);
+    }));
+    units.sort((a, b) => (a.room ? 1 : 0) - (b.room ? 1 : 0) || String(a.room).localeCompare(String(b.room), 'ja', { numeric: true }));
+    out.push({ town: mem.reduce((a, p) => p.town.length > a.length ? p.town : a, ''), nums: base.nums, post: (mem.find(p => p.post) || {}).post || '', bldg: base.bldg || (base.units.find(u => u.bldgText) || {}).bldgText || '', mixed: false, n: units.reduce((a, u) => a + u.items.length, 0), units, addrText: addr, joined: ix.length });
+  });
+  return out;
+}
 function renderG() {
   const raw = GC.prep(gQuery).replace(/\s+/g, ''), q = GC.kata(raw);
   /* 探すときも書き方の違いを気にしなくてよいように、探す言葉もそろえた書き方に直して両方で探す（2丁目16 → 2-16） */
@@ -3369,7 +3413,8 @@ function renderG() {
      ・その住所に世帯が1つ（戸建て・部屋が1つだけ）：住所の下に、そのまま家族を並べる
      ・部屋番号のちがう世帯がいくつもある（集合住宅）：住所を押すと部屋が並び、部屋を押すと、その部屋の家族が出る
      さがしているとき（名前・住所を打っているとき）は、見つかった所をはじめから開いておく */
-  const ps = GC.places(list).sort((a, b) => cmpEntry(a.units[0].items[0], b.units[0].items[0]));
+  let ps0 = GC.places(list); try { ps0 = ledJoin(ps0); } catch (e) {}
+  const ps = ps0.sort((a, b) => cmpEntry(a.units[0].items[0], b.units[0].items[0]));
   const openAll = !!q;
   gUnits = new Map();
   let html = '', shown = 0, rest = 0;
@@ -3384,7 +3429,7 @@ function renderG() {
     const first = p.units[0].items[0], pk = 'P|' + (p.nums.length ? p.nums.join('-') + '|' + p.town.slice(-3) : '?' + (first.addr || ''));
     if (p.units.some(u => u.items.some(e => gReveal.has(e.id)))) gOpen.add(pk);
     const pOpen = openAll || gOpen.has(pk);
-    let addr = ''; for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
+    let addr = p.addrText || ''; if (!addr) for (const u of p.units) for (const e of u.items) if ((e.addr || '').length > addr.length) addr = e.addr;
     const head = [p.post ? '〒' + fmtPostal(p.post) : '', addr, p.bldg].filter(Boolean).join(' ');
     html += '<li class="pl" data-k="' + esc(pk) + '"><button type="button" class="pl-head" aria-expanded="' + pOpen + '"><span class="pl-addr">' + nw(head) + '</span><span class="pl-sum">' + p.units.length + (p.mixed ? '世帯・' : '部屋・') + p.n + '人</span><i class="chev" aria-hidden="true"></i></button><div class="pl-body"' + (pOpen ? '' : ' hidden') + '>';
     for (const u of p.units) {
@@ -3393,7 +3438,8 @@ function renderG() {
       const uOpen = openAll || gOpen.has(uk);
       gUnits.set(uk, u);
       const label = (p.mixed && u.bldgText ? u.bldgText + ' ' : '') + (u.room ? fmtRoom(u.room) : p.mixed ? (u.bldgText ? '' : '建物名なし') : '部屋番号なし');
-      html += '<div class="un" data-k="' + esc(uk) + '"><button type="button" class="un-head" aria-expanded="' + uOpen + '"><b class="un-room">' + esc(label.trim()) + '</b><span class="un-sum">' + esc(unitSum(u.items)) + '</span><i class="chev" aria-hidden="true"></i></button><div class="un-body"' + (uOpen ? ' data-f="1">' + unitBody(u) : ' hidden>') + '</div></div>';
+      const ud = u.items.reduce((a, e) => Math.max(a, lastDel(e)), 0);
+      html += '<div class="un" data-k="' + esc(uk) + '"><button type="button" class="un-head" aria-expanded="' + uOpen + '"><b class="un-room">' + esc(label.trim()) + '</b><span class="un-sum">' + esc(unitSum(u.items)) + (ud ? '<span class="un-del">' + esc(delText(ud).replace('前回配達 ', '配達 ')) + '</span>' : '') + '</span><i class="chev" aria-hidden="true"></i></button><div class="un-body"' + (uOpen ? ' data-f="1">' + unitBody(u) : ' hidden>') + '</div></div>';
     }
     html += '<button type="button" class="hh-add in pl-add" data-addr="' + esc([addr, p.bldg].filter(Boolean).join(' ')) + '" data-postal="' + esc(p.post || '') + '">＋ この住所に部屋を追加</button></div></li>';
   }
@@ -5238,7 +5284,7 @@ function pkgFromScan(h, res, read) {
   if (bySame && h.tracking && !p.tracking && !regMode) p.tracking = h.tracking;   /* 番号の分からなかった荷物に、読めた番号を入れる */
   if (near && !regMode) pkgAlt(p, h.name);
   if (regMode) {
-    if (p && p.st !== 'done') { p.st = 'done'; p.stT = now; pkgSave(); pkgChanged(); }
+    if (p && p.st !== 'done') { p.st = 'done'; p.stT = now; const le = p.mId ? G.find(e => e.id === p.mId) : null; if (le && (le.cf || 0) < now) { le.cf = now; saveG(); } pkgSave(); pkgChanged(); }
     return p;
   }
   if (!S.pkgAdd || res.v === 'error') return null;
@@ -5831,10 +5877,11 @@ function pCard(k) {
 }
 function pClose() { const el = $('#pCard'); el.hidden = true; el.innerHTML = ''; const was = pSel; pSel = ''; if (was && MAP.m) drawPins(); }
 function pSet(p, st) {
-  const prev = { st: p.st, stT: p.stT, ab: p.ab };
+  const prev = { st: p.st, stT: p.stT, ab: p.ab }, le = st === 'done' && p.mId ? G.find(e => e.id === p.mId) : null, cf0 = le ? le.cf : 0;
   p.st = st; p.stT = Date.now(); if (st === 'absent') p.ab = (p.ab || 0) + 1;
+  if (le) { le.cf = p.stT; saveG(); }   /* 原簿のその人に、最後に配達した日を控える */
   pkgSave(); pkgChanged();
-  toast(p.no + '番 ' + (p.name || '') + '：' + PST[st], { label: '元に戻す', fn: () => { Object.assign(p, prev); pkgSave(); pkgChanged(); } });
+  toast(p.no + '番 ' + (p.name || '') + '：' + PST[st], { label: '元に戻す', fn: () => { Object.assign(p, prev); if (le) { le.cf = cf0; saveG(); } pkgSave(); pkgChanged(); } });
   if (st === 'done' && pSel && !pkgGroups().get(pSel).some(pkgOpen)) setTimeout(() => { if (pSel === p.k) pClose(); }, 900);
 }
 function pMore(p) {
@@ -6160,7 +6207,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
