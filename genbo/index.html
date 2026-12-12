@@ -506,9 +506,12 @@ body.on-map{overflow:hidden}
         <option value="none">使わない（手入力のみ）</option>
       </select></label>
       <div class="eg" data-eng="gemini">
-        <label class="f"><span>Gemini APIキー</span><input type="password" data-k="gKey" autocomplete="off" placeholder="AIza…"></label>
+        <label class="f"><span>つなぎ先</span><select data-k="gHost"><option value="studio">Google AI Studio（今まで通り）</option><option value="vertex">Google Cloud（Vertex AI・返事が速いことが多い）</option></select></label>
+        <label class="f"><span>Gemini APIキー（Google AI Studio）</span><input type="password" data-k="gKey" autocomplete="off" placeholder="AIza…"></label>
+        <label class="f" data-gh="vertex"><span>Google CloudのAPIキー</span><input type="password" data-k="vKey" autocomplete="off" placeholder="AQ.… または AIza…"></label>
         <div class="grid2"><label class="f"><span>モデル</span><input data-k="gModel" autocomplete="off"></label><label class="f"><span>読みにくい時のモデル</span><input data-k="gModel2" autocomplete="off"></label></div>
-        <p class="warnbox">課金を有効にした Google Cloud プロジェクトのキーを使ってください。無料枠のままだと送った画像がGoogleのサービス改善に使われるため、実際の配達証は送れません。</p>
+        <p class="warnbox" data-gh="studio">課金を有効にした Google Cloud プロジェクトのキーを使ってください。無料枠のままだと送った画像がGoogleのサービス改善に使われるため、実際の配達証は送れません。</p>
+        <p class="note" data-gh="vertex">Google Cloud（エクスプレスモード）のキーを入れます。Google Cloudは、送った画像をAIの学習に使わない決まりです。Google Cloudのキーが使えないときは、AI Studioのキーがあればそちらで読みます（動きの記録に残ります）。</p>
       </div>
       <div class="eg" data-eng="claude">
         <label class="f"><span>Claude APIキー</span><input type="password" data-k="cKey" autocomplete="off" placeholder="sk-ant-…"></label>
@@ -574,7 +577,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.8</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1380,7 +1383,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1392,7 +1395,7 @@ if (!(savedS.ver >= 6)) { S.stream = true; S.ver = 6; }   /* 0.7.1：返事を�
    このページから通信できる相手を「このサイト」と「読み取りAI」だけにし、このサイトのファイル以外のプログラムは動かさない。
    原簿の名前や住所に細工した文字がまぎれこんでも、プログラムとして動かない・外へ送れないようにするための二重の守り。
    claude.ai のプレビューの中では、外側（claude.ai）の決まりに従うので付けない（ほかのサイトの中では、そもそも原簿を開かない）。 */
-const AI_HOSTS = ['https://generativelanguage.googleapis.com', 'https://api.anthropic.com'];
+const AI_HOSTS = ['https://generativelanguage.googleapis.com', 'https://aiplatform.googleapis.com', 'https://api.anthropic.com'];
 const extraHost = () => { if (S.engine !== 'openai') return ''; try { const u = new URL(String(S.oBase || '')); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; } };
 const cspKey = () => (S.csp === false ? 'off' : 'on ' + extraHost() + (S.mapBase === 'google' ? ' gmap' : ''));   /* いまの設定なら、どんな決まりになるか（開いたあとで、付けた決まりと合っているかを確かめる） */
 const GM_CSP = { script: "'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:", style: 'https://fonts.googleapis.com', img: 'https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com', connect: 'https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:', font: 'https://fonts.gstatic.com', frame: '*.google.com' };   /* Googleの案内（Maps JavaScript API のCSP）どおり */
@@ -1638,7 +1641,7 @@ async function wipeStores() {
 }
 /* G＝原簿、H＝履歴、D＝削除の記録（ほかの端末に「消した」ことを伝えるため180日残す）、U＝確認できず（原簿なし）の控え */
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
-const SECRETS = ['gKey', 'cKey', 'oKey', 'mapKey'];   /* APIキーは、設定とは別に、暗号化して保存する */
+const SECRETS = ['gKey', 'vKey', 'cKey', 'oKey', 'mapKey'];   /* APIキーは、設定とは別に、暗号化して保存する */
 let PEERS = [], XFER = [], GEO = {}, CARS = [], PKG = [], MEMO = {};   /* PKG＝今日の荷物（7日分）、MEMO＝配達メモ（住所・部屋ごと） */   /* GEO＝家の位置（住所ごと）、CARS＝車両と、その記録 */   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
 const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER, veh: () => CARS, geo: () => GEO, pkg: () => PKG, memo: () => MEMO,
   /* 「今回の注意」の控え：番号・判定・読んだ宛先（原簿の該当は id だけ） */
@@ -1784,7 +1787,7 @@ async function wipeAll() {
   await ready;
   await wipeStores();
 }
-if (inArt() && !S.gKey && !S.cKey && !S.oKey && S.engine !== 'none') S.engine = 'artifact';
+if (inArt() && !S.gKey && !S.vKey && !S.cKey && !S.oKey && S.engine !== 'none') S.engine = 'artifact';
 
 const SAMPLE = [
   { postal: '0000001', addr: '神奈川県サンプル市見本町1-2-3', name: '山田 太郎', kana: 'ヤマダ タロウ', status: 'live' },
@@ -2044,7 +2047,7 @@ function logH(res, read, how, no) {
   const h = { id: uid(), t: Date.now(), v: res.v, why: res.why || '', how: how || '', by: S.by || '' };
   if (no) h.no = no;
   if (res.sub) h.sub = res.sub;
-  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', reg: res.reg || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded, rd: { lines: (read.lines || []).slice(0, 6), toLabel: read.toLabel || '', relabel: !!read.relabel, sei: read.sei || '' }, cached: !!read.cached });
+  if (read) Object.assign(h, { name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: read.confidence, engine: read.engine || '', reg: res.reg || '', ms: read.total || read.ms || 0, early: !!read.early, second: !!read.second, ttf: read.ttf == null ? null : read.ttf, rt: read.rt || '', kb: read.kb || 0, up: read.up == null ? null : read.up, again: read.again || '', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', faded: !!read.faded, rd: { lines: (read.lines || []).slice(0, 6), toLabel: read.toLabel || '', relabel: !!read.relabel, sei: read.sei || '' }, cached: !!read.cached });
   if (res.m) Object.assign(h, { mId: res.m.id, mName: res.m.name, mStatus: res.m.status });
   if (res.m && (res.v === 'live' || res.v === 'moved') && how !== '手動') geoNote(res.m);   /* 配達先で読んだ場所を、その家の位置の候補にする */
   try { const pk = pkgFromScan(h, res, read); if (pk) h.pkg = pk.no; } catch (e) { camLog('pkg', String(e && e.message || e)); }   /* 今日の荷物に入れ、地図にピンを立てる */
@@ -2184,12 +2187,35 @@ function gemXHR(url, headers, body, early, meta) {
    読み直しのときの指定（考える量）が使えないモデルでは、指定を外してやり直す */
 const NOX = K.nox;
 const gemOff = { json: {}, stream: false, okX: false, noX: Number(store.get(NOX, 0)) > Date.now(), xFail: 0 };
+/* つなぎ先：Google Cloud（Vertex AI のエクスプレスモード）か、Google AI Studio か。
+   Google Cloudを選んでいても、そのキーが通らない（401・403・404）ときは、この起動のあいだはAI Studioのキーで読む */
+const gemVx = { off: false, why: '' };
+const gHas = () => !!(S.gKey || (S.gHost === 'vertex' && S.vKey));
+function gRoute(model) {
+  const name = encodeURIComponent(mdl(model));
+  if (S.gHost === 'vertex' && S.vKey && !(gemVx.off && S.gKey)) return { vx: true, rt: 'vx', base: 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + name, key: S.vKey };
+  if (!S.gKey) throw cfgError(S.gHost === 'vertex' ? 'Google CloudのAPIキーが未設定です' : 'Gemini APIキーが未設定です');
+  return { vx: false, rt: 'gs', base: 'https://generativelanguage.googleapis.com/v1beta/models/' + name, key: S.gKey };
+}
+/* Google Cloudのキーが通らなかった → AI Studioのキーがあれば、そちらに切り替える（切り替えたら true） */
+function vxFail(e) {
+  if (!e || [401, 403, 404].indexOf(e.status) < 0 || !S.gKey || gemVx.off) return false;
+  gemVx.off = true; gemVx.why = String(e.status); camLog('vxoff', String(e.status)); return true;
+}
 async function viaGemini(b64s, model, second, early, meta, opt) {
-  if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
-  const name = mdl(model), base = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(name);
-  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey };
+  try { return await viaGemini1(b64s, model, second, early, meta, opt); }
+  catch (e) {
+    if (!(S.gHost === 'vertex' && S.vKey && !gemVx.off && vxFail(e))) throw e;
+    return viaGemini1(b64s, model, second, early, meta, opt);
+  }
+}
+async function viaGemini1(b64s, model, second, early, meta, opt) {
+  const route = gRoute(model), name = mdl(model), base = route.base;
+  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': route.key };
+  if (meta) meta.rt = route.rt;
   const mk = plain => {
-    const body = { contents: [{ role: 'user', parts: b64s.map(b => ({ inline_data: { mime_type: 'image/jpeg', data: b } })).concat([{ text: GC.PROMPT }]) }] };
+    const img = route.vx ? b => ({ inlineData: { mimeType: 'image/jpeg', data: b } }) : b => ({ inline_data: { mime_type: 'image/jpeg', data: b } });
+    const body = { contents: [{ role: 'user', parts: b64s.map(img).concat([{ text: GC.PROMPT }]) }] };
     /* 送る内容は 0.4.1 までと同じ形（1回目は指定なし。読み直しのときだけ、考える量を少なめに指定） */
     if (!plain && second) body.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
     /* 1回目は画像を中くらいの細かさで読ませる（文字の読み取りはここで十分とされ、速い）。読み直しはいつもの細かさ */
@@ -2207,7 +2233,7 @@ async function viaGemini(b64s, model, second, early, meta, opt) {
         if (e.noStream) { gemOff.noX = true; break; }   /* この送り方を始められない端末 → 今までの送り方で */
         /* 少しずつ受け取る方式でつまずいたら、この起動のあいだは、まとめて受け取る方式に戻す。
            その方式が無い・空の返事のときは、すぐにまとめて受け取る方式でやり直す */
-        if (stream && (e.kind === 'noreply' || e.kind === 'timeout' || e.net || e.empty || e.status === 404 || e.status === 405 || e.status === 501)) {
+        if (stream && (e.kind === 'noreply' || e.kind === 'timeout' || e.net || e.empty || (e.status === 404 && !route.vx) || e.status === 405 || e.status === 501)) {
           gemOff.stream = true; camLog('nostream', String(e.message || '').slice(0, 40));
           if (!e.retry) continue;
         }
@@ -2220,12 +2246,12 @@ async function viaGemini(b64s, model, second, early, meta, opt) {
     if (!text) throw new Error('AIの応答が空です' + (cand && cand.finishReason ? '（' + cand.finishReason + '）' : ''));
     return text;
   };
-  if (gemOff.json[name]) return once(true);
+  if (gemOff.json[route.rt + name]) return once(true);
   try { return await once(false); }
   catch (e) {
     if (e.status !== 400) throw e;
     const out = await once(true);   /* 指定を外したら通った → このモデルでは次から指定しない（通らなければ、そのエラーを出す） */
-    gemOff.json[name] = true;
+    gemOff.json[route.rt + name] = true;
     return out;
   }
 }
@@ -2266,7 +2292,7 @@ const quality = r => (r.confidence || 0) + (r.name ? .2 : 0) + (r.address ? .2 :
 async function callAI(eng, n, blobs, early, meta, opt) {
   if (eng === 'artifact') return GC.cleanRead(await viaArtifact(blobs, n));
   const b64s = await Promise.all(blobs.map(toB64));
-  if (meta) { meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024); meta.up = null; meta.ttf = null; meta.el = null; }   /* 送る画像の重さ（KB） */
+  if (meta) { meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024); meta.up = null; meta.ttf = null; meta.el = null; meta.rt = ''; }   /* 送る画像の重さ（KB） */
   let text;
   if (eng === 'gemini') text = await viaGemini(b64s, n === 1 ? S.gModel : S.gModel2, n === 2, early, meta, opt);
   else if (eng === 'claude') text = await viaClaude(b64s, n === 1 ? S.cModel : S.cModel2);
@@ -2280,12 +2306,13 @@ function warmUp() {
   if (framed && inArt()) return;
   const now = Date.now(); if (now - warmAt < 25000) return; warmAt = now;
   let url = '', headers = {};
-  if (S.engine === 'gemini' && S.gKey) { url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(S.gModel)); headers = { 'x-goog-api-key': S.gKey }; }
+  if (S.engine === 'gemini' && gHas()) { const r = gRoute(S.gModel); url = r.vx ? 'https://aiplatform.googleapis.com/' : r.base; headers = r.vx ? {} : { 'x-goog-api-key': r.key }; }
   else if (S.engine === 'claude' && S.cKey) { url = 'https://api.anthropic.com/v1/models?limit=1'; headers = { 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
   else if (S.engine === 'openai' && S.oKey) { url = String(S.oBase || '').replace(/\/+$/, '') + '/models'; headers = { 'Authorization': 'Bearer ' + S.oKey }; }
   if (!url) return;
   const t = performance.now();
-  try { fetch(url, { headers, cache: 'no-store' }).then(() => { net.ping = Math.round(performance.now() - t); }).catch(() => {}); } catch (e) {}
+  const nc = !Object.keys(headers).length;   /* Google Cloudは、つなぐだけ（キーは送らない） */
+  try { fetch(url, { headers, cache: 'no-store', mode: nc ? 'no-cors' : 'cors' }).then(() => { net.ping = Math.round(performance.now() - t); }).catch(() => {}); } catch (e) {}
 }
 /* 読み取った宛先が、原簿の登録（居住・転居）とはっきり一致したか。
    一致していれば、読み取りの残り（差出人など）や読み直しを待たずに結果を出せる（原簿と一致すること自体が、読み取りの裏づけになる） */
@@ -2327,7 +2354,7 @@ async function ocr(images) {
     try { const r2 = await callAI(eng, 2, await images.both(netSlow()), early); r2.second = true; if (quality(r2) >= quality(r)) r = r2; } catch (e) {}
   }
   r.ms = Math.round(performance.now() - t0); r.engine = eng;
-  if (meta.ttf != null) r.ttf = meta.ttf; if (meta.kb) r.kb = meta.kb; if (meta.up != null) r.up = meta.up; if (again) r.again = again;
+  if (meta.ttf != null) r.ttf = meta.ttf; if (meta.rt) r.rt = meta.rt; if (meta.kb) r.kb = meta.kb; if (meta.up != null) r.up = meta.up; if (again) r.again = again;
   return r;
 }
 /* 画像の準備：1回目は薄い字を濃くした画像1枚を、軽くして送る。大きい画像は、読み直すときにだけ作る。
@@ -3323,9 +3350,10 @@ async function aiText(prompt) {
   const pick = (a, b) => [a, b].filter((x, i, l) => x && l.indexOf(x) === i);
   const tryAll = async (models, fn) => { let err; for (const m of models) { try { return await fn(m); } catch (e) { err = e; if (e.cfg && e.status !== 404 && e.status !== 400) throw e; } } throw err; };
   if (S.engine === 'gemini') {
-    if (!S.gKey) throw cfgError('Gemini APIキーが未設定です');
+    if (!gHas()) throw cfgError('Gemini APIキーが未設定です');
     return tryAll(pick(S.gModel2, S.gModel), async m => {
-      const j = await post('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl(m)) + ':generateContent', { 'Content-Type': 'application/json', 'x-goog-api-key': S.gKey }, { contents: [{ role: 'user', parts: [{ text: prompt }] }] });
+      const go = () => { const r = gRoute(m); return post(r.base + ':generateContent', { 'Content-Type': 'application/json', 'x-goog-api-key': r.key }, { contents: [{ role: 'user', parts: [{ text: prompt }] }] }); };
+      let j; try { j = await go(); } catch (e) { if (!(S.gHost === 'vertex' && S.vKey && vxFail(e))) throw e; j = await go(); }
       const c = j.candidates && j.candidates[0], parts = (c && c.content && c.content.parts) || [];
       const t = parts.filter(x => x && typeof x.text === 'string' && !x.thought).map(x => x.text).join('');
       if (!t) throw new Error('AIの応答が空です'); return t;
@@ -4330,7 +4358,16 @@ function fillVoices() {
   sel.value = want; if (sel.value !== want) sel.value = '';
 }
 /* 動きの記録：読み取りの速さ（直近20枚）と、カメラの記録 */
-const CAMW = { csp: '通信の制限で止めた', stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りの送り方を切り替えた', ai: 'AIに届かない・返事が遅い', audio: '音を止めた（通話中など）' };
+const CAMW = { csp: '通信の制限で止めた', stall: '映像が止まった', pause: '一時停止 → すぐ再生', mute: '端末がカメラを一時停止', unmute: 'カメラが戻った', hidden: '画面が隠れた（スキャン中断）', visible: '画面が戻った（スキャン再開）', restart: 'カメラを入れ直した', wake: '画面の自動ロックを止められない', live: '映像スタート', nostream: '読み取りの送り方を切り替えた', ai: 'AIに届かない・返事が遅い', vxoff: 'Google Cloudのキーが通らないので、AI Studioに切り替えた', audio: '音を止めた（通話中など）' };
+const RTW = { vx: 'Google Cloud', gs: 'AI Studio' };
+/* つなぎ先ごとの速さ（くらべられるように） */
+function rtLine(hs, sec, avg) {
+  const by = {}; hs.forEach(h => { if (h.rt && RTW[h.rt]) (by[h.rt] = by[h.rt] || []).push(h); });
+  const ks = Object.keys(by); if (!ks.length) return '';
+  return '<br>つなぎ先：' + ks.map(k => { const a = by[k], t = a.filter(h => h.ttf != null && h.ttf >= 0).map(h => h.ttf);
+    return RTW[k] + ' ' + a.length + '枚・平均 ' + sec(avg(a.map(h => h.ms))) + (t.length ? '（返事まで ' + sec(avg(t)) + '）' : ''); }).join('／') +
+    (gemVx.off ? '<br>Google Cloudのキーが通らなかったので、いまはAI Studioで読んでいます（' + esc(gemVx.why) + '）' : '');
+}
 function renderLog() {
   const hs = H.filter(h => h.ms > 0 && h.engine && h.engine !== 'manual').slice(0, 20), ms = hs.map(h => h.ms);
   const sec = v => (v / 1000).toFixed(1) + '秒', avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -4339,6 +4376,7 @@ function renderLog() {
     ? '<b>読み取りの速さ（直近' + ms.length + '枚）：平均 ' + sec(avg(ms)) + '</b>（最短 ' + sec(Math.min.apply(null, ms)) + '〜最長 ' + sec(Math.max.apply(null, ms)) + '）' +
       (tf.length || kb.length ? '<br>' + [up.length ? '画像の送信 平均 ' + sec(avg(up)) : '', tf.length ? '送ってから返事が届きはじめるまで 平均 ' + sec(avg(tf)) : '', kb.length ? '送った画像 平均 ' + Math.round(avg(kb)) + 'KB' : ''].filter(Boolean).join('／') : '') +
       (ag ? '<br>通信が詰まって送り直した ' + ag + '枚' : '') + (net.ping ? '<br>AIまでの往復 ' + net.ping + 'ms' + (netSlow() ? '（いまは回線が遅いので、軽い画像で1枚ずつ送っています）' : '') : '') +
+      rtLine(hs, sec, avg) +
       '<br>原簿と一致して早く確定 ' + hs.filter(h => h.early).length + '枚／上位AIで読み直し ' + hs.filter(h => h.second).length + '枚'
     : '読み取りの速さ：まだ記録がありません';
   const hm = t => { const d = new Date(t); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
@@ -4353,6 +4391,7 @@ function showVals() {
   $('#sMinV').textContent = Math.round(Number(S.minConf) * 100) + '%';
   $('#sRetryV').textContent = Number(S.retryBelow) > 0 ? Math.round(Number(S.retryBelow) * 100) + '%未満' : '使わない';
   $$('#v-set .eg').forEach(el => { el.hidden = el.dataset.eng !== S.engine; });
+  $$('#v-set [data-gh]').forEach(el => { el.hidden = el.dataset.gh !== (S.gHost === 'vertex' ? 'vertex' : 'studio'); });
   $('#cspNow').textContent = csp.skip ? '（このプレビューの中では、外側の決まりに従います）' : csp.on ? '　いま：制限あり（' + csp.hosts.map(h => h.replace('https://', '')).join('・') + '）' : '　いま：制限なし';
   $('#dNote').textContent = '原簿 ' + G.length + '件・履歴 ' + H.length + '件をこの端末に保存しています。バックアップにAPIキーは含めません。' + (mode !== 'idb' && !store.ok ? '（この端末では保存できていません）' : '');
 }
@@ -4516,7 +4555,7 @@ function testImage() {
 let cur = 'scan';
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => window.navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-function needKey() { return (S.engine === 'gemini' && !S.gKey) || (S.engine === 'claude' && !S.cKey) || (S.engine === 'openai' && (!S.oKey || !S.oModel)); }
+function needKey() { return (S.engine === 'gemini' && !gHas()) || (S.engine === 'claude' && !S.cKey) || (S.engine === 'openai' && (!S.oKey || !S.oModel)); }
 function openKeySetting() {
   closeSheet(); show('set');
   const a = $('#adv'); a.open = true;
@@ -5953,7 +5992,7 @@ ready.then(() => {
   if (bootErr) sheet('<h3>原簿を読み込めませんでした</h3><p>端末に保存してある原簿を開けませんでした。アプリを一度閉じて、開き直してください。原簿は消えていません。</p><div class="row end"><button type="button" class="btn pri" id="bRe">開き直す</button></div>', b => { $('#bRe', b).addEventListener('click', () => location.reload()); });
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
-setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
+setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
 window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
