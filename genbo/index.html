@@ -573,7 +573,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.6</p>
+  <p class="small mute">原簿チェッカー 試作版 1.7</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -2369,7 +2369,7 @@ async function makeImages(cv) {
 }
 const isAuto = how => how === '自動';
 const recentKeys = new Map(), recentCodes = new Map(), doneCodes = new Map();   /* doneCodes：問番 → 読めた結果（もう一度見せられたら、AIに聞かずに結果をくり返す） */
-const SAME_MS = 600000;
+const SAME_MS = 600000, DUP_MS = 20000;   /* DUP_MS：同じ宛先を続けて読んだら、同じ伝票として扱う時間 */
 let bgList = [];
 /* 問番 → 前に読めた宛先（履歴から。履歴を残す日数のあいだ）。
    同じ伝票をあとで読むとき（配達のあとの登録・持ち戻り・翌日）は、AIに聞かずに、今の原簿で判定し直す。
@@ -2564,13 +2564,19 @@ async function processImage(images, how, code, fast, g, st) {
   if (auto) hintHoldUntil = 0;
   /* 同じ伝票の読み直しは知らせない。ただし問番が分からないときは、同じ宛先の別の荷物かもしれないので
      「居住」以外（転居・要確認など）は必ずもう一度知らせる（知らせ漏れより二重のほうが安全） */
-  const key = read.tracking ? 'T' + read.tracking : 'N' + GC.prep(read.name) + '|' + GC.prep(read.address), prev = recentKeys.get(key);
-  const again = !!(prev && !pendingNo(tr) && !(st && st.no) && (read.tracking ? Date.now() - prev.t < SAME_MS : auto && Date.now() - prev.t < 30000 && res.v === 'live'));
+  const nk = 'N' + GC.prep(read.name) + '|' + GC.prep(read.address), key = read.tracking ? 'T' + read.tracking : nk;
+  let prev = recentKeys.get(key);
+  let again = !!(prev && !pendingNo(tr) && !(st && st.no) && (read.tracking ? Date.now() - prev.t < SAME_MS : auto && Date.now() - prev.t < 30000 && res.v === 'live'));
+  /* 続けて同じ宛先を読んだ（片方だけバーコードが読めた・持ったまま撮り直した など）：問番が両方あって違うとき以外は、同じ伝票 */
+  const pn = (read.name || read.address) && auto ? recentKeys.get(nk) : null;
+  if (!again && pn && Date.now() - pn.t < DUP_MS && (!read.tracking || !pn.tr || pn.tr === read.tracking) && !pendingNo(tr) && !(st && st.no)) { prev = pn; again = true; }
   if (again && prev.v === res.v) {
-    /* もう一度かざした同じ伝票：記録や一覧は増やさず、前と同じ番号でもう一度知らせる */
+    /* もう一度かざした同じ伝票：記録や一覧は増やさず、前と同じ番号。すぐあと（DUP_MS 以内）なら声はくり返さない */
     if (regMode && res.v === 'live' && !res.sub) res = regSame(res);
-    if (fast && prev.no) { setResult(res, read, prev.no); announceFast(res, read, prev.no); showPill(res, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
-    else { setResult(res, read); announce(res, read); showPill(res, 0); }
+    const quiet = Date.now() - prev.t < DUP_MS; prev.t = Date.now();
+    if (fast && prev.no) { setResult(res, read, prev.no); if (!quiet) announceFast(res, read, prev.no); showPill(res, prev.no); holdHint('読み取り済みの伝票です（' + prev.no + '番）', 1500); }
+    else { setResult(res, read); if (!quiet) announce(res, read); showPill(res, 0); holdHint('読み取り済みの伝票です', 1500); }
+    if (read.tracking) { if (!prev.tr) prev.tr = read.tracking; recentKeys.set('T' + read.tracking, prev); remember(recentCodes, read.tracking); }
     return;
   }
   if (regMode) res = regApply(res, read);   /* 登録モード：ここで原簿に入れる（同じ伝票の読み直しでは、もう入れない） */
@@ -2578,7 +2584,7 @@ async function processImage(images, how, code, fast, g, st) {
   if (again && prev.v === 'live' && fastLive > 0) fastLive--;
   const no = fast ? ((st && st.no) || pendingNo(tr) || (again && prev.no) || ++seq) : 0;
   if (st) st.no = no;
-  recentKeys.set(key, { t: Date.now(), no, v: res.v }); if (recentKeys.size > 400) recentKeys.delete(recentKeys.keys().next().value);
+  { const rec = { t: Date.now(), no, v: res.v, tr: read.tracking || '' }; recentKeys.set(key, rec); if (key !== nk && (read.name || read.address)) recentKeys.set(nk, rec); } while (recentKeys.size > 400) recentKeys.delete(recentKeys.keys().next().value);
   if (read.tracking) { remember(recentCodes, read.tracking); doneCodes.set(read.tracking, { read, no }); if (doneCodes.size > 400) doneCodes.delete(doneCodes.keys().next().value); }
   if (fast) showFast(res, read, no, tr); else { setResult(res, read); announce(res, read); showPill(res, 0); }
   logH(res, read, how, no);
@@ -2657,6 +2663,19 @@ function gray(r) {
   const d = smx.getImageData(0, 0, 96, 64).data, g = new Uint8Array(6144);
   for (let i = 0, j = 0; j < 6144; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
   return g;
+}
+/* 撮ったあとも同じ伝票を持ったままか：手の揺れで少しずれた・明るさが少し変わった程度なら「同じ」（ずらして比べ、いちばん近いところで見る） */
+function sameShot(a, b, detail) {
+  const lim = Math.max(8, detail * 0.3);
+  let ma = 0, mb = 0; for (let i = 0; i < a.length; i++) { ma += a[i]; mb += b[i]; }
+  const off = (ma - mb) / a.length;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const y0 = Math.max(0, dy), y1 = Math.min(64, 64 + dy), x0 = Math.max(0, dx), x1 = Math.min(96, 96 + dx);
+    let sum = 0, n = 0;
+    for (let y = y0; y < y1; y++) { const ra = y * 96, rb = (y - dy) * 96 - dx; for (let x = x0; x < x1; x++) sum += Math.abs(a[ra + x] - b[rb + x] - off); n += x1 - x0; }
+    if (sum / n < lim) return true;
+  }
+  return false;
 }
 function mad(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 function edge(g) { let s = 0; for (let y = 0; y < 63; y++) for (let x = 0; x < 95; x++) { const i = y * 96 + x; s += Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + 96] - g[i]); } return s / 5985; }
@@ -2769,7 +2788,7 @@ function tick() {
   /* 伝票が替わった合図：大きく動いて景色が変わった、または伝票が無くなった → 次の伝票を読み始められる。
      同じ伝票を持ったまま手が揺れただけでは、読み直さない */
   if (motion >= TH.motion * 3) sawMove = true;
-  if (!armed && ((sawMove && change >= TH.arm) || absentMs >= 240)) { armed = true; leaveSight(); }
+  if (!armed && ((sawMove && change >= TH.arm && !(lastShotG && sameShot(g, lastShotG, detail))) || absentMs >= 240)) { armed = true; leaveSight(); }
   /* いま静止している伝票で見えたバーコードだけを使う（前の伝票の番号を付けない） */
   const codeNow = seenCode && seenCodeAt >= stableSince ? seenCode : '';
   const same = !!codeNow && seenWithin(recentCodes, codeNow, SAME_MS);
@@ -5203,9 +5222,38 @@ const postSame = (p, q) => !p || !q || p.length !== 7 || q.length !== 7 || p ===
 const sameAddr = (a, b) => !!a && !!b && a.nums.length > 0 && a.nums.join('-') === b.nums.join('-') && GC.sameTown(a.town, b.town) && postSame(a.post, b.post);
 function ledIdx() {
   if (ledCache && ledCache.g === gVer && ledCache.n === G.length) return ledCache;
-  const m = new Map(), byK = new Map();
-  try { GC.places(G).forEach(pl => { if (!pl.nums.length) return; const s = pl.nums.join('-'), x = { pl, k: placeKey(pl) }; if (!m.has(s)) m.set(s, []); m.get(s).push(x); byK.set(x.k, pl); }); } catch (e) {}
-  ledCache = { g: gVer, n: G.length, m, byK }; return ledCache;
+  const m = new Map(), byK = new Map(), bl = [];
+  try { GC.places(G).forEach(pl => { if (!pl.nums.length) return; const s = pl.nums.join('-'), x = { pl, k: placeKey(pl) }; if (!m.has(s)) m.set(s, []); m.get(s).push(x); byK.set(x.k, pl); if (plBldg(pl)) bl.push(x); }); } catch (e) {}
+  ledCache = { g: gVer, n: G.length, m, byK, bl }; return ledCache;
+}
+/* マンション名の有る無しで、番地の書き方がずれた同じ建物。
+   「1-2」（号が抜けた）と「1-2-3 ○○タワー」、「1-2-1503」（部屋番号を番地のあとに続けた）と「1-2-3 ○○タワー 1205」など。
+   片方が建物名のある建物で、もう片方に建物名か部屋番号があるか、部屋番号らしい大きい数で終わるときだけ。
+   あてはまる建物が1つだけのときにまとめる（2つ以上あれば、どちらか決められないのでまとめない） */
+const bNorm = x => GC.prep(x || '').replace(/[\s・･\-ー]/g, '').toUpperCase();
+const plBldg = pl => bNorm(pl.bldg || ((pl.units || []).find(u => u.bldgText) || {}).bldgText || '');
+const plRoom = pl => (pl.units || []).some(u => u.room);
+const bldSim = (a, b) => !a || !b || a === b || 1 - GC.lev(a, b) / Math.max(a.length, b.length) >= 0.5;
+const isPre = (s, l) => s.length < l.length && s.every((v, i) => v === l[i]);
+function kinOf(lo, an) {
+  if (!lo || !an || !lo.nums.length || !an.nums.length || !GC.sameTown(lo.town, an.town) || !postSame(lo.post, an.post)) return false;
+  const ba = plBldg(an); if (!ba) return false;
+  const bl = plBldg(lo); if (bl && !bldSim(bl, ba)) return false;
+  const a = an.nums, l = lo.nums, rm = plRoom(lo);
+  if (a.join('-') === l.join('-')) return false;
+  if ((bl || rm) && ((l.length === a.length - 1 && isPre(l, a)) || (a.length === l.length - 1 && isPre(a, l)))) return true;
+  const big = l[l.length - 1];
+  if (!rm && l.length >= 2 && big >= 100) { const pre = l.slice(0, -1); if (pre.join('-') === a.join('-') || (pre.length === a.length - 1 && isPre(pre, a))) return true; }
+  return false;
+}
+/* その住所（書き方のずれた側）をまとめてよい建物を1つだけ返す（今日の荷物 cands と原簿から）。無い・2つ以上なら null */
+function kinRep(pl, cands) {
+  if (!pl || !pl.nums.length) return null;
+  const reps = [];
+  const add = (q, k, src) => { if (!q || sameAddr(q, pl) || !kinOf(pl, q)) return; const r = reps.find(x => sameAddr(x.pl, q) || kinOf(x.pl, q) || kinOf(q, x.pl));   /* 号の有る無しだけちがう同じ建物は1つと数える */ if (r) { if (src === 'pkg' && r.src !== 'pkg') { r.k = k; r.src = src; } return; } reps.push({ pl: q, k, src }); };
+  (cands || []).forEach(c => add(c.pl, c.k, 'pkg'));
+  ledIdx().bl.forEach(x => add(x.pl, x.k, 'led'));
+  return reps.length === 1 ? reps[0] : null;
 }
 const ledKeys = pl => !pl || !pl.nums.length ? [] : (ledIdx().m.get(pl.nums.join('-')) || []).filter(x => sameAddr(x.pl, pl)).map(x => x.k);
 /* 新しく入れる荷物のキー：今日の荷物か原簿に同じ住所があれば、そのキーを使う */
@@ -5214,8 +5262,10 @@ function pkgKeyOf(e) {
   if (!pl) return '';
   const k = placeKey(pl); if (!pl.nums.length) return k;
   const day = dayOf();
-  for (const p of PKG) { if (p.day !== day || !p.addr || /^h:/.test(p.k)) continue; if (p.k === k) return k; if (sameAddr(pkgPlace(p), pl)) return p.k; }
-  const lk = ledKeys(pl); return lk.length && lk.indexOf(k) < 0 ? lk[0] : k;
+  const cands = [];
+  for (const p of PKG) { if (p.day !== day || !p.addr || /^h:/.test(p.k)) continue; if (p.k === k) return k; const q = pkgPlace(p); if (sameAddr(q, pl)) return p.k; if (q) cands.push({ pl: q, k: p.k }); }
+  const lk = ledKeys(pl); if (lk.length) return lk.indexOf(k) < 0 ? lk[0] : k;
+  const kr = kinRep(pl, cands); return kr ? kr.k : k;
 }
 /* その住所と同じ住所のキーをすべて（今日の荷物・原簿） */
 function sameKeys(k) {
@@ -5223,7 +5273,9 @@ function sameKeys(k) {
   const pl = mine.length ? pkgPlace(mine[0]) : ledIdx().byK.get(k);
   const ks = new Set([k]); if (!pl || !pl.nums.length) return Array.from(ks);
   ledKeys(pl).forEach(x => ks.add(x));
-  PKG.forEach(p => { if (p.day === day && p.addr && !ks.has(p.k) && !/^h:/.test(p.k) && sameAddr(pkgPlace(p), pl)) ks.add(p.k); });
+  const cands = [];
+  PKG.forEach(p => { if (p.day !== day || !p.addr || ks.has(p.k) || /^h:/.test(p.k)) return; const q = pkgPlace(p); if (sameAddr(q, pl)) ks.add(p.k); else if (q) cands.push({ pl: q, k: p.k }); });
+  const kr = kinRep(pl, cands); if (kr) { ks.add(kr.k); ledKeys(kr.pl).forEach(x => ks.add(x)); }
   return Array.from(ks);
 }
 const geoRk = k => GEO[k] ? (GEO_RANK[GEO[k].src] || 0) : -1;
@@ -5234,10 +5286,15 @@ function pkgUnify() {
   if (sig === unifySig) return 0;
   let n = 0, gm = 0, pls = [];
   try { pls = GC.places(a.map(p => { const e = GC.prepEntry(pkgEntry(p)); e.__pk = p; return e; })); } catch (e) { pls = []; }
-  pls.forEach(pl => {
-    if (!pl.nums.length) return;
-    const ps = []; pl.units.forEach(u => u.items.forEach(e => { if (e.__pk) ps.push(e.__pk); }));
-    const lk = ledKeys(pl), ks = Array.from(new Set(ps.map(p => p.k).concat(lk)));
+  /* マンション名の有る無しでずれた同じ建物を、1つの組にする */
+  const par = pls.map((x, i) => i), top = i => par[i] === i ? i : (par[i] = top(par[i])), extra = pls.map(() => []);
+  const cand = pls.map((pl, i) => ({ pl, k: 'i' + i }));
+  pls.forEach((pl, i) => { if (!pl.nums.length) return; const kr = kinRep(pl, cand.filter((c, j) => j !== i)); if (!kr) return; if (kr.src === 'pkg') par[top(i)] = top(+kr.k.slice(1)); else extra[i].push(kr.pl); });
+  const grp = new Map(); pls.forEach((pl, i) => { if (!pl.nums.length) return; const r = top(i); if (!grp.has(r)) grp.set(r, []); grp.get(r).push(i); });
+  grp.forEach(ix => {
+    const ps = [], lks = [];
+    ix.forEach(i => { pls[i].units.forEach(u => u.items.forEach(e => { if (e.__pk) ps.push(e.__pk); })); ledKeys(pls[i]).forEach(k => lks.push(k)); extra[i].forEach(q => ledKeys(q).forEach(k => lks.push(k))); });
+    const lk = Array.from(new Set(lks)), ks = Array.from(new Set(ps.map(p => p.k).concat(lk)));
     if (ks.length < 2) return;
     const cnt = k => ps.filter(p => p.k === k).length;
     const rk = ks.slice().sort((x, y) => (/^h:/.test(x) ? 1 : 0) - (/^h:/.test(y) ? 1 : 0) || geoRk(y) - geoRk(x) || (lk.indexOf(y) >= 0 ? 1 : 0) - (lk.indexOf(x) >= 0 ? 1 : 0) || cnt(y) - cnt(x))[0];
@@ -5267,7 +5324,7 @@ function pkgGroups() {
 const pkgHit = (p, f) => f === 'all' || (f === 'todo' ? p.st === 'todo' || p.st === 'redo' : f === 'absent' ? p.st === 'absent' : f === 'done' ? p.st === 'done' : f.indexOf('s:') === 0 ? pkgOpen(p) && (p.slot || '') === f.slice(2) : true);
 const pkgWarn = a => a.some(p => p.v === 'moved' || p.mStatus === 'moved') ? 'mv' : a.some(p => p.v === 'check' || p.v === 'none') ? 'ck' : '';
 function pkgLabel(a) {
-  const p0 = a[0];
+  const p0 = a.find(p => p.bldg) || a[0];   /* 建物名を書いていない伝票がまじっても、建物名を出す */
   if (p0.bldg) return (p0.bldg.length > 10 ? p0.bldg.slice(0, 10) + '…' : p0.bldg) + (a.length > 1 ? ' ' + a.length + '個' : '');
   const ns = []; a.forEach(p => { const f = famName(p.name); if (f && ns.indexOf(f) < 0) ns.push(f); });
   return ns.slice(0, 2).join('・') + (ns.length > 2 ? '…' : '');
@@ -5873,7 +5930,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, pkgUnify, sameKeys, pkgKeyOf, pinMoved, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
