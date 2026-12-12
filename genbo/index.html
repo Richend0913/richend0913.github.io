@@ -306,7 +306,7 @@ body.on-map{overflow:hidden}
 .pk{position:relative;width:36px;height:44px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
 .pk-b{position:absolute;left:3px;top:2px;width:30px;height:30px;box-sizing:border-box;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;box-shadow:-1px 2px 4px rgba(0,0,0,.5)}
 .pk-b span{display:block;transform:rotate(45deg);color:#fff;font-weight:900;font-size:14px;line-height:25px;text-align:center;letter-spacing:-.5px}
-.pk-done .pk-b{opacity:.8}.pk-ap .pk-b{border-style:dashed;border-color:#222}
+.pk-b span.pk-am{font-size:12.5px;letter-spacing:-.8px}.pk-done .pk-b{opacity:.8}.pk-ap .pk-b{border-style:dashed;border-color:#222}
 .pk-sel .pk-b{transform:rotate(-45deg) scale(1.22);box-shadow:0 0 0 3px var(--k),-1px 2px 5px rgba(0,0,0,.5)}
 .pk-n{position:absolute;right:-4px;top:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--k);color:var(--w);font-size:11px;font-style:normal;font-weight:900;line-height:18px;text-align:center;border:1.5px solid #fff}
 .pk-t{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:900;white-space:nowrap;padding:0 4px;border-radius:3px;line-height:16px;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -573,7 +573,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.5</p>
+  <p class="small mute">原簿チェッカー 試作版 1.6</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -5030,6 +5030,7 @@ $('#mRec').addEventListener('change', e => { S.geoRec = e.target.checked; saveS(
    荷物・配達メモは端末の中に暗号化して保存する（pkg・memo）。送るのは、位置を調べるときの町名と番地だけ */
 const SLOTS = [['am', '午前中', '#e8590c'], ['12', '12-14時', '#2f9e44'], ['14', '14-16時', '#1c7ed6'], ['16', '16-18時', '#7048e8'], ['18', '18-20時', '#d6336c'], ['19', '19-21時', '#9c36b5'], ['20', '20-21時', '#7a4b2a'], ['', '指定なし', '#0b7285']];
 const slotOf = s => SLOTS.find(x => x[0] === (s || '')) || SLOTS[SLOTS.length - 1];
+const slotCode = s => s === 'am' ? 'AM' : String(s || '');   /* ピンに出す時間帯の表記（AM・12・14・16・18・19・20。指定なしは出さない） */
 const slotRank = s => { const i = SLOTS.findIndex(x => x[0] === (s || '')); return i < 0 ? SLOTS.length : i; };
 const PST = { todo: '未配達', absent: '不在', redo: '再配達', done: '完了' };
 const dayOf = ms => { const d = new Date(ms || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
@@ -5057,7 +5058,7 @@ const memoKey = (k, room) => k + (room ? '#' + roomKey(room) : '');
 /* スキャンした伝票を、今日の荷物に入れる（同じお問い合わせ番号・同じ宛先は1つにまとめる）。登録モード（完了した配達証）では「完了」にする */
 function pkgFromScan(h, res, read) {
   if (!read || (!h.address && !h.name)) return null;
-  const now = Date.now(), day = dayOf(now), k = entryPlaceKey(pkgEntry({ postal: h.postal, addr: h.address, bldg: h.building, room: h.room, name: h.name }));
+  const now = Date.now(), day = dayOf(now), k = pkgKeyOf(pkgEntry({ postal: h.postal, addr: h.address, bldg: h.building, room: h.room, name: h.name }));
   if (!k) return null;
   const same = x => x.k === k && x.name === h.name && roomKey(x.room) === roomKey(h.room);
   let p = (h.tracking && PKG.find(x => x.tracking === h.tracking)) || PKG.find(x => x.day === day && same(x) && (!x.tracking || !h.tracking));
@@ -5196,6 +5197,66 @@ async function bldSnap(pt, maxM) {
   return out;
 }
 
+/* --- 同じ住所は1つのピンにまとめる：書き方がちがっても、番地が同じで町名も同じ（市や区の有る無しだけのちがい）なら同じ住所。原簿の住所とも合わせて、同じ場所を使う --- */
+let ledCache = null, unifySig = '';
+const postSame = (p, q) => !p || !q || p.length !== 7 || q.length !== 7 || p === q || GC.lev(p, q) <= 1;
+const sameAddr = (a, b) => !!a && !!b && a.nums.length > 0 && a.nums.join('-') === b.nums.join('-') && GC.sameTown(a.town, b.town) && postSame(a.post, b.post);
+function ledIdx() {
+  if (ledCache && ledCache.g === gVer && ledCache.n === G.length) return ledCache;
+  const m = new Map(), byK = new Map();
+  try { GC.places(G).forEach(pl => { if (!pl.nums.length) return; const s = pl.nums.join('-'), x = { pl, k: placeKey(pl) }; if (!m.has(s)) m.set(s, []); m.get(s).push(x); byK.set(x.k, pl); }); } catch (e) {}
+  ledCache = { g: gVer, n: G.length, m, byK }; return ledCache;
+}
+const ledKeys = pl => !pl || !pl.nums.length ? [] : (ledIdx().m.get(pl.nums.join('-')) || []).filter(x => sameAddr(x.pl, pl)).map(x => x.k);
+/* 新しく入れる荷物のキー：今日の荷物か原簿に同じ住所があれば、そのキーを使う */
+function pkgKeyOf(e) {
+  let pl = null; try { pl = GC.places([e])[0] || null; } catch (x) { pl = null; }
+  if (!pl) return '';
+  const k = placeKey(pl); if (!pl.nums.length) return k;
+  const day = dayOf();
+  for (const p of PKG) { if (p.day !== day || !p.addr || /^h:/.test(p.k)) continue; if (p.k === k) return k; if (sameAddr(pkgPlace(p), pl)) return p.k; }
+  const lk = ledKeys(pl); return lk.length && lk.indexOf(k) < 0 ? lk[0] : k;
+}
+/* その住所と同じ住所のキーをすべて（今日の荷物・原簿） */
+function sameKeys(k) {
+  const day = dayOf(), mine = PKG.filter(p => p.day === day && p.k === k && p.addr);
+  const pl = mine.length ? pkgPlace(mine[0]) : ledIdx().byK.get(k);
+  const ks = new Set([k]); if (!pl || !pl.nums.length) return Array.from(ks);
+  ledKeys(pl).forEach(x => ks.add(x));
+  PKG.forEach(p => { if (p.day === day && p.addr && !ks.has(p.k) && !/^h:/.test(p.k) && sameAddr(pkgPlace(p), pl)) ks.add(p.k); });
+  return Array.from(ks);
+}
+const geoRk = k => GEO[k] ? (GEO_RANK[GEO[k].src] || 0) : -1;
+/* 前の版で別々のキーになった同じ住所の荷物を、1つのキーにまとめる（場所は一番たしかなものを使う） */
+function pkgUnify() {
+  const day = dayOf(), a = PKG.filter(p => p.day === day && p.addr);
+  const sig = gVer + ':' + G.length + ':' + a.map(p => p.id + '=' + p.k).join(',');
+  if (sig === unifySig) return 0;
+  let n = 0, gm = 0, pls = [];
+  try { pls = GC.places(a.map(p => { const e = GC.prepEntry(pkgEntry(p)); e.__pk = p; return e; })); } catch (e) { pls = []; }
+  pls.forEach(pl => {
+    if (!pl.nums.length) return;
+    const ps = []; pl.units.forEach(u => u.items.forEach(e => { if (e.__pk) ps.push(e.__pk); }));
+    const lk = ledKeys(pl), ks = Array.from(new Set(ps.map(p => p.k).concat(lk)));
+    if (ks.length < 2) return;
+    const cnt = k => ps.filter(p => p.k === k).length;
+    const rk = ks.slice().sort((x, y) => (/^h:/.test(x) ? 1 : 0) - (/^h:/.test(y) ? 1 : 0) || geoRk(y) - geoRk(x) || (lk.indexOf(y) >= 0 ? 1 : 0) - (lk.indexOf(x) >= 0 ? 1 : 0) || cnt(y) - cnt(x))[0];
+    const best = ks.slice().sort((x, y) => geoRk(y) - geoRk(x) || (GEO[y] ? GEO[y].t || 0 : 0) - (GEO[x] ? GEO[x].t || 0 : 0))[0];
+    if (GEO[best]) ks.forEach(k => { if (!/^h:/.test(k) && geoRk(k) < geoRk(best)) { GEO[k] = Object.assign({}, GEO[best]); gm++; } });
+    ps.forEach(p => {
+      if (p.k === rk) return;
+      const ko = p.k;
+      Object.keys(MEMO).forEach(mk => { if (mk === ko || mk.indexOf(ko + '#') === 0) { const nk = rk + mk.slice(ko.length); if (!MEMO[nk]) MEMO[nk] = MEMO[mk]; } });
+      if (pSel === ko) pSel = rk;
+      p.k = rk; n++;
+    });
+  });
+  unifySig = gVer + ':' + G.length + ':' + a.map(p => p.id + '=' + p.k).join(',');
+  if (n) { pkgSave(); persist('memo'); }
+  if (gm || n) persist('geo');
+  return n;
+}
+
 /* --- 地図に荷物のピンを出す --- */
 function pkgGroups() {
   const g = new Map();
@@ -5212,6 +5273,7 @@ function pkgLabel(a) {
   return ns.slice(0, 2).join('・') + (ns.length > 2 ? '…' : '');
 }
 function drawPkg() {
+  pkgUnify();
   const pts = [], grp = pkgGroups();
   grp.forEach((a, k) => {
     const g = GEO[k]; if (!g) return;
@@ -5221,7 +5283,7 @@ function drawPkg() {
     const ab = open.some(p => p.st === 'absent'), re = open.some(p => p.st === 'redo'), apx = g.src === 'addr' && !g.full;
     const tag = warn === 'mv' ? '<em class="pk-t mv">転居</em>' : ab ? '<em class="pk-t ab">不在</em>' : re ? '<em class="pk-t re">再配達</em>' : warn === 'ck' ? '<em class="pk-t ck">要確認</em>' : '';
     const lb = pkgLabel(vis);
-    const html = '<div class="pk' + (done ? ' pk-done' : '') + (apx ? ' pk-ap' : '') + (pSel === k ? ' pk-sel' : '') + '" style="--c:' + col + '"><span class="pk-b"><span>' + (done ? '✓' : lead.no) + '</span></span>' +
+    const html = '<div class="pk' + (done ? ' pk-done' : '') + (apx ? ' pk-ap' : '') + (pSel === k ? ' pk-sel' : '') + '" style="--c:' + col + '"><span class="pk-b"><span' + (!done && lead.slot === 'am' ? ' class="pk-am"' : '') + '>' + (done ? '✓' : slotCode(lead.slot)) + '</span></span>' +
       (vis.length > 1 ? '<i class="pk-n">' + vis.length + '</i>' : '') + tag + (lb ? '<b class="pin-lb">' + esc(lb) + '</b>' : '') + '</div>';
     const icon = L.divIcon({ className: 'pk-ic', html, iconSize: [34, 44], iconAnchor: [17, 41] });
     const mk = L.marker([g.la, g.lo], { icon, title: (lead.name || '') + ' ' + (lead.addr || ''), zIndexOffset: done ? -200 : warn === 'mv' ? 600 : (SLOTS.length - slotRank(lead.slot)) * 20, riseOnHover: true });
@@ -5426,7 +5488,7 @@ function holdAdd(ll) {
 }
 function pkgAddAt(ll, f) {
   const now = Date.now(), day = dayOf(now);
-  let k = f.addr ? entryPlaceKey(GC.prepEntry(pkgEntry(f))) : '';
+  let k = f.addr ? pkgKeyOf(GC.prepEntry(pkgEntry(f))) : '';
   if (!k) k = 'h:' + uid();
   const same = PKG.find(x => x.day === day && x.k === k && x.name === f.name && roomKey(x.room) === roomKey(f.room));
   let res = null;
@@ -5444,10 +5506,10 @@ function pkgAddAt(ll, f) {
   return p;
 }
 function pinMoved(k, ll) {
-  const prev = GEO[k] ? Object.assign({}, GEO[k]) : null;
-  GEO[k] = { la: ll.lat, lo: ll.lng, src: 'hand', n: 1, t: Date.now() };
-  persist('geo'); drawPins(); if (pSel === k) pCard(k);
-  toast('位置を直しました。次からこの場所にピンが立ちます', { label: '元に戻す', fn: () => { if (prev) GEO[k] = prev; else delete GEO[k]; persist('geo'); drawPins(); if (pSel === k) pCard(k); } });
+  const ks = sameKeys(k), prev = ks.map(x => [x, GEO[x] ? Object.assign({}, GEO[x]) : null]), t = Date.now();
+  ks.forEach(x => { GEO[x] = { la: ll.lat, lo: ll.lng, src: 'hand', n: 1, t }; });   /* 動かした場所を、この住所の場所にする（同じ住所の荷物・原簿も同じ場所） */
+  unifySig = ''; persist('geo'); drawPins(); if (pSel === k) pCard(k);
+  toast('この住所の場所を、動かした所に直しました。同じ住所の荷物も、次からこの場所に立ちます', { label: '元に戻す', fn: () => { prev.forEach(([x, g]) => { if (g) GEO[x] = g; else delete GEO[x]; }); unifySig = ''; persist('geo'); drawPins(); if (pSel === k) pCard(k); } });
 }
 
 /* --- 選んだ場所の荷物（下に出すカード） --- */
@@ -5811,7 +5873,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !S.gKey) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, pkgUnify, sameKeys, pkgKeyOf, pinMoved, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>

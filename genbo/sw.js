@@ -1,7 +1,7 @@
 /* 原簿チェッカー：電波が弱いところでも開けるように、アプリの部品だけを端末に置いておく。
    置くのはこのフォルダの部品（画面・アイコン・バーコードと地図の部品）と、一度見た場所の地図のデータ（国土地理院のベクトルタイルと番地。最大3000枚、古いものから消す）だけ。
    原簿・履歴・設定・AIとのやりとりは置かない。 */
-const VER = 'gc-1.5';   /* vendor などの部品を差し替えたときは、ここの番号を上げる（画面はいつも最新を取りにいく） */
+const VER = 'gc-1.6';   /* vendor などの部品を差し替えたときは、ここの番号を上げる（画面はいつも最新を取りにいく） */
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './vendor/barcode/ponyfill.js', './vendor/barcode/zxing-exported.js', './vendor/barcode/zxing_reader.wasm', './vendor/qr/qrcode.js',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/protomaps/protomaps-leaflet.js'];
