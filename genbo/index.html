@@ -578,7 +578,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.1</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -3634,12 +3634,12 @@ function confirmSheet(tab) {
     });
     $('#cAll', b).addEventListener('click', () => { confirmList().slice(0, 150).forEach(x => sel.set(x.k, 'live')); paint(b); });
     $('#cGo', b).addEventListener('click', () => {
-      const now = Date.now(), adds = [], um = new Map(U.map(u => [u.k, u])), U0 = U.slice();
+      const now = Date.now(), adds = [], links = [], um = new Map(U.map(u => [u.k, u])), U0 = U.slice();
       let nUnk = 0, nDrop = 0;
-      const src = cur === 'need' ? confirmList().map(x => ({ k: x.k, read: x.read })) : unkList().map(u => ({ k: u.k, read: { postal: u.postal, address: u.addr, building: u.bldg, room: u.room, name: u.name, engine: 'scan' } }));
+      const src = cur === 'need' ? confirmList().map(x => ({ k: x.k, read: x.read, h: x.h })) : unkList().map(u => ({ k: u.k, read: { postal: u.postal, address: u.addr, building: u.bldg, room: u.room, name: u.name, engine: 'scan' } }));
       for (const x of src) {
         const v = sel.get(x.k); if (!v) continue;
-        if (v === 'live' || v === 'moved') { const e = fromRead(x.read, v); delete e._new; e.src = '確認'; e.updatedAt = now; e.by = S.by || ''; adds.push(e); }
+        if (v === 'live' || v === 'moved') { const e = fromRead(x.read, v); delete e._new; e.src = '確認'; e.updatedAt = now; e.by = S.by || ''; adds.push(e); if (x.h) links.push({ h: x.h, v, e }); }
         else if (v === 'unk') { const o = um.get(x.k), c = GC.canonAddr(x.read.address, x.read.building, x.read.room); um.set(x.k, { k: x.k, t: now, n: ((o && o.n) || 0) + 1, name: GC.canonName(x.read.name), postal: x.read.postal || '', addr: c.addr, bldg: c.bldg, room: c.room, by: S.by || '', bi: meRef().i }); nUnk++; }
         else if (v === 'drop') { um.delete(x.k); nDrop++; }
       }
@@ -3648,6 +3648,8 @@ function confirmSheet(tab) {
       u.U = U0;
       const nl = adds.filter(e => e.status === 'live').length, nmv = adds.length - nl;
       sel.clear();
+      /* 選んだ宛先の、今日の荷物は、選んだとおりの判定にする（名前の書き方が少しちがっても） */
+      if (links.length) { const day = dayOf(); links.forEach(l => { const p = PKG.find(q => q.day === day && ((l.h.tracking && q.tracking === l.h.tracking) || (l.h.pkg && q.no === l.h.pkg && q.name === (l.h.name || '')))); if (p) Object.assign(p, { v: l.v, sub: '', why: l.v === 'live' ? '原簿で居住を確認' : '原簿で転居済み', mStatus: l.v, mId: l.e.id }); }); pkgSave(); }
       afterGChange();
       toast([nl ? '居住 ' + nl + '件' : '', nmv ? '転居 ' + nmv + '件' : ''].filter(Boolean).join('・') + (adds.length ? 'を原簿に登録' : '') + (nUnk ? (adds.length ? '、' : '') + '確認できず ' + nUnk + '件' : '') + (nDrop ? (adds.length || nUnk ? '、' : '') + nDrop + '件を消しました' : ''), { label: '取り消す', fn: () => undoAdd(u) });
       if (confirmList().length || (cur === 'unk' && unkList().length)) draw(b); else closeSheet();
@@ -4268,18 +4270,20 @@ function afterGChange() {
 }
 /* 原簿を直したら、今日の荷物の判定（要確認・原簿になし・転居）も原簿で確かめ直す。
    原簿とはっきり一致したとき（居住・転居）だけ書きかえる（読み取りの手がかりが残っていない分、判定を弱くはしない） */
-function pkgRecheck() {
+let recheckSig = '';
+function pkgRecheck(quiet) {
   const day = dayOf(); let n = 0;
+  recheckSig = gVer + ':' + G.length + ':' + PKG.length;
   for (const p of PKG) {
     if (p.day !== day || !p.addr || !p.name) continue;
-    const read = { postal: p.postal || '', address: p.addr, building: p.bldg || '', room: p.room || '', name: p.name, sei: '', tracking: p.tracking || '', confidence: 1, engine: 'manual', note: '' };
+    const read = { postal: p.postal || '', address: p.addr, building: p.bldg || '', room: p.room || '', name: p.name, sei: p.sei || '', tracking: p.tracking || '', confidence: 1, engine: 'manual', note: '' };
     let res = null; try { res = retryCheck(decide(read), read); } catch (e) { res = null; }
     if (!res || !res.m || res.fuzzy || (res.v !== 'live' && res.v !== 'moved')) continue;
     const ms = res.m.status || '';
     if (p.v === res.v && p.mId === res.m.id && p.mStatus === ms && !p.sub) continue;
     Object.assign(p, { v: res.v, sub: res.sub || '', why: res.why || '', mStatus: ms, mId: res.m.id }); n++;
   }
-  if (n) { pkgSave(); pkgChanged(); }
+  if (n) { pkgSave(); if (!quiet) pkgChanged(); }
   return n;
 }
 function editEntry(e) {
@@ -5175,7 +5179,7 @@ function pkgFromScan(h, res, read) {
     if (p.day !== day) { p.day = day; p.no = pkgNextNo(day); if (p.st !== 'todo') p.st = 'redo'; p.stT = now; }   /* 前の日の荷物（不在で持ち戻りなど）を、今日にもってくる */
     if (read.slot && !p.slotHand) p.slot = read.slot;
   } else {
-    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || '', st: 'todo', by: S.by || '' };
+    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', sei: read.sei || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || '', st: 'todo', by: S.by || '' };
     PKG.push(p);
   }
   Object.assign(p, { v: res.v, sub: res.sub || '', why: res.why || '', mStatus: res.m ? res.m.status : '', mId: res.m ? res.m.id : '' });
@@ -5436,6 +5440,7 @@ const pkgHit = (p, f) => f === 'all' || (f === 'todo' ? p.st === 'todo' || p.st 
 const pkgWarn = a => a.some(p => p.v === 'moved' || p.mStatus === 'moved') ? 'mv' : a.some(p => p.v === 'check' || p.v === 'none') ? 'ck' : '';
 function drawPkg() {
   pkgUnify();
+  if (recheckSig !== gVer + ':' + G.length + ':' + PKG.length) { try { pkgRecheck(true); } catch (e) {} }   /* 前の版で原簿に入れた分も、地図を開いたときに確かめ直す */
   const pts = [], grp = pkgGroups();
   grp.forEach((a, k) => {
     const g = GEO[k]; if (!g) return;
