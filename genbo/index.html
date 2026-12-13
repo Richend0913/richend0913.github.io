@@ -328,6 +328,8 @@ body.on-map{overflow:hidden}
 .leaflet-marker-icon.lift{z-index:9999!important}.lift .pk{filter:drop-shadow(0 10px 6px rgba(0,0,0,.35))}
 .lift .pk::after{content:'';position:absolute;left:13px;top:33px;width:10px;height:10px;border:2.5px solid var(--k);border-radius:50%;background:rgba(255,255,255,.8)}
 .mapbox.lifting{cursor:grabbing}.mapbox.picking{cursor:crosshair}
+.pk-pk{background:none;border:0}.pkp{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#1c4fd6;color:#fff;font:700 14px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pkp.dim{opacity:.45}.nx-p{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#1c4fd6;color:#fff;font-size:12px;font-weight:700}
 .mapbox .leaflet-control-attribution{font-size:11px}
 .car .row .btn{min-height:44px;font-size:15px;padding:0 10px}
 .ck{display:grid;gap:0;margin:8px 0}.ck .chk{border-top:1px solid var(--g2);min-height:46px;font-weight:400;font-size:15px}
@@ -603,7 +605,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.6</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.7</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -5231,6 +5233,7 @@ async function renderMap() {
     MAP.m.on('click', ev => {
       if (Date.now() - (MAP.holdAt || 0) < 900 || Date.now() - HOLD_UP < 500) return;   /* 長押しで荷物を足したあとの「押した」は、無視する */
       if (!MAP.pick) { if (pSel && Date.now() - (MAP.dropAt || 0) > 600) pClose(); return; }
+      if (MAP.pick.indexOf('P:') === 0) { const pk = MAP.pick.slice(2); MAP.pick = ''; box.classList.remove('picking'); parkSet(pk, ev.latlng.lat, ev.latlng.lng); if (MAPL === 'pkg') { pSel = pk; pCard(pk); drawPins(); } return; }
       const k = MAP.pick; MAP.pick = ''; box.classList.remove('picking');
       GEO[k] = { la: ev.latlng.lat, lo: ev.latlng.lng, src: 'hand', n: 1, t: Date.now() }; geoDirty(); toast('この場所にピンを立てました。次からこの場所に立ちます');
       if (MAPL === 'pkg') { pSel = k; pCard(k); drawPins(); }
@@ -5815,6 +5818,11 @@ function drawPkg() {
     const mk = L.marker([g.la, g.lo], { icon, title: (lead.name || '') + ' ' + (lead.addr || ''), zIndexOffset: done ? -200 : warn === 'mv' ? 600 : (SLOTS.length - slotRank(lead.slot)) * 20, riseOnHover: true });
     mk.on('click', () => { if (Date.now() - (MAP.dropAt || 0) < 600) return; pSel = k; pCard(k); drawPins(); });
     mk.addTo(MAP.lay); MAP.pins.set(k, mk); lpBind(mk, k); pts.push([g.la, g.lo]);
+    const pk = parkOf(k);
+    if (pk) {   /* 車を止める場所：青い P と、建物までの細い点線 */
+      L.polyline([[pk.la, pk.lo], [g.la, g.lo]], { color: '#1c4fd6', weight: 2, opacity: done ? 0.3 : 0.7, dashArray: '3 5', interactive: false }).addTo(MAP.lay);
+      L.marker([pk.la, pk.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkp' + (done ? ' dim' : '') + '">P</span>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false, zIndexOffset: -400, title: '車を止める場所' }).addTo(MAP.lay);
+    }
   });
   if (pSort === 'route' && !$('#mDrawer').hidden) drawRoute();
   if (!MAP.fittedP && pts.length) { MAP.fittedP = true; if (pts.length === 1) MAP.m.setView(pts[0], 18); else MAP.m.fitBounds(pts, { padding: [40, 40], maxZoom: 18 }); }
@@ -5877,7 +5885,7 @@ function lpBind(mk, k) {
 function holdBind(box) {
   const TOL = 18; let tm = 0, x0 = 0, y0 = 0, ll0 = null, fired = false, multi = false; const ptrs = new Set();
   const stop = () => { clearTimeout(tm); tm = 0; };
-  const bad = t => !t || !t.closest || !!t.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup,.mtop,.mside,.mcard,.mdrawer') || !!MAP.pick || !!MAP.lifting;
+  const bad = t => !t || !t.closest || !!t.closest('.leaflet-marker-icon,.leaflet-control,.leaflet-popup,.mtop,.mside,.mcard,.mnext,.mdrawer') || !!MAP.pick || !!MAP.lifting;
   const fire = () => { tm = 0; if (multi || MAP.lifting || !MAP.m || !ll0) return; fired = true; MAP.holdAt = Date.now(); holdAdd(ll0); };
   const begin = (x, y, t) => {
     if (tm || multi || bad(t) || !MAP.m) return;   /* 指（タッチ）とポインターの両方から来るので、先に来たほうだけで始める */
@@ -6058,14 +6066,15 @@ function pCard(k) {
       '<button type="button" class="btn ghost" data-pa="more" data-id="' + p.id + '" aria-label="ほかの操作">…</button></div></li>';
   }
   h += '</ul>';
-  if (g) h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="nav">ナビ</button><button type="button" class="btn" data-pc="memo">' + (a.some(p => p.room) || a.length > 1 ? '建物のメモ' : 'メモ') + '</button><span class="pc-src">' + geoSrcText(g) + '。ピンを長押しすると動かせます</span></div>';
+  if (g) { const pk = parkOf(k); h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="nav">ナビ</button><button type="button" class="btn" data-pc="memo">' + (a.some(p => p.room) || a.length > 1 ? '建物のメモ' : 'メモ') + '</button><button type="button" class="btn" data-pc="park">' + (pk ? '止める場所を変える' : '車を止める場所') + '</button><span class="pc-src">' + (pk ? 'ナビは、車を止める場所（青いP）まで案内します。' : '') + geoSrcText(g) + '。ピンを長押しすると動かせます</span></div>'; }
   else h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="pick">地図で場所を決める</button><button type="button" class="btn" data-pc="memo">メモ</button><span class="pc-src">住所から場所が分かりませんでした</span></div>';
   el.innerHTML = h; el.hidden = false; el.dataset.k = k; nextSoon();
   $$('[data-pa]', el).forEach(b => b.addEventListener('click', () => { const p = PKG.find(x => x.id === b.dataset.id); if (!p) return; if (b.dataset.pa === 'more') pMore(p); else pSet(p, b.dataset.pa); }));
   $$('[data-pc]', el).forEach(b => b.addEventListener('click', () => {
     const w = b.dataset.pc;
     if (w === 'x') pClose();
-    else if (w === 'nav') navTo(GEO[k]);
+    else if (w === 'nav') navK(k);
+    else if (w === 'park') parkSheet(k, head);
     else if (w === 'memo') memoSheet(k, a.length === 1 && p0.room ? p0.room : '', head);
     else if (w === 'pick') { MAP.pick = k; $('#mapBox').classList.add('picking'); el.hidden = true; toast('地図の、この荷物の建物を押してください'); }
   }));
@@ -6105,9 +6114,35 @@ function memoSheet(k, room, head) {
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="moGo">残す</button></div>', b => {
     $('#moGo', b).addEventListener('click', () => {
       const o = { plate: $('#moPlate', b).value.trim(), box: $('#moBox', b).checked, oki: $('#moOki', b).checked, memo: $('#moTxt', b).value.trim(), t: Date.now(), by: S.by || '' };
-      if (!o.plate && !o.box && !o.oki && !o.memo) delete MEMO[mk]; else MEMO[mk] = o;
+      if (m.pk) o.pk = m.pk;   /* 車を止める場所は、メモを書き直しても残す */
+      if (!o.plate && !o.box && !o.oki && !o.memo && !o.pk) delete MEMO[mk]; else MEMO[mk] = o;
       persist('memo'); closeSheet(); toast('メモを残しました'); if (pSel) pCard(pSel); if (!$('#mDrawer').hidden && MAPL === 'pkg') pkgList();
     });
+  });
+}
+/* 車を止める場所：建物ごと（集合住宅は建物で1つ）に覚える。ナビはここへ案内する。メモと同じく、この端末の中に暗号化して残す */
+const PARK_FAR = 300;
+function parkOf(k) { const m = MEMO[k]; return m && m.pk && isFinite(m.pk.la) && isFinite(m.pk.lo) ? m.pk : null; }
+function parkSet(k, la, lo) {
+  const m = Object.assign({}, MEMO[k] || {});
+  if (la == null) { delete m.pk; if (!m.plate && !m.box && !m.oki && !m.memo) delete MEMO[k]; else MEMO[k] = m; persist('memo'); toast('車を止める場所を消しました'); }
+  else { m.pk = { la: +(+la).toFixed(7), lo: +(+lo).toFixed(7), t: Date.now(), by: S.by || '' }; if (!m.t) m.t = m.pk.t; MEMO[k] = m; persist('memo'); toast('車を止める場所を覚えました。次から、ナビはここまで案内します'); }
+  if (MAP.m) drawPins();
+}
+function navK(k) { const pk = parkOf(k); navTo(pk || GEO[k]); }
+function parkSheet(k, head) {
+  const pk = parkOf(k), g = GEO[k], f = MAP.fix, fd = f && g ? geoDist(f, g) : null, far = fd != null && fd > PARK_FAR;
+  sheet('<h3>車を止める場所</h3><p class="note">' + esc(head) + '</p>' +
+    '<p>' + (pk ? '覚えている場所があります' + (g ? '（建物から ' + fmtM(geoDist(pk, g)) + '）' : '') + '。ナビは、ここまで案内します。' : 'この建物で車を止める場所を覚えておくと、ナビがそこまで案内します。地図には青いPで出ます。') + '</p>' +
+    '<div class="row wrap" style="margin:10px 0">' +
+    (f ? '<button type="button" class="btn pri" id="pkHere"' + (far ? ' disabled' : '') + '>今いる場所にする' + (fd != null ? '（建物から ' + fmtM(fd) + '）' : '') + '</button>' : '') +
+    '<button type="button" class="btn' + (f ? '' : ' pri') + '" id="pkMap">地図で選ぶ</button>' + (pk ? '<button type="button" class="btn danger" id="pkDel">消す</button>' : '') + '</div>' +
+    (far ? '<p class="note">今いる場所は建物から ' + PARK_FAR + 'm より遠いので、使えません。車を止めたときに押すか、地図で選んでください。</p>' : !f ? '<p class="note">今いる場所が分からないので、地図で選んでください。</p>' : '') +
+    '<p class="note">この端末の中に暗号化して残します。</p><div class="row end"><button type="button" class="btn ghost" data-x>閉じる</button></div>', b => {
+    const h = $('#pkHere', b), mp = $('#pkMap', b), dl = $('#pkDel', b);
+    if (h) h.addEventListener('click', () => { closeSheet(); parkSet(k, f.la, f.lo); if (pSel) pCard(pSel); });
+    mp.addEventListener('click', () => { closeSheet(); MAP.pick = 'P:' + k; $('#mapBox').classList.add('picking'); $('#pCard').hidden = true; renderNext(); toast('地図の、車を止める場所を押してください'); });
+    if (dl) dl.addEventListener('click', () => { closeSheet(); parkSet(k, null); if (pSel) pCard(pSel); });
   });
 }
 /* ナビ：端末の地図アプリで、その場所までの道案内を開く（送るのは緯度・経度だけ） */
@@ -6206,7 +6241,7 @@ function renderNext() {
     const sl = slotLeft(p0.slot, n.nm), memo = [memoLine(MEMO[n.k])].concat(n.a.map(p => (p.room ? memoLine(MEMO[memoKey(n.k, p.room)]) : ''))).filter(Boolean);
     const one = n.a.length === 1;
     let h = '<div class="nx-h"><span class="nx-t">次の1件</span><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span>' + (nxSkip.has(n.k) ? '<span class="pst">あとでにした家</span>' : '') +
-      '<span class="nx-d">' + (g ? (f ? fmtM(geoDist(f, g)) : '') : '場所なし') + '</span></div>' +
+      '<span class="nx-d">' + (g ? (f ? fmtM(geoDist(f, parkOf(n.k) || g)) : '') : '場所なし') + (parkOf(n.k) ? '<span class="nx-p" title="車を止める場所あり">P</span>' : '') + '</span></div>' +
       '<button type="button" class="nx-a" data-nx="see">' + nw(head) + '</button>' +
       '<div class="nx-n">' + n.a.map(p => { const mv = p.v === 'moved' || p.mStatus === 'moved'; return '<b>' + p.no + '番</b> ' + esc(p.name || '（名前なし）') + (p.room ? ' ' + esc(fmtRoom(p.room)) : '') + (p.st === 'redo' ? '（再配達）' : '') + (mv ? ' <b class="nx-mv">× 転居（原簿）</b>' : ''); }).join('<br>') + '</div>' +
       (memo.length ? '<p class="nx-m">' + esc(memo.join('／')) + '</p>' : '') +
@@ -6220,7 +6255,7 @@ function renderNext() {
     const w = b.dataset.nx, k = el.dataset.k, g = n && GEO[n.k];
     if (w === 'min') { S.nextOn = false; saveS(); renderNext(); }
     else if (!n) return;
-    else if (w === 'nav') navTo(g);
+    else if (w === 'nav') navK(n.k);
     else if (w === 'done' || w === 'absent') { nxSkip.delete(k); pSet(n.a[0], w); }
     else if (w === 'skip') { nxSkip.add(k); renderNext(); toast('この家は、今日の最後にまわします'); }
     else if (w === 'see') { if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); }
@@ -6476,7 +6511,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, parkOf, parkSet, parkSheet, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
