@@ -580,7 +580,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.3</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.4</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1047,6 +1047,8 @@ var GC = (function () {
       var rf = judgeLines({ postal: f.postal, address: f.address, name: f.name, building: '', room: '', sei: '' }, entries);
       if (rf.v === 'live' && !rf.sub) sw = 'fromMatch';
     }
+    /* 差出人が読めていなくても、原簿に無いお届け先が配達エリアの外なら、差出人を読んだおそれがある */
+    if (!sw && opt.area && res.v === 'none' && read.engine !== 'manual' && read.postal && read.postal.length === 7 && !opt.area[read.postal.slice(0, 3)]) sw = 'area';
     if (sw) return { v: 'check', sub: 'swap', swap: sw, why: 'お届け先と差出人を取り違えた可能性（' + { label: '欄の見出しが逆', area: 'お届け先が配達エリア外', fromMatch: '差出人が原簿の居住者' }[sw] + '）', m: res.m };
     if (res.v === 'live' && read.engine !== 'manual' && opt.minConf != null && read.confidence < opt.minConf) {
       res.v = 'check'; res.sub = 'lowconf';
@@ -2081,7 +2083,9 @@ function renderActs(res, read, no) {
   else if (res.v === 'live' && res.sub === 'family' && !res.fuzzy && read.name && read.address) add('家族として原簿に入れる', () => quickReg(read, 'live'));   /* 同じ住所・同じ姓の人：1タップで同じ世帯に入る */
   else if (res.v === 'check' || (res.v === 'live' && (res.sub || res.fuzzy))) add('原簿に登録', () => editEntry(fromRead(read)));
   if (res.m) add('該当の原簿', () => editEntry(res.m));
-  add('修正して判定', () => manualSheet(read));
+  const f = read.from || {};
+  if (res.sub === 'swap' && read.engine !== 'manual' && (f.address || f.name)) add('差出人と入れ替える', () => { const sp = GC.splitAddr(f.address || ''); fixScan(read, Object.assign({}, read, { postal: f.postal || sp.postal || '', address: sp.addr || f.address || '', building: sp.bldg || '', room: sp.room || '', name: f.name || '', from: { postal: read.postal || '', address: readAddr(read) || '', name: read.name || '', label: '' }, engine: 'manual', confidence: 1 }), no); });
+  add('修正して判定', () => manualSheet(read, { no, fix: true }));
 }
 const fromRead = (r, st) => { const f = GC.fitRoom(r, G); return { id: uid(), postal: r.postal || '', addr: f ? f.addr : r.address || '', bldg: f ? f.bldg : r.building || '', room: f ? f.room : r.room || '', name: r.name || '', kana: '', status: st || 'live', movedAt: '', memo: '', src: r.engine === 'manual' ? '手入力' : 'スキャン', _new: true }; };
 let areaCache = null;
@@ -3289,8 +3293,8 @@ $('#photoIn').addEventListener('change', async ev => {
 });
 $('#manBtn').addEventListener('click', () => { if (regMode) quickAdd(); else manualSheet(); });   /* 登録モードでは、手で原簿に足す */
 $('#phManual').addEventListener('click', () => manualSheet());
-function manualSheet(pre) {
-  pre = pre || {};
+function manualSheet(pre, o) {
+  pre = pre || {}; o = o || {};
   const hasSample = G.some(e => e.src === 'サンプル');
   sheet('<h3>手入力で確認</h3>' +
     (hasSample ? '<label class="f"><span>サンプルで試す</span><select id="mT"><option value="">選んでください</option>' + TRY.map((t, i) => '<option value="' + i + '">' + esc(t.label) + '</option>').join('') + '</select></label>' : '') +
@@ -3309,10 +3313,44 @@ function manualSheet(pre) {
       if (!read.address && !read.name) { toast('住所か氏名を入れてください'); return; }
       closeSheet();
       if (cur !== 'scan') show('scan');
+      if (o.fix && (pre.name || pre.address)) { read.from = Object.assign({}, pre.from || {}); fixScan(pre, read, o.no); return; }
       const res = decide(read);
       setResult(res, read); announce(res, read); logH(res, read, '手入力');
     });
   });
+}
+
+/* 読み違えた伝票（差出人を読んだ・字を読み違えた）を直したとき：新しい1件を足すのではなく、その伝票の結果を置き換える。
+   同じ番号のまま「今回の注意」・履歴・今日の荷物（地図のピン）を直し、同じ伝票をまたかざしたときも直した宛先で判定する */
+function fixScan(old, read, no) {
+  if (!read.tracking && old.tracking) read.tracking = old.tracking;
+  const res = decide(read), now = Date.now(), day = dayOf(now);
+  const oh = H.find(h => now - h.t < 43200000 && (no ? h.no === no : true) && h.name === (old.name || '') && h.address === (old.address || '') && (h.tracking || '') === (old.tracking || '')) || null;
+  /* その伝票で入った今日の荷物：この伝票だけで入ったものなら外して、直した宛先で入れ直す（番号はそのまま） */
+  let op = null;
+  if (oh && S.pkgAdd !== false) {
+    op = PKG.find(x => x.day === day && x.h === oh.id) || (oh.pkg ? PKG.find(x => x.day === day && x.no === oh.pkg && !x.h && x.name === (old.name || '') && x.addr === (old.address || '')) : null) || null;
+    if (op && (op.dup || op.alt)) op = null;   /* ほかの読みとまとまった荷物は、そのまま残す */
+    if (op) { const i = PKG.indexOf(op); if (i >= 0) PKG.splice(i, 1); }
+  }
+  let h = oh;
+  if (h) {
+    const was = h.v;
+    Object.assign(h, { v: res.v, why: res.why || '', sub: res.sub || '', name: read.name || '', postal: read.postal || '', address: read.address || '', building: read.building || '', room: read.room || '', tracking: read.tracking || '', conf: 1, fix: 1, how: (h.how || '') + '・修正', fromName: (read.from && read.from.name) || '', fromAddr: (read.from && read.from.address) || '', fromPostal: (read.from && read.from.postal) || '', mId: res.m ? res.m.id : '', mName: res.m ? res.m.name : '', mStatus: res.m ? res.m.status : '', reg: res.reg || '' });
+    h.engine = 'manual'; h.rd = { lines: [], toLabel: '', relabel: false, sei: '' }; delete h.pkg;
+    let pk = null; try { pk = pkgFromScan(h, res, read); } catch (e) { camLog('pkg', String(e && e.message || e)); }
+    if (pk) { h.pkg = pk.no; if (op && pk.h === h.id && pk !== op) { pk.no = op.no; h.pkg = op.no; if (op.st !== 'todo') { pk.st = op.st; pk.stT = op.stT; } if (op.slot && !pk.slot) pk.slot = op.slot; pkgSave(); pkgChanged(); } }
+    else if (op) { pkgSave(); pkgChanged(); }
+    if (no && was === 'live' && !fastList.some(x => x.no === no) && fastLive > 0) fastLive--;
+    hVer++; saveH(); renderCounts(); if (!scanning) chips();
+  } else logH(res, read, '手入力', no);
+  /* 同じ伝票をまたかざしたとき、前の読み（差出人など）ではなく直した宛先で判定する */
+  if (read.tracking) doneCodes.set(read.tracking, { read, no });
+  const nk = 'N' + GC.prep(read.name) + '|' + GC.prep(read.address), rec = { t: now, no, v: res.v, tr: read.tracking || '' };
+  recentKeys.set(nk, rec); if (read.tracking) recentKeys.set('T' + read.tracking, rec);
+  if (no) showFast(res, read, no, read.tracking || ''); else { setResult(res, read); announce(res, read); showPill(res, 0); }
+  toast((no ? no + '番を' : '') + '直した宛先で判定し直しました');
+  return res;
 }
 
 /* ---------- 原簿 ---------- */
@@ -5292,7 +5330,7 @@ function pkgFromScan(h, res, read) {
     if (p.day !== day) { p.day = day; p.no = pkgNextNo(day); if (p.st !== 'todo') p.st = 'redo'; p.stT = now; }   /* 前の日の荷物（不在で持ち戻りなど）を、今日にもってくる */
     if (read.slot && !p.slotHand) p.slot = read.slot;
   } else {
-    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', sei: read.sei || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || '', st: 'todo', by: S.by || '' };
+    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', sei: read.sei || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || '', st: 'todo', by: S.by || '', h: h.id };
     PKG.push(p);
   }
   const sure = v => v === 'live' || v === 'moved';
@@ -6207,7 +6245,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
