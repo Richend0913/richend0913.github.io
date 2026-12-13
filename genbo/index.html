@@ -289,7 +289,7 @@ body.on-map{overflow:hidden}
 .nx-n{font-size:15px;line-height:1.5}.nx-mv{color:#c92a2a}
 .nx-m{margin:5px 0 0;background:#fff3bf;border-left:5px solid #f08c00;padding:4px 8px;font-size:14px;font-weight:700;line-height:1.45}
 .nx-r{font-size:14px;font-weight:700;margin:5px 0 0}.nx-r.warn{color:#c2410c}.nx-r.late{color:#c92a2a}
-.nx-b{display:flex;gap:8px;margin-top:8px}.nx-b .btn{flex:1;min-height:54px;font-size:18px}
+.nx-e{margin:4px 0 0;font-size:14px;color:#2b5d34}.nx-e.late{color:#c92a2a;font-weight:700}.pace{margin-top:12px;padding-top:10px;border-top:1px solid #e3e5e8}.pace h4{margin:0 0 6px;font-size:16px}.pace .pc-l{margin:0 0 6px;padding-left:18px;font-size:15px;line-height:1.7}.nx-b{display:flex;gap:8px;margin-top:8px}.nx-b .btn{flex:1;min-height:54px;font-size:18px}
 .nx-s{display:flex;gap:14px;justify-content:flex-end;margin-top:6px}.nx-s button{border:0;background:none;color:var(--k);text-decoration:underline;font-size:14px;padding:6px 2px;min-height:36px}
 .pc-h,.md-h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.pc-h b{font-size:18px;line-height:1.4;padding-top:6px}.md-h b{font-size:22px;font-weight:900;padding-top:6px}
 .pc-x{flex:none;width:44px;height:44px;border:2px solid var(--k);border-radius:var(--r);background:var(--w);font-size:24px;line-height:1;font-weight:900}
@@ -432,7 +432,7 @@ body.on-map{overflow:hidden}
     <div class="md-h"><b id="mdTitle">今日の荷物</b><button type="button" class="btn ghost" id="mdClose">閉じる</button></div>
     <div id="mdPkg">
       <p class="md-sum" id="pSum"></p>
-      <div class="seg md-sort" id="pSort"><button type="button" data-s="no" aria-pressed="true">番号順</button><button type="button" data-s="near" aria-pressed="false">近い順</button><button type="button" data-s="slot" aria-pressed="false">時間帯順</button><button type="button" data-s="route" aria-pressed="false">配達順</button></div>
+      <div class="seg md-sort" id="pSort"><button type="button" data-s="no" aria-pressed="true">番号順</button><button type="button" data-s="near" aria-pressed="false">近い順</button><button type="button" data-s="slot" aria-pressed="false">時間帯順</button><button type="button" data-s="route" aria-pressed="false">配達順</button><button type="button" data-s="habit" aria-pressed="false" hidden>いつもの順</button></div>
       <ul class="list" id="pList"></ul>
       <div class="row wrap" style="margin:12px 0 4px"><button type="button" class="btn" id="pMan">＋ 手で入れる</button><button type="button" class="btn ghost" id="pClr">今日の荷物を消す</button></div>
       <p class="note">「スキャン」で配達証を読むと、ここに入り、その建物にピンが立ちます。ピンの場所がちがうときは、ピンを長押しして正しい場所へ動かしてください。次からは、その住所の荷物は直した場所に立ちます。「配達順」は、時間帯の早い順に、近い家からまわる順です（道の長さではなく、まっすぐの距離で決めています）。</p>
@@ -488,6 +488,7 @@ body.on-map{overflow:hidden}
     <p class="sub-h">地図に出す印（建物ごとに覚えた場所）</p>
     <div class="row wrap spchk"><label class="chk"><input type="checkbox" data-k="sp_pk">P 車を止める場所</label><label class="chk"><input type="checkbox" data-k="sp_en">入 入口</label><label class="chk"><input type="checkbox" data-k="sp_bx">箱 宅配ボックス</label><label class="chk"><input type="checkbox" data-k="sp_po">〒 ポスト</label></div>
     <p class="note">地図の右の「P」ボタンで、まとめて隠したり出したりできます。</p>
+    <div id="paceBox" class="pace"></div>
   </div>
   <div class="card" id="xCard">
     <h3>原簿の受け渡し</h3>
@@ -611,7 +612,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.8</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.9</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1471,7 +1472,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { adm: '', aiOnly: '', nextOn: true, spotOff: false, sp_pk: true, sp_en: true, sp_bx: true, sp_po: true, mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { adm: '', aiOnly: '', nextOn: true, nxHabit: false, spotOff: false, sp_pk: true, sp_en: true, sp_bx: true, sp_po: true, mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1618,7 +1619,7 @@ const vault = {
 const meRef = () => (vault.me ? { i: vault.me.id, n: vault.me.name } : { i: '', n: S.by || '' });
 const isAdmin = () => !!(vault.me && vault.me.role === 'admin');
 /* 暗号化して保存・読み出し。k は保存の名前（genbo・hist・del・unk・pre・sec・peers・xfer） */
-const EK = { genbo: 'genbo', hist: 'hist', del: 'del', unk: 'unk', pre: 'genbo_pre05', sec: 'sec', peers: 'peers', xfer: 'xfer', fast: 'fast', veh: 'veh', geo: 'geo', pkg: 'pkg', memo: 'memo' };
+const EK = { genbo: 'genbo', hist: 'hist', del: 'del', unk: 'unk', pre: 'genbo_pre05', sec: 'sec', peers: 'peers', xfer: 'xfer', fast: 'fast', veh: 'veh', geo: 'geo', pkg: 'pkg', memo: 'memo', trip: 'trip' };
 const isEnc = v => !!(v && typeof v === 'object' && !Array.isArray(v) && v.e === 1 && v.iv && v.ct);
 async function sget(k) {
   let raw = null;
@@ -1737,8 +1738,9 @@ async function wipeStores() {
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
 const APIKEYS = ['gKey', 'vKey', 'cKey', 'oKey', 'mapKey'];
 const SECRETS = APIKEYS.concat(['adm']);   /* 管理者の合言葉の確かめ用（合言葉そのものは残さない）も、暗号化して保存する */   /* APIキーは、設定とは別に、暗号化して保存する */
-let PEERS = [], XFER = [], GEO = {}, CARS = [], PKG = [], MEMO = {};   /* PKG＝今日の荷物（7日分）、MEMO＝配達メモ（住所・部屋ごと） */   /* GEO＝家の位置（住所ごと）、CARS＝車両と、その記録 */   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
-const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER, veh: () => CARS, geo: () => GEO, pkg: () => PKG, memo: () => MEMO,
+let PEERS = [], XFER = [], GEO = {}, CARS = [], PKG = [], MEMO = {}, TRIP = [];   /* TRIP＝配達した時刻と建物（ペースといつもの順を学ぶ。この端末だけ・30日） */
+   /* PKG＝今日の荷物（7日分）、MEMO＝配達メモ（住所・部屋ごと） */   /* GEO＝家の位置（住所ごと）、CARS＝車両と、その記録 */   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
+const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER, veh: () => CARS, geo: () => GEO, pkg: () => PKG, memo: () => MEMO, trip: () => TRIP,
   /* 「今回の注意」の控え：番号・判定・読んだ宛先（原簿の該当は id だけ） */
   fast: () => ({ t: Date.now(), seq, live: fastLive, list: fastList.map(x => { const r = {}; ['v', 'sub', 'why', 'word', 'reg', 'held'].forEach(k => { if (x.res[k] !== undefined) r[k] = x.res[k]; }); if (x.res.m && x.res.m.id) r.mId = x.res.m.id; return { no: x.no, tr: x.tr || '', read: x.read || null, res: r }; }) }) };
 /* 取り込みや移行の計画（GC.mergePlan の結果）を原簿に反映する */
@@ -1791,6 +1793,7 @@ const ready = (async () => {
       { const g0 = await take('geo'); GEO = g0 && typeof g0 === 'object' && !Array.isArray(g0) ? g0 : {}; if (geoGPrune()) persist('geo'); }
       PKG = (arr(await take('pkg')) || []).filter(x => x && typeof x === 'object' && x.id && x.k);
       { const m0 = await take('memo'); MEMO = m0 && typeof m0 === 'object' && !Array.isArray(m0) ? m0 : {}; }
+      TRIP = (arr(await take('trip')) || []).filter(x => x && x.k && x.t > Date.now() - 30 * 864e5);
     } catch (e) { bootErr = true; G = []; H = []; D = []; U = []; }   /* 保存の中身をほどけない：空の原簿のまま動かさない */
   }
   if (!bootErr) {
@@ -4142,7 +4145,7 @@ async function openGive(env, info) {
    読み取りAIの種類とAPIキー・判定の決まり・声の言葉を、登録した相手の端末でしか開けないファイルにする。
    ドライバーの端末でAPIキーを打ち込まなくてすむように。受け取る側は「管理者として登録した相手」からのものだけ開く。
    端末ごとにちがうもの（名前・カメラの向き・声の種類・画面ロックの時間・診断表示など）は渡さない。 */
-const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec', 'nextOn', 'spotOff', 'sp_pk', 'sp_en', 'sp_bx', 'sp_po'];
+const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec', 'nextOn', 'spotOff', 'sp_pk', 'sp_en', 'sp_bx', 'sp_po', 'nxHabit'];
 function cfgPick(withKeys) {
   const o = {};
   Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && APIKEYS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
@@ -4868,7 +4871,7 @@ function renderOwn() {
 }
 function renderS() {
   renderMe(); renderPeers(); renderOwn();
-  fillVoices(); syncSettings(); showVals(); renderLog(); renderAdm(); if (needKey()) $('#adv').open = true;
+  fillVoices(); syncSettings(); showVals(); renderLog(); renderAdm(); renderPace(); if (needKey()) $('#adv').open = true;
   getPre().then(v => { $('#dPreBox').hidden = !(Array.isArray(v) && v.length); }).catch(() => {});
 }
 function testImage() {
@@ -5850,7 +5853,7 @@ function pkgChips() {
   const opts = [['all', 'すべて'], ['todo', '未配達'], ['absent', '不在'], ['done', '完了']].concat(SLOTS.filter(s => a.some(p => pkgOpen(p) && (p.slot || '') === s[0])).map(s => ['s:' + s[0], s[1], s[2]]));
   el.innerHTML = opts.map(x => '<button type="button" class="chip" data-f="' + x[0] + '" aria-pressed="' + (pFilter === x[0]) + '"' + (x[2] ? ' style="--c:' + x[2] + '"' : '') + '>' + (x[2] ? '<i class="dot"></i>' : '') + x[1] + ' <b>' + c(x[0]) + '</b></button>').join('');
   $$('button', el).forEach(b => b.addEventListener('click', () => { pFilter = b.dataset.f; pkgChips(); drawPins(); if (!$('#mDrawer').hidden) pkgList(); }));
-  $('#pCount').textContent = a.length ? '残り ' + open + ' / ' + a.length + '個' : '今日の荷物 0個';
+  $('#pCount').textContent = a.length ? '残り ' + c('todo') + ' / ' + a.length + '個' : '今日の荷物 0個';   /* 残りは未配達だけ（不在は入れない） */
 }
 
 /* --- ピンを長押しして動かす：動かした場所を、その住所の位置として覚える（次からは、その場所にピンが立つ） --- */
@@ -6094,8 +6097,9 @@ function pSet(p, st) {
   const prev = { st: p.st, stT: p.stT, ab: p.ab }, le = st === 'done' && p.mId ? G.find(e => e.id === p.mId) : null, cf0 = le ? le.cf : 0;
   p.st = st; p.stT = Date.now(); if (st === 'absent') p.ab = (p.ab || 0) + 1;
   if (le) { le.cf = p.stT; saveG(); }   /* 原簿のその人に、最後に配達した日を控える */
+  const tr = tripAdd(p, st);
   pkgSave(); pkgChanged();
-  toast(p.no + '番 ' + (p.name || '') + '：' + PST[st], { label: '元に戻す', fn: () => { Object.assign(p, prev); if (le) { le.cf = cf0; saveG(); } pkgSave(); pkgChanged(); } });
+  toast(p.no + '番 ' + (p.name || '') + '：' + PST[st], { label: '元に戻す', fn: () => { Object.assign(p, prev); if (le) { le.cf = cf0; saveG(); } if (tr) tripDrop(tr); pkgSave(); pkgChanged(); } });
   if (st === 'done' && pSel && !pkgGroups().get(pSel).some(pkgOpen)) setTimeout(() => { if (pSel === p.k) pClose(); }, 900);
 }
 function pMore(p) {
@@ -6180,6 +6184,7 @@ function pkgOrder(list) {
   if (pSort === 'near') return list.slice().sort((a, b) => d(a) - d(b) || a.no - b.no);
   if (pSort === 'slot') return list.slice().sort((a, b) => slotRank(a.slot) - slotRank(b.slot) || a.no - b.no);
   if (pSort === 'route') return routeOrder(list);
+  if (pSort === 'habit') return habitOrder(list);
   return list.slice().sort((a, b) => a.no - b.no);
 }
 /* 配達順：時間帯の早い順に区切り、その中は近い家から回る順（いちばん近い家をたどったあと、道順の交差をほどく）。同じ建物はまとめる。
@@ -6208,6 +6213,120 @@ function routeOrder(list) {
   }
   return out.concat(rest);
 }
+/* ---------- 配達のペースと、いつもの順 ----------
+   完了・不在を押した時刻と建物だけを、この端末の中に暗号化して30日残す（位置の記録はしない。距離は建物のピンから計る）。
+   ・ペース：1か所あたりの時間（a）、同じ建物で1個ふえるごとの時間（c）、移動の速さ（直線の距離で見た速さ）を、記録から計算する
+   ・いつもの順：毎日どの順で建物を回っているか（その日の中での順番の位置）の中央値
+   ほかの人や管理者には送らない。バックアップにも入れない */
+const TRIP_DAYS = 30, PACE_MIN = 15, HABIT_DAYS = 3;
+let tripT = 0, paceC = null;
+function tripAdd(p, st) {
+  if (st !== 'done' && st !== 'absent') return null;
+  const e = { id: p.id + ':' + Date.now(), d: p.day || dayOf(), t: Date.now(), k: p.k, st };
+  TRIP.push(e); const lim = Date.now() - TRIP_DAYS * 864e5; if (TRIP.length > 50 && TRIP[0].t < lim) TRIP = TRIP.filter(x => x.t >= lim);
+  paceC = null; clearTimeout(tripT); tripT = setTimeout(() => persist('trip'), 800); return e;
+}
+function tripDrop(e) { const i = TRIP.indexOf(e); if (i >= 0) TRIP.splice(i, 1); paceC = null; clearTimeout(tripT); tripT = setTimeout(() => persist('trip'), 800); }
+const spotLoc = k => parkOf(k) || GEO[k] || null;
+/* 1日ごとに、建物をまわった順（同じ建物で15分以内に続けて押したものは、1回の立ち寄り） */
+function tripVisits() {
+  const by = new Map();
+  TRIP.slice().sort((a, b) => a.t - b.t).forEach(e => { if (!by.has(e.d)) by.set(e.d, []); const v = by.get(e.d), l = v[v.length - 1]; if (l && l.k === e.k && e.t - l.t1 < 15 * 60000) { l.t1 = e.t; l.n++; } else v.push({ k: e.k, t0: e.t, t1: e.t, n: 1 }); });
+  return by;
+}
+/* 次の建物までの時間 ＝ a ＋ c×(個数−1) ＋ 距離÷速さ。外れ値に引っぱられないよう、重みを変えて3回解く（最初は見本の値に少し寄せる） */
+function learnPace() {
+  if (paceC) return paceC;
+  const X = [], by = tripVisits(); let days = 0, vis = 0;
+  by.forEach(v => {
+    if (v.length >= 2) days++; vis += v.length;
+    for (let i = 1; i < v.length; i++) {
+      const g1 = spotLoc(v[i - 1].k), g2 = spotLoc(v[i].k); if (!g1 || !g2) continue;
+      const gap = (v[i].t1 - v[i - 1].t1) / 60000, km = geoDist(g1, g2) / 1000;
+      if (gap <= 0.1 || gap > 45 || km > 5) continue;   /* 休けい・長い移動は入れない */
+      X.push([1, v[i].n - 1, km, gap]);
+    }
+  });
+  const out = { ok: X.length >= PACE_MIN, n: X.length, days, vis, a: 2, c: 0.7, kmh: 15 };
+  if (!X.length) return (paceC = out);
+  let b = [2, 0.7, 4];   /* a（分）, c（分）, 1kmあたりの分 */
+  for (let it = 0; it < 4; it++) {
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], y = [0, 0, 0], pw = 5, pr = [2, 0.7, 4];
+    for (let j = 0; j < 3; j++) { A[j][j] += pw; y[j] += pw * pr[j]; }
+    X.forEach(r => {
+      const res = r[3] - (b[0] + b[1] * r[1] + b[2] * r[2]), w = it === 0 ? 1 : Math.min(1, 3 / Math.max(0.01, Math.abs(res)));
+      for (let j = 0; j < 3; j++) { y[j] += w * r[j] * r[3]; for (let q = 0; q < 3; q++) A[j][q] += w * r[j] * r[q]; }
+    });
+    const nb = solve3(A, y); if (!nb) break; b = nb;
+  }
+  out.a = Math.min(15, Math.max(0.3, b[0])); out.c = Math.min(5, Math.max(0, b[1])); out.kmh = Math.min(60, Math.max(4, 60 / Math.max(1, b[2])));
+  return (paceC = out);
+}
+function solve3(A, y) {
+  const m = A.map((r, i) => r.concat([y[i]]));
+  for (let i = 0; i < 3; i++) {
+    let p = i; for (let r = i + 1; r < 3; r++) if (Math.abs(m[r][i]) > Math.abs(m[p][i])) p = r;
+    if (Math.abs(m[p][i]) < 1e-9) return null; const t = m[i]; m[i] = m[p]; m[p] = t;
+    for (let r = 0; r < 3; r++) if (r !== i) { const f = m[r][i] / m[i][i]; for (let q = i; q < 4; q++) m[r][q] -= f * m[i][q]; }
+  }
+  return [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]];
+}
+/* いつもの順：その日の中での順番の位置（0〜1）の中央値。5か所以上まわった日だけを使う */
+function learnHabit() {
+  const pos = new Map(); let days = 0;
+  tripVisits().forEach((v, d) => {
+    if (d === dayOf()) return;   /* 今日の分は入れない */
+    const seen = []; v.forEach(x => { if (seen.indexOf(x.k) < 0) seen.push(x.k); });
+    if (seen.length < 5) return; days++;
+    seen.forEach((k, i) => { if (!pos.has(k)) pos.set(k, []); pos.get(k).push(i / (seen.length - 1)); });
+  });
+  const med = new Map(); pos.forEach((a, k) => { const b = a.slice().sort((x, y) => x - y); med.set(k, b[b.length >> 1]); });
+  return { ok: days >= HABIT_DAYS, days, pos: med };
+}
+const habitOn = () => !!S.nxHabit && learnHabit().ok;
+/* いつもの順に並べる：時間帯の区切りは配達順と同じ。その中で、いつも回っている建物はいつもの順に、はじめての建物はいちばん遠回りにならない所へ入れる */
+function habitOrder(list) {
+  const h = learnHabit(); if (!h.ok) return routeOrder(list);
+  const base = routeOrder(list), open = base.filter(pkgOpen), rest = base.filter(p => !pkgOpen(p));
+  const stops = []; open.forEach(p => { let s = stops.find(x => x.k === p.k); if (!s) { s = { k: p.k, a: [], r: 99 }; stops.push(s); } s.a.push(p); s.r = Math.min(s.r, p.slot ? slotRank(p.slot) : 99); });
+  const rs = stops.filter(s => s.r < 99).map(s => s.r), first = rs.length ? Math.min.apply(null, rs) : 99; stops.forEach(s => { if (s.r === 99) s.r = first; });
+  const out = [], ranks = []; stops.forEach(s => { if (ranks.indexOf(s.r) < 0) ranks.push(s.r); });
+  ranks.forEach(r => {
+    const grp = stops.filter(s => s.r === r), known = grp.filter(s => h.pos.has(s.k)).sort((x, y) => h.pos.get(x.k) - h.pos.get(y.k)), seq = known.slice();
+    grp.filter(s => !h.pos.has(s.k)).forEach(s => {
+      const g = spotLoc(s.k); if (!g || !seq.length) { seq.push(s); return; }
+      let bi = seq.length, bc = Infinity;
+      for (let i = 0; i <= seq.length; i++) { const A = i ? spotLoc(seq[i - 1].k) : null, B = i < seq.length ? spotLoc(seq[i].k) : null; const c = (A ? geoDist(A, g) : 0) + (B ? geoDist(g, B) : 0) - (A && B ? geoDist(A, B) : 0); if (c < bc) { bc = c; bi = i; } }
+      seq.splice(bi, 0, s);
+    });
+    seq.forEach(s => out.push.apply(out, s.a));
+  });
+  return out.concat(rest);
+}
+const navOrder = list => (habitOn() ? habitOrder(list) : routeOrder(list));
+/* 見込み：その時間帯の残りを、いまの順で回ると何時ごろ終わるか（ペースが分かったときだけ） */
+function slotEta(slot, nm) {
+  const pc = learnPace(); if (!pc.ok) return null;
+  const want = pkgToday().filter(p => nxWant(p) && (p.slot || '') === (slot || ''));
+  const keys = []; navOrder(want).forEach(p => { if (keys.indexOf(p.k) < 0) keys.push(p.k); });
+  const ks = keys.filter(k => !nxSkip.has(k)).concat(keys.filter(k => nxSkip.has(k)));
+  let at = MAP.fix ? { la: MAP.fix.la, lo: MAP.fix.lo } : null, m = 0;
+  ks.forEach(k => { const n = want.filter(p => p.k === k).length, g = spotLoc(k); m += pc.a + pc.c * (n - 1) + (at && g ? geoDist(at, g) / 1000 * 1.3 / pc.kmh * 60 : 0); if (g) at = g; });   /* 道は直線より3割ほど長い */
+  return { end: Math.round(nm + m), min: Math.round(m) };
+}
+const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + pad(m % 60); };
+/* 設定：配達のペース（この端末だけ） */
+function renderPace() {
+  const el = $('#paceBox'); if (!el) return;
+  const pc = learnPace(), hb = learnHabit();
+  el.innerHTML = '<h4>配達のペース（この端末だけ）</h4>' +
+    (pc.ok ? '<ul class="pc-l"><li>1か所あたり <b>' + pc.a.toFixed(1) + '分</b></li><li>同じ建物で1個ふえるごとに <b>' + pc.c.toFixed(1) + '分</b></li><li>移動の速さ <b>時速' + Math.round(pc.kmh) + 'km</b>（建物どうしの直線の距離で計算）</li><li>もとにした記録 ' + pc.days + '日・' + pc.n + '回の移動</li></ul>'
+      : '<p class="note">完了・不在を押した記録から、ペースを計算します。あと ' + Math.max(1, PACE_MIN - pc.n) + '回ほど移動すると、時間帯ごとの「終わる見込み」が出ます。</p>') +
+    '<p class="note">' + (hb.ok ? 'いつもの順：' + hb.days + '日分から分かりました。「次の1件」で「いつもの順」を選べます。' : 'いつもの順：5か所以上まわった日が ' + HABIT_DAYS + '日たまると使えます（いま ' + hb.days + '日）。') + '</p>' +
+    '<p class="note">記録するのは、完了・不在を押した時刻と建物だけです。今いる場所は記録しません。この端末の中に暗号化して' + TRIP_DAYS + '日残し、ほかの人や管理者には送りません。</p>' +
+    (TRIP.length ? '<div class="row end"><button type="button" class="btn danger" id="paceDel">ペースの記録を消す</button></div>' : '');
+  const d = $('#paceDel', el); if (d) d.addEventListener('click', async () => { if (!await ask('ペースの記録を消す', '完了・不在を押した記録 ' + TRIP.length + '件を消します。ペースといつもの順は、また一から覚えます。', '消す', true)) return; TRIP = []; paceC = null; persist('trip'); renderPace(); toast('ペースの記録を消しました'); });
+}
 /* ---------- 次の1件 ----------
    今いる場所と時間指定から、次に行く家を1件だけ大きく出す。着いたら「完了」か「不在」を押すと、すぐ次の家が出る。
    時間帯がまだ始まっていない荷物（例：15時に18-20時の荷物）は、ほかの荷物がある間は後にまわす（時間指定の前に届けない）。
@@ -6224,7 +6343,7 @@ function nextStop() {
   if (!cand.length) return null;
   const early = p => { const w = slotWin(p.slot); return !!(w && w[0] > nm); };
   const ok = cand.filter(p => !early(p)), base = ok.length ? ok : cand;
-  const keys = []; routeOrder(base).forEach(p => { if (keys.indexOf(p.k) < 0) keys.push(p.k); });
+  const keys = []; navOrder(base).forEach(p => { if (keys.indexOf(p.k) < 0) keys.push(p.k); });
   const ks = keys.filter(k => !nxSkip.has(k)).concat(keys.filter(k => nxSkip.has(k)));
   const k = ks[0], a = base.filter(p => p.k === k).sort((x, y) => x.no - y.no);
   return { k, a, early: !ok.length, nm, left: cand.length, later: cand.length - ok.length };
@@ -6266,9 +6385,11 @@ function renderNext() {
       '<div class="nx-n">' + n.a.map(p => { const mv = p.v === 'moved' || p.mStatus === 'moved'; return '<b>' + p.no + '番</b> ' + esc(p.name || '（名前なし）') + (p.room ? ' ' + esc(fmtRoom(p.room)) : '') + (p.st === 'redo' ? '（再配達）' : '') + (mv ? ' <b class="nx-mv">× 転居（原簿）</b>' : ''); }).join('<br>') + '</div>' +
       (memo.length ? '<p class="nx-m">' + esc(memo.join('／')) + '</p>' : '') +
       '<p class="nx-r ' + sl.c + '">' + esc(sl.t) + (n.left > n.a.length ? '（全部で あと' + n.left + '個）' : '') + '</p>';
+    { const w = slotWin(p0.slot), e = !n.early ? slotEta(p0.slot, n.nm) : null;
+      if (e) h += '<p class="nx-e' + (w && e.end > w[1] ? ' late' : '') + '">' + (w && e.end > w[1] ? 'このペースだと ' + hhmm(e.end) + 'ごろ。締め切りを' + fmtMin(e.end - w[1]) + 'すぎる見込みです' : 'このペースなら ' + hhmm(e.end) + 'ごろ終わる見込み') + '</p>'; }
     h += '<div class="nx-b">' + (g ? '<button type="button" class="btn pri" data-nx="nav">ナビ</button>' : '<button type="button" class="btn pri" data-nx="open">場所を決める</button>') +
       (one ? '<button type="button" class="btn" data-nx="done">完了</button><button type="button" class="btn" data-nx="absent">不在</button>' : '<button type="button" class="btn" data-nx="open">' + n.a.length + '個を開く</button>') + '</div>' +
-      '<div class="nx-s">' + (n.left > n.a.length ? '<button type="button" data-nx="skip">あとで</button>' : '') + '<button type="button" data-nx="min">たたむ</button></div>';
+      '<div class="nx-s">' + (n.left > n.a.length ? '<button type="button" data-nx="skip">あとで</button>' : '') + (learnHabit().ok ? '<button type="button" data-nx="habit">' + (S.nxHabit ? '近い順にする' : 'いつもの順にする') + '</button>' : '') + '<button type="button" data-nx="min">たたむ</button></div>';
     el.innerHTML = h; el.dataset.k = n.k;
   }
   $$('[data-nx]', el).forEach(b => b.addEventListener('click', () => {
@@ -6278,6 +6399,7 @@ function renderNext() {
     else if (w === 'nav') navK(n.k);
     else if (w === 'done' || w === 'absent') { nxSkip.delete(k); pSet(n.a[0], w); }
     else if (w === 'skip') { nxSkip.add(k); renderNext(); toast('この家は、今日の最後にまわします'); }
+    else if (w === 'habit') { S.nxHabit = !S.nxHabit; saveS(); renderNext(); toast(S.nxHabit ? 'いつも回っている順で、次の1件を出します' : '近い順（配達順）で、次の1件を出します'); }
     else if (w === 'see') { if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); }
     else if (w === 'open') { pSel = k; if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); pCard(k); drawPins(); }
   }));
@@ -6294,13 +6416,14 @@ function drawRoute() {
 function pkgList() {
   const ul = $('#pList'), all = pkgToday(), vis = all.filter(p => pkgHit(p, pFilter)), cnt = st => all.filter(p => p.st === st).length;
   $('#pSum').textContent = all.length ? '完了 ' + cnt('done') + '・不在 ' + cnt('absent') + '・再配達 ' + cnt('redo') + '・未配達 ' + cnt('todo') + '（全 ' + all.length + '個' + (all.length ? '・完了 ' + Math.round(cnt('done') / all.length * 100) + '%' : '') + '）' : '';
+  { const hb = $('#pSort [data-s=habit]'); if (hb) hb.hidden = !learnHabit().ok; if (pSort === 'habit' && hb && hb.hidden) pSort = 'route'; }
   $$('#pSort button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === pSort)));
   if (!all.length) { ul.innerHTML = '<li class="empty">今日の荷物はまだありません。「スキャン」で配達証を読むと、ここに入り、地図にピンが立ちます。</li>'; drawRoute(); return; }
   const ord = pkgOrder(vis), f = MAP.fix;
   let i = 0;
   ul.innerHTML = ord.map(p => {
-    const s = slotOf(p.slot), g = GEO[p.k], mv = p.v === 'moved' || p.mStatus === 'moved'; if (pSort === 'route' && pkgOpen(p)) i++;
-    return '<li class="pl st-' + p.st + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + (pSort === 'route' && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
+    const s = slotOf(p.slot), g = GEO[p.k], mv = p.v === 'moved' || p.mStatus === 'moved'; if ((pSort === 'route' || pSort === 'habit') && pkgOpen(p)) i++;
+    return '<li class="pl st-' + p.st + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + ((pSort === 'route' || pSort === 'habit') && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
       '<span class="pr-i"><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span><span class="pst">' + PST[p.st] + '</span>' + (!g ? '<span class="vd ck">場所なし</span>' : f && pSort === 'near' ? '<span class="pl-d">' + fmtM(geoDist(f, g)) + '</span>' : '') + '</span></span></button>' +
       (pkgOpen(p) ? '<button type="button" class="btn pri pl-ok" data-id="' + p.id + '">完了</button>' : '') + '</li>';
   }).join('') || '<li class="empty">この条件の荷物はありません。</li>';
@@ -6531,7 +6654,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
