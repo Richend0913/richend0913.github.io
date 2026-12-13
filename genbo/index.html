@@ -282,6 +282,15 @@ body.on-map{overflow:hidden}
 .mside{position:absolute;right:8px;top:calc(104px + env(safe-area-inset-top));z-index:1000;display:grid;gap:8px}
 .mcard,.mdrawer{position:absolute;left:0;right:0;bottom:0;z-index:1100;background:var(--w);color:var(--k);border-top:3px solid var(--k);border-radius:12px 12px 0 0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 14px;box-shadow:0 -4px 14px rgba(0,0,0,.25);max-width:760px;margin:0 auto}
 .mcard{max-height:62%}.mdrawer{max-height:80%;z-index:1200}
+.mnext{position:absolute;left:8px;right:8px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1050;background:var(--w);color:var(--k);border:3px solid var(--k);border-radius:12px;padding:8px 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:744px;margin:0 auto;max-height:46%;overflow:auto}
+.mnext.min{left:auto;right:8px;padding:0;border:0;background:none;box-shadow:none}.mnext.min .btn{box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.nx-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:700}.nx-t{font-weight:900;background:var(--k);color:var(--w);border-radius:6px;padding:1px 7px}.nx-d{margin-left:auto;font-weight:900}
+.nx-a{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:0;font:inherit;font-size:19px;font-weight:900;line-height:1.35;margin:5px 0 2px}
+.nx-n{font-size:15px;line-height:1.5}.nx-mv{color:#c92a2a}
+.nx-m{margin:5px 0 0;background:#fff3bf;border-left:5px solid #f08c00;padding:4px 8px;font-size:14px;font-weight:700;line-height:1.45}
+.nx-r{font-size:14px;font-weight:700;margin:5px 0 0}.nx-r.warn{color:#c2410c}.nx-r.late{color:#c92a2a}
+.nx-b{display:flex;gap:8px;margin-top:8px}.nx-b .btn{flex:1;min-height:54px;font-size:18px}
+.nx-s{display:flex;gap:14px;justify-content:flex-end;margin-top:6px}.nx-s button{border:0;background:none;color:var(--k);text-decoration:underline;font-size:14px;padding:6px 2px;min-height:36px}
 .pc-h,.md-h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.pc-h b{font-size:18px;line-height:1.4;padding-top:6px}.md-h b{font-size:22px;font-weight:900;padding-top:6px}
 .pc-x{flex:none;width:44px;height:44px;border:2px solid var(--k);border-radius:var(--r);background:var(--w);font-size:24px;line-height:1;font-weight:900}
 .pc-memo{margin:8px 0 4px;background:#fff3bf;border-left:6px solid #f08c00;padding:6px 10px;font-size:15px;font-weight:700;line-height:1.5}
@@ -413,6 +422,7 @@ body.on-map{overflow:hidden}
     <button type="button" class="mbtn" id="mList" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></button>
   </div>
   <div class="mcard" id="pCard" hidden></div>
+  <div class="mnext" id="pNext" hidden aria-live="polite"></div>
   <div class="mdrawer" id="mDrawer" hidden>
     <div class="md-h"><b id="mdTitle">今日の荷物</b><button type="button" class="btn ghost" id="mdClose">閉じる</button></div>
     <div id="mdPkg">
@@ -593,7 +603,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.5</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.6</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1453,7 +1463,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { adm: '', aiOnly: '', mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { adm: '', aiOnly: '', nextOn: true, mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -4124,7 +4134,7 @@ async function openGive(env, info) {
    読み取りAIの種類とAPIキー・判定の決まり・声の言葉を、登録した相手の端末でしか開けないファイルにする。
    ドライバーの端末でAPIキーを打ち込まなくてすむように。受け取る側は「管理者として登録した相手」からのものだけ開く。
    端末ごとにちがうもの（名前・カメラの向き・声の種類・画面ロックの時間・診断表示など）は渡さない。 */
-const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec'];
+const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec', 'nextOn'];
 function cfgPick(withKeys) {
   const o = {};
   Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && APIKEYS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
@@ -4972,6 +4982,7 @@ function geoSettle(fix) {
 function onFix(pos) {
   const c = pos.coords, f = { la: c.latitude, lo: c.longitude, acc: c.accuracy || 999, t: Date.now() };
   MAP.fix = f; MAP.err = 0;
+  if (Date.now() - nxFixT > 20000) { nxFixT = Date.now(); nextSoon(); }   /* 動いたら、次の1件を選び直す（20秒に1回まで） */
   geoSettle(f);
   if (MAP.m && window.L) {
     const ll = [f.la, f.lo];
@@ -5257,6 +5268,7 @@ function drawPins() {
   if (!MAP.m || MAP.lifting) return;
   MAP.lay.clearLayers(); MAP.pins = new Map();
   if (MAPL === 'genbo') { if (MAP.route) { MAP.m.removeLayer(MAP.route); MAP.route = null; } drawGenbo(); } else drawPkg();
+  nextSoon();
 }
 function drawGenbo() {
   const ps = GC.places(G), pts = [];
@@ -6048,7 +6060,7 @@ function pCard(k) {
   h += '</ul>';
   if (g) h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="nav">ナビ</button><button type="button" class="btn" data-pc="memo">' + (a.some(p => p.room) || a.length > 1 ? '建物のメモ' : 'メモ') + '</button><span class="pc-src">' + geoSrcText(g) + '。ピンを長押しすると動かせます</span></div>';
   else h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="pick">地図で場所を決める</button><button type="button" class="btn" data-pc="memo">メモ</button><span class="pc-src">住所から場所が分かりませんでした</span></div>';
-  el.innerHTML = h; el.hidden = false; el.dataset.k = k;
+  el.innerHTML = h; el.hidden = false; el.dataset.k = k; nextSoon();
   $$('[data-pa]', el).forEach(b => b.addEventListener('click', () => { const p = PKG.find(x => x.id === b.dataset.id); if (!p) return; if (b.dataset.pa === 'more') pMore(p); else pSet(p, b.dataset.pa); }));
   $$('[data-pc]', el).forEach(b => b.addEventListener('click', () => {
     const w = b.dataset.pc;
@@ -6058,7 +6070,7 @@ function pCard(k) {
     else if (w === 'pick') { MAP.pick = k; $('#mapBox').classList.add('picking'); el.hidden = true; toast('地図の、この荷物の建物を押してください'); }
   }));
 }
-function pClose() { const el = $('#pCard'); el.hidden = true; el.innerHTML = ''; const was = pSel; pSel = ''; if (was && MAP.m) drawPins(); }
+function pClose() { const el = $('#pCard'); el.hidden = true; el.innerHTML = ''; const was = pSel; pSel = ''; if (was && MAP.m) drawPins(); else nextSoon(); }
 function pSet(p, st) {
   const prev = { st: p.st, stT: p.stT, ab: p.ab }, le = st === 'done' && p.mId ? G.find(e => e.id === p.mId) : null, cf0 = le ? le.cf : 0;
   p.st = st; p.stT = Date.now(); if (st === 'absent') p.ab = (p.ab || 0) + 1;
@@ -6141,6 +6153,80 @@ function routeOrder(list) {
   }
   return out.concat(rest);
 }
+/* ---------- 次の1件 ----------
+   今いる場所と時間指定から、次に行く家を1件だけ大きく出す。着いたら「完了」か「不在」を押すと、すぐ次の家が出る。
+   時間帯がまだ始まっていない荷物（例：15時に18-20時の荷物）は、ほかの荷物がある間は後にまわす（時間指定の前に届けない）。
+   不在にした荷物は出さない（再配達にすると、また出る）。「あとで」にした家は、今日のあいだ最後にまわす。 */
+const SLOT_W = { am: [8, 12], '12': [12, 14], '14': [14, 16], '16': [16, 18], '18': [18, 20], '19': [19, 21], '20': [20, 21] };
+const slotWin = s => { const w = SLOT_W[s || '']; return w ? [w[0] * 60, w[1] * 60] : null; };
+const nowMin = d => { d = d || new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const fmtMin = m => (m < 60 ? m + '分' : Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : ''));
+const nxWant = p => p.st === 'todo' || p.st === 'redo';
+const nxSkip = new Set();
+var nxFixT = 0, nxRaf = 0;   /* 起動の途中で呼ばれても困らないように var */
+function nextStop() {
+  const nm = nowMin(), cand = pkgToday().filter(nxWant);
+  if (!cand.length) return null;
+  const early = p => { const w = slotWin(p.slot); return !!(w && w[0] > nm); };
+  const ok = cand.filter(p => !early(p)), base = ok.length ? ok : cand;
+  const keys = []; routeOrder(base).forEach(p => { if (keys.indexOf(p.k) < 0) keys.push(p.k); });
+  const ks = keys.filter(k => !nxSkip.has(k)).concat(keys.filter(k => nxSkip.has(k)));
+  const k = ks[0], a = base.filter(p => p.k === k).sort((x, y) => x.no - y.no);
+  return { k, a, early: !ok.length, nm, left: cand.length, later: cand.length - ok.length };
+}
+/* 時間帯の残り：その時間帯の未配達の数と、締め切りまでの時間 */
+function slotLeft(slot, nm) {
+  const n = pkgToday().filter(p => nxWant(p) && (p.slot || '') === (slot || '')).length, w = slotWin(slot), nmz = slotOf(slot)[1];
+  if (!w) return { t: '時間指定なし あと' + n + '個', c: '' };
+  if (nm < w[0]) return { t: nmz + ' あと' + n + '個・' + (w[0] / 60) + '時から（まだ時間前です）', c: 'warn' };
+  const m = w[1] - nm;
+  if (m <= 0) return { t: nmz + ' あと' + n + '個・締め切りを' + fmtMin(-m) + '過ぎています', c: 'late' };
+  return { t: nmz + ' あと' + n + '個・締め切りまで' + fmtMin(m), c: m <= 30 ? 'warn' : '' };
+}
+function nextSoon() { cancelAnimationFrame(nxRaf); nxRaf = requestAnimationFrame(renderNext); }
+function renderNext() {
+  const el = $('#pNext'); if (!el) return;
+  const on = cur === 'map' && MAPL === 'pkg' && !!MAP.m && $('#pCard').hidden && $('#mDrawer').hidden && !MAP.pick;
+  if (!on) { el.hidden = true; return; }
+  const all = pkgToday(), n = all.length ? nextStop() : null;
+  if (!all.length) { el.hidden = true; return; }
+  if (S.nextOn === false) {
+    el.className = 'mnext min'; el.hidden = false;
+    el.innerHTML = '<button type="button" class="btn pri" data-nx="on">次の1件' + (n ? '（あと' + n.left + '個）' : '') + '</button>';
+    $('[data-nx]', el).addEventListener('click', () => { S.nextOn = true; saveS(); renderNext(); });
+    return;
+  }
+  el.className = 'mnext'; el.hidden = false;
+  if (!n) {
+    const ab = all.filter(p => p.st === 'absent').length;
+    el.innerHTML = '<div class="nx-h"><span class="nx-t">次の1件</span></div><p class="nx-a">未配達の荷物はありません</p>' + (ab ? '<p class="nx-n">不在 ' + ab + '個。再配達にすると、ここにまた出ます。</p>' : '<p class="nx-n">今日の荷物は、すべて完了です。</p>') +
+      '<div class="nx-s"><button type="button" data-nx="min">たたむ</button></div>';
+  } else {
+    const p0 = n.a[0], g = GEO[n.k], s = slotOf(p0.slot), f = MAP.fix, head = [p0.addr, p0.bldg].filter(Boolean).join(' ');
+    const sl = slotLeft(p0.slot, n.nm), memo = [memoLine(MEMO[n.k])].concat(n.a.map(p => (p.room ? memoLine(MEMO[memoKey(n.k, p.room)]) : ''))).filter(Boolean);
+    const one = n.a.length === 1;
+    let h = '<div class="nx-h"><span class="nx-t">次の1件</span><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span>' + (nxSkip.has(n.k) ? '<span class="pst">あとでにした家</span>' : '') +
+      '<span class="nx-d">' + (g ? (f ? fmtM(geoDist(f, g)) : '') : '場所なし') + '</span></div>' +
+      '<button type="button" class="nx-a" data-nx="see">' + nw(head) + '</button>' +
+      '<div class="nx-n">' + n.a.map(p => { const mv = p.v === 'moved' || p.mStatus === 'moved'; return '<b>' + p.no + '番</b> ' + esc(p.name || '（名前なし）') + (p.room ? ' ' + esc(fmtRoom(p.room)) : '') + (p.st === 'redo' ? '（再配達）' : '') + (mv ? ' <b class="nx-mv">× 転居（原簿）</b>' : ''); }).join('<br>') + '</div>' +
+      (memo.length ? '<p class="nx-m">' + esc(memo.join('／')) + '</p>' : '') +
+      '<p class="nx-r ' + sl.c + '">' + esc(sl.t) + (n.left > n.a.length ? '（全部で あと' + n.left + '個）' : '') + '</p>';
+    h += '<div class="nx-b">' + (g ? '<button type="button" class="btn pri" data-nx="nav">ナビ</button>' : '<button type="button" class="btn pri" data-nx="open">場所を決める</button>') +
+      (one ? '<button type="button" class="btn" data-nx="done">完了</button><button type="button" class="btn" data-nx="absent">不在</button>' : '<button type="button" class="btn" data-nx="open">' + n.a.length + '個を開く</button>') + '</div>' +
+      '<div class="nx-s">' + (n.left > n.a.length ? '<button type="button" data-nx="skip">あとで</button>' : '') + '<button type="button" data-nx="min">たたむ</button></div>';
+    el.innerHTML = h; el.dataset.k = n.k;
+  }
+  $$('[data-nx]', el).forEach(b => b.addEventListener('click', () => {
+    const w = b.dataset.nx, k = el.dataset.k, g = n && GEO[n.k];
+    if (w === 'min') { S.nextOn = false; saveS(); renderNext(); }
+    else if (!n) return;
+    else if (w === 'nav') navTo(g);
+    else if (w === 'done' || w === 'absent') { nxSkip.delete(k); pSet(n.a[0], w); }
+    else if (w === 'skip') { nxSkip.add(k); renderNext(); toast('この家は、今日の最後にまわします'); }
+    else if (w === 'see') { if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); }
+    else if (w === 'open') { pSel = k; if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); pCard(k); drawPins(); }
+  }));
+}
 function drawRoute() {
   if (!MAP.m) return;
   if (MAP.route) { MAP.m.removeLayer(MAP.route); MAP.route = null; }
@@ -6168,12 +6254,12 @@ function pkgList() {
   drawRoute();
 }
 function drawerOpen() {
-  const d = $('#mDrawer'); d.hidden = false; pClose();
+  const d = $('#mDrawer'); d.hidden = false; pClose(); nextSoon();
   $('#mdPkg').hidden = MAPL !== 'pkg'; $('#mdGenbo').hidden = MAPL === 'pkg';
   $('#mdTitle').textContent = MAPL === 'pkg' ? '今日の荷物' : '原簿の家';
   if (MAPL === 'pkg') pkgList(); else renderNear(true);
 }
-function drawerClose() { $('#mDrawer').hidden = true; drawRoute(); }
+function drawerClose() { $('#mDrawer').hidden = true; drawRoute(); nextSoon(); }
 function findSheet() {
   sheet('<h3>さがす</h3><label class="f"><span>名前・住所・建物名・お問い合わせ番号</span><input id="fdQ" autocomplete="off" enterkeyhint="search"></label><ul class="list" id="fdL"></ul><div class="row end"><button type="button" class="btn ghost" data-x>閉じる</button></div>', b => {
     const q = $('#fdQ', b), ul = $('#fdL', b);
@@ -6390,7 +6476,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
