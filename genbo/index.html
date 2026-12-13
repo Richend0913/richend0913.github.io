@@ -499,6 +499,19 @@ body.on-map{overflow:hidden}
   </div>
   <details class="adv" id="adv">
     <summary>くわしい設定（管理者向け）</summary>
+    <div class="card" id="admCard">
+      <h3>管理者の合言葉</h3>
+      <p class="small" id="admSt"></p>
+      <label class="f"><span>AIの送り先</span><select id="admPol">
+        <option value="">決めない（どのAIでも使える）</option>
+        <option value="vx">Google Cloudだけ（おすすめ）</option>
+        <option value="vx,gs">Google Cloud と Google AI Studio</option>
+        <option value="claude">Claudeだけ</option>
+        <option value="openai">OpenAI互換だけ（いまのAPIのURL）</option>
+      </select></label>
+      <p class="note">合言葉を決めると、読み取りAI・APIキー・通信の制限を変えるときと、CSVで書き出すとき、役割を管理者に変えるときに、合言葉が要ります。送り先を決めると、それ以外のAIには伝票の画像を送りません。「設定を渡す」で、ドライバーの端末にも同じ守りが入ります。</p>
+      <div class="row wrap"><button type="button" class="btn" id="admSet">合言葉を決める</button><button type="button" class="btn pri" id="admOpenB">合言葉で開く</button><button type="button" class="btn ghost" id="admOff">合言葉をやめる</button></div>
+    </div>
     <div class="card">
       <h3>読み取りAI</h3>
       <label class="f"><span>使うAI</span><select id="sEng" data-k="engine">
@@ -580,7 +593,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.4</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.5</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1440,7 +1453,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { adm: '', aiOnly: '', mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -1453,8 +1466,14 @@ if (!(savedS.ver >= 6)) { S.stream = true; S.ver = 6; }   /* 0.7.1：返事を�
    原簿の名前や住所に細工した文字がまぎれこんでも、プログラムとして動かない・外へ送れないようにするための二重の守り。
    claude.ai のプレビューの中では、外側（claude.ai）の決まりに従うので付けない（ほかのサイトの中では、そもそも原簿を開かない）。 */
 const AI_HOSTS = ['https://generativelanguage.googleapis.com', 'https://aiplatform.googleapis.com', 'https://api.anthropic.com'];
-const extraHost = () => { if (S.engine !== 'openai') return ''; try { const u = new URL(String(S.oBase || '')); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; } };
-const cspKey = () => (S.csp === false ? 'off' : 'on ' + extraHost() + (S.mapBase === 'google' ? ' gmap' : ''));   /* いまの設定なら、どんな決まりになるか（開いたあとで、付けた決まりと合っているかを確かめる） */
+/* 管理者が決めたAIの送り先（空なら決めていない）。vx=Google Cloud・gs=Google AI Studio・claude・openai をカンマ区切り */
+const AI_RT = { vx: 'https://aiplatform.googleapis.com', gs: 'https://generativelanguage.googleapis.com', claude: 'https://api.anthropic.com' };
+const aiPol = () => String(S.aiOnly || '').split(',').map(x => x.trim()).filter(x => x);
+const aiOk = rt => { const p = aiPol(); return !p.length || p.indexOf(rt) >= 0; };
+const engOk = e => e === 'none' || (e === 'gemini' ? aiOk('vx') || aiOk('gs') : aiOk(e));
+const AI_NG = '管理者が決めたAIの送り先ではないので、読み取りません（設定の「使うAI」を確かめてください）';
+const extraHost = () => { if (S.engine !== 'openai' || !aiOk('openai')) return ''; try { const u = new URL(String(S.oBase || '')); return u.protocol === 'https:' ? u.origin : ''; } catch (e) { return ''; } };
+const cspKey = () => (S.csp === false ? 'off' : 'on ' + extraHost() + (S.mapBase === 'google' ? ' gmap' : '') + (aiPol().length ? ' ai:' + aiPol().join(',') : ''));   /* いまの設定なら、どんな決まりになるか（開いたあとで、付けた決まりと合っているかを確かめる） */
 const GM_CSP = { script: "'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:", style: 'https://fonts.googleapis.com', img: 'https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com', connect: 'https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:', font: 'https://fonts.gstatic.com', frame: '*.google.com' };   /* Googleの案内（Maps JavaScript API のCSP）どおり */
 const csp = { on: false, hosts: [], key: '', skip: false };
 (() => {
@@ -1462,7 +1481,7 @@ const csp = { on: false, hosts: [], key: '', skip: false };
   if (framed) { csp.skip = true; return; }
   csp.key = cspKey();
   if (S.csp === false) return;   /* くわしい設定で外してある（うまく動かないときの逃げ道） */
-  csp.hosts = AI_HOSTS.concat(extraHost() || []);
+  csp.hosts = (aiPol().length ? Object.keys(AI_RT).filter(aiOk).map(k => AI_RT[k]) : AI_HOSTS).concat(extraHost() || []);   /* 送り先を決めてあれば、そこだけ */
   /* Googleマップを選んだときだけ、Googleが示す通信先を足す（Googleの地図はこの決まりがないと動かない。そのぶん守りは少しゆるくなる） */
   const gm = S.mapBase === 'google' ? GM_CSP : null;
   const rule = ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'" + (gm ? ' ' + gm.script : ''), "style-src 'self' 'unsafe-inline'" + (gm ? ' ' + gm.style : ''), "img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp" + (gm ? ' ' + gm.img : ''), "media-src 'self' blob: mediastream:",
@@ -1698,7 +1717,8 @@ async function wipeStores() {
 }
 /* G＝原簿、H＝履歴、D＝削除の記録（ほかの端末に「消した」ことを伝えるため180日残す）、U＝確認できず（原簿なし）の控え */
 let G = [], H = [], D = [], U = [], mode = 'ls', bootErr = false, gVer = 0, hVer = 0, uVer = 0;
-const SECRETS = ['gKey', 'vKey', 'cKey', 'oKey', 'mapKey'];   /* APIキーは、設定とは別に、暗号化して保存する */
+const APIKEYS = ['gKey', 'vKey', 'cKey', 'oKey', 'mapKey'];
+const SECRETS = APIKEYS.concat(['adm']);   /* 管理者の合言葉の確かめ用（合言葉そのものは残さない）も、暗号化して保存する */   /* APIキーは、設定とは別に、暗号化して保存する */
 let PEERS = [], XFER = [], GEO = {}, CARS = [], PKG = [], MEMO = {};   /* PKG＝今日の荷物（7日分）、MEMO＝配達メモ（住所・部屋ごと） */   /* GEO＝家の位置（住所ごと）、CARS＝車両と、その記録 */   /* 相手（受け渡しの相手の名前と鍵）、受け渡しの記録 */
 const snap = { genbo: () => G.map(strip), hist: () => H, del: () => D, unk: () => U, sec: () => { const o = {}, all = Object.assign({}, S); SECRETS.forEach(k => { o[k] = S[k] || ''; delete all[k]; }); o.all = all; return o; }, peers: () => PEERS, xfer: () => XFER, veh: () => CARS, geo: () => GEO, pkg: () => PKG, memo: () => MEMO,
   /* 「今回の注意」の控え：番号・判定・読んだ宛先（原簿の該当は id だけ） */
@@ -2252,13 +2272,15 @@ const gemVx = { off: false, why: '' };
 const gHas = () => !!(S.gKey || (S.gHost === 'vertex' && S.vKey));
 function gRoute(model) {
   const name = encodeURIComponent(mdl(model));
-  if (S.gHost === 'vertex' && S.vKey && !(gemVx.off && S.gKey)) return { vx: true, rt: 'vx', base: 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + name, key: S.vKey };
+  const gsOk = aiOk('gs');
+  if (aiOk('vx') && S.vKey && (S.gHost === 'vertex' || !gsOk) && !(gemVx.off && S.gKey && gsOk)) return { vx: true, rt: 'vx', base: 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + name, key: S.vKey };
+  if (!gsOk) throw cfgError(aiOk('vx') ? 'Google CloudのAPIキーが未設定です' : AI_NG);
   if (!S.gKey) throw cfgError(S.gHost === 'vertex' ? 'Google CloudのAPIキーが未設定です' : 'Gemini APIキーが未設定です');
   return { vx: false, rt: 'gs', base: 'https://generativelanguage.googleapis.com/v1beta/models/' + name, key: S.gKey };
 }
 /* Google Cloudのキーが通らなかった → AI Studioのキーがあれば、そちらに切り替える（切り替えたら true） */
 function vxFail(e) {
-  if (!e || [401, 403, 404].indexOf(e.status) < 0 || !S.gKey || gemVx.off) return false;
+  if (!e || [401, 403, 404].indexOf(e.status) < 0 || !S.gKey || gemVx.off || !aiOk('gs')) return false;   /* AI Studioが送り先に入っていなければ、切り替えない */
   gemVx.off = true; gemVx.why = String(e.status); camLog('vxoff', String(e.status)); return true;
 }
 async function viaGemini(b64s, model, second, early, meta, opt) {
@@ -2349,6 +2371,7 @@ async function viaArtifact(blobs, n) {
 const hasM2 = eng => eng === 'gemini' ? !!S.gModel2 : eng === 'claude' ? !!S.cModel2 : eng === 'openai' ? !!S.oModel2 : eng === 'artifact';
 const quality = r => (r.confidence || 0) + (r.name ? .2 : 0) + (r.address ? .2 : 0) + (r.postal ? .1 : 0);
 async function callAI(eng, n, blobs, early, meta, opt) {
+  if (!engOk(eng)) throw cfgError(AI_NG);
   if (eng === 'artifact') return GC.cleanRead(await viaArtifact(blobs, n));
   const b64s = await Promise.all(blobs.map(toB64));
   if (meta) { meta.kb = Math.round(b64s.reduce((a, b) => a + b.length, 0) / 1024); meta.up = null; meta.ttf = null; meta.el = null; meta.rt = ''; }   /* 送る画像の重さ（KB） */
@@ -2364,8 +2387,9 @@ async function callAI(eng, n, blobs, early, meta, opt) {
 function warmUp() {
   if (framed && inArt()) return;
   const now = Date.now(); if (now - warmAt < 25000) return; warmAt = now;
+  if (!engOk(S.engine)) return;
   let url = '', headers = {};
-  if (S.engine === 'gemini' && gHas()) { const r = gRoute(S.gModel); url = r.vx ? 'https://aiplatform.googleapis.com/' : r.base; headers = r.vx ? {} : { 'x-goog-api-key': r.key }; }
+  if (S.engine === 'gemini' && gHas()) { let r; try { r = gRoute(S.gModel); } catch (e) { return; } url = r.vx ? 'https://aiplatform.googleapis.com/' : r.base; headers = r.vx ? {} : { 'x-goog-api-key': r.key }; }
   else if (S.engine === 'claude' && S.cKey) { url = 'https://api.anthropic.com/v1/models?limit=1'; headers = { 'x-api-key': S.cKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
   else if (S.engine === 'openai' && S.oKey) { url = String(S.oBase || '').replace(/\/+$/, '') + '/models'; headers = { 'Authorization': 'Bearer ' + S.oKey }; }
   if (!url) return;
@@ -3496,6 +3520,7 @@ const romaOf = e => isRoma(e.name) || isRoma(e.addr) || isRoma(e.bldg);
 const romaList = () => G.filter(e => e.status !== 'deleted' && e.status !== 'unknown' && romaOf(e));
 const digs = v => (String(v || '').normalize('NFKC').match(/\d+/g) || []).join('-');
 async function aiText(prompt) {
+  if (!engOk(S.engine)) throw cfgError(AI_NG);
   const pick = (a, b) => [a, b].filter((x, i, l) => x && l.indexOf(x) === i);
   const tryAll = async (models, fn) => { let err; for (const m of models) { try { return await fn(m); } catch (e) { err = e; if (e.cfg && e.status !== 404 && e.status !== 400) throw e; } } throw err; };
   if (S.engine === 'gemini') {
@@ -4102,12 +4127,13 @@ async function openGive(env, info) {
 const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec'];
 function cfgPick(withKeys) {
   const o = {};
-  Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && SECRETS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
-  if (withKeys) SECRETS.forEach(k => { if (!o[k]) delete o[k]; });
+  Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && APIKEYS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
+  if (withKeys) APIKEYS.forEach(k => { if (!o[k]) delete o[k]; });
+  o.adm = S.adm || ''; o.aiOnly = S.aiOnly || '';   /* 管理者の合言葉と送り先は、いつも渡す（ドライバーの端末にも同じ守りを入れる） */
   return o;
 }
 const engW = st => st.engine === 'gemini' ? 'Gemini（' + (st.gModel || '') + '）' : st.engine === 'claude' ? 'Claude（' + (st.cModel || '') + '）' : st.engine === 'openai' ? 'OpenAI互換（' + (st.oModel || '') + '）' : st.engine === 'none' ? 'AIを使わない' : String(st.engine || '');
-const keysIn = st => SECRETS.filter(k => st[k]).length;
+const keysIn = st => APIKEYS.filter(k => st[k]).length;
 async function sealCfg(peer, settings) {
   const me = vault.me, eph = await CR.ephemeral(), salt = CR.rnd(16);
   const head = { fid: CR.b64u(CR.rnd(9)), at: Date.now(), from: { i: me.id, n: me.name, r: me.role, ek: me.ek, sk: me.sk }, to: { i: peer.id, n: peer.name }, keys: keysIn(settings) };
@@ -4119,13 +4145,14 @@ async function sealCfg(peer, settings) {
 }
 function cfgSheet(preId) {
   if (!isAdmin()) { toast('設定を渡せるのは、管理者の端末だけです'); return; }
+  if (!admOpen()) { admGate('設定を渡す').then(ok => { if (ok) cfgSheet(preId); }); return; }
   const peers = PEERS.filter(p => p.role !== 'admin').sort((a, b) => a.name.localeCompare(b.name, 'ja'));
   if (!peers.length) { toast('先に、渡す相手（ドライバー）を登録してください'); addPeerSheet(p => cfgSheet(p.id)); return; }
   let to = peers.find(p => p.id === preId) || peers[0];
   const nk = keysIn(S);
   sheet('<h3>設定を渡す</h3><p>この端末の読み取りの設定を、相手の端末に入れるためのファイルを作ります。相手は「原簿」→「受け取る」で開きます。</p>' +
     '<div class="f"><span>渡す相手</span><div class="pick" id="cfTo">' + peers.map(p => '<button type="button" data-id="' + esc(p.id) + '" aria-pressed="' + (p === to) + '"><b>' + esc(p.name) + '</b><small>' + roleW(p.role) + '・印 ' + esc(p.mark) + '</small></button>').join('') + '</div></div>' +
-    '<dl class="kv"><dt>読み取りAI</dt><dd>' + esc(engW(S)) + '</dd><dt>判定の決まり</dt><dd>はっきりしないとき要確認 ' + Math.round(S.minConf * 100) + '%・読み直し ' + Math.round(S.retryBelow * 100) + '%未満</dd><dt>声の言葉</dt><dd>' + esc(S.msg.live) + '／' + esc(S.msg.moved) + '</dd></dl>' +
+    '<dl class="kv"><dt>読み取りAI</dt><dd>' + esc(engW(S)) + '</dd><dt>判定の決まり</dt><dd>はっきりしないとき要確認 ' + Math.round(S.minConf * 100) + '%・読み直し ' + Math.round(S.retryBelow * 100) + '%未満</dd><dt>声の言葉</dt><dd>' + esc(S.msg.live) + '／' + esc(S.msg.moved) + '</dd><dt>管理者の合言葉</dt><dd>' + (S.adm ? '入れます（相手の端末も合言葉で守られます）' : '入れません（先に「くわしい設定」で決めるのがおすすめ）') + '</dd><dt>AIの送り先</dt><dd>' + esc(POLW(S.aiOnly)) + '</dd></dl>' +
     (nk ? '<label class="chk"><input type="checkbox" id="cfKey" checked>APIキーも入れる</label><p class="note">APIキーは、この相手の端末でしか開けない形で入れます。それでも、キーを使えば料金がかかるので、渡すのは自分の会社のドライバーだけにしてください。キーはGoogleの画面で、このサイトからしか使えないように制限しておくと安心です。</p>'
       : '<p class="note">この端末にはAPIキーが入っていないので、キーは入りません。</p>') +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="cfGo">ファイルを作って渡す</button></div>', b => {
@@ -4153,13 +4180,18 @@ async function receiveCfg(env) {
   if (known.ek !== head.from.ek || known.sk !== head.from.sk) { fail(known.name + ' さんの端末の印が、登録したときとちがいます。受け取りません。', '本人に確かめて、カードを登録し直してください。'); return; }
   const st = {}; Object.keys(got.payload.settings).forEach(k => { if (k in DEF && CFG_SKIP.indexOf(k) < 0) st[k] = got.payload.settings[k]; });
   if (st.msg && typeof st.msg === 'object') st.msg = Object.assign({}, DEF.msg, st.msg); else delete st.msg;
-  const nk = keysIn(st);
+  const nk = keysIn(st), aNew = typeof st.adm === 'string' ? st.adm : '', aChg = !!S.adm && aNew !== S.adm;
+  const admW = aNew ? (aNew === S.adm ? '同じです' : S.adm ? '変わります（今の合言葉が要ります）' : '入ります（危ない設定とCSVに合言葉が要るようになります）') : (S.adm ? '外れます（今の合言葉が要ります）' : 'ありません');
   sheet('<h3>設定を受け取る</h3><dl class="kv"><dt>渡した人</dt><dd><b>' + esc(known.name) + '</b>（管理者・印 ' + esc(known.mark) + '）</dd><dt>作った日時</dt><dd>' + fmtTime(head.at) + '</dd>' +
-    '<dt>読み取りAI</dt><dd>' + esc(engW(Object.assign({}, S, st))) + '</dd><dt>APIキー</dt><dd>' + (nk ? '入っています（この端末のキーを置き換えます）' : '入っていません（この端末のキーはそのまま）') + '</dd></dl>' +
+    '<dt>読み取りAI</dt><dd>' + esc(engW(Object.assign({}, S, st))) + '</dd><dt>APIキー</dt><dd>' + (nk ? '入っています（この端末のキーを置き換えます）' : '入っていません（この端末のキーはそのまま）') + '</dd>' +
+    '<dt>管理者の合言葉</dt><dd>' + esc(admW) + '</dd><dt>AIの送り先</dt><dd>' + esc(POLW('aiOnly' in st ? st.aiOnly : S.aiOnly)) + '</dd></dl>' +
     '<p class="note">原簿・名前・暗証番号・カメラと声の種類は変わりません。</p>' +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="cfRc">受け取る</button></div>', b => {
     $('#cfRc', b).addEventListener('click', async () => {
-      S = Object.assign({}, S, st); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS();
+      /* この端末に合言葉が入っているのに、ちがう合言葉（または合言葉なし）の設定が来た：管理者になりすました相手かもしれないので、今の合言葉で確かめる */
+      if (aChg && !(await admGate('管理者の合言葉が変わる設定を受け取る'))) return;
+      if (!('adm' in st)) st.adm = S.adm || '';
+      S = Object.assign({}, S, st); polEngine(); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS();
       const now = Date.now();
       mergeXfer([{ fid: head.fid, at: head.at, from: { i: known.id, n: known.name }, to: { i: vault.me.id, n: vault.me.name }, n: nk ? 1 : 0, scope: 'cfg', rcv: now }]);
       await persist('sec'); closeSheet();
@@ -4305,7 +4337,7 @@ function restoreSheet(env) {
       if (j.geo && typeof j.geo === 'object' && !Array.isArray(j.geo)) { GEO = j.geo; geoGPrune(); persist('geo'); }
       if (Array.isArray(j.pkg)) { PKG = j.pkg.filter(x => x && typeof x === 'object' && x.id && x.k); persist('pkg'); }
       if (j.memo && typeof j.memo === 'object' && !Array.isArray(j.memo)) { MEMO = j.memo; persist('memo'); }
-      if (j.settings && typeof j.settings === 'object') { const keep = {}; SECRETS.forEach(k => { keep[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keep); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; saveS(); }
+      if (j.settings && typeof j.settings === 'object') { const keep = {}; SECRETS.concat(S.adm ? LOCKF.concat(['aiOnly']) : []).forEach(k => { keep[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keep); S.msg = Object.assign({}, DEF.msg, S.msg || {}); S.by = vault.me.name; saveS(); }
       await Promise.all([saveG(), saveD(), persist('unk'), persist('veh'), persist('geo'), persist('pkg'), persist('memo')]);
       location.reload();
     });
@@ -4326,6 +4358,7 @@ $('#gExp').addEventListener('click', () => giveSheet());
 /* 暗号化しないCSV（表計算ソフト用）。管理者だけ。個人情報がそのまま出るので、確かめてから */
 async function plainCSV() {
   if (!G.length && !D.length && !U.length) { toast('原簿が空です'); return; }
+  if (!(await admGate('CSVで書き出す'))) return;
   if (!await ask('暗号化しないで書き出す', '原簿' + G.length + '人の名前と住所が、だれでも読める形（CSV）で出ます。表計算ソフトで開くためのものです。送ったり、共有の場所に置いたりしないでください。', '書き出す', true)) return;
   saveText('原簿_' + ymd() + (S.by ? '_' + safeName(S.by) : '') + '.csv', genboCSV(), 'text/csv');
 }
@@ -4501,6 +4534,7 @@ $$('#hf button').forEach(b => b.addEventListener('click', () => { hFilter = b.da
 $('#hExp').addEventListener('click', async () => {
   if (!isAdmin()) { toast('履歴の書き出しは、管理者の端末だけでできます'); return; }
   if (!H.length) { toast('記録がありません'); return; }
+  if (!(await admGate('CSVで書き出す'))) return;
   if (!await ask('暗号化しないで書き出す', '読み取った宛先' + H.length + '件の名前と住所が、だれでも読める形（CSV）で出ます。送ったり、共有の場所に置いたりしないでください。', '書き出す', true)) return;
   const rows = [['日時', '番号', '判定', '理由', 'お届け先', '郵便番号', '住所', '建物名', '部屋番号', '差出人', '差出人住所', 'お問い合わせ番号', '確からしさ', '原簿の該当', '方法', 'AI', '所要ms', '担当']].concat(H.map(h => [new Date(h.t).toLocaleString('ja-JP'), h.no || '', WORD[h.v] || h.v, h.why, h.name, fmtPostal(h.postal), h.address, h.building, h.room, h.fromName || '', h.fromAddr || '', h.tracking, h.conf == null ? '' : Math.round(h.conf * 100) + '%', h.mName ? h.mName + '（' + (h.mStatus === 'moved' ? '転居' : '居住') + '）' : '', h.how, ENG[h.engine] || h.engine || '', h.ms || '', h.by]));
   saveText('読み取り履歴_' + ymd() + '.csv', GC.toCSV(rows), 'text/csv');
@@ -4575,6 +4609,7 @@ function bindSettings() {
   $$('#v-set [data-k]').forEach(el => {
     const k = el.dataset.k, num = el.dataset.t === 'num', isMsg = k.indexOf('msg.') === 0;
     const upd = () => {
+      if (LOCKF.indexOf(k) >= 0 && !admOpen()) { syncSettings(); renderAdm(); toast('この設定を変えるには、管理者の合言葉が要ります'); return; }
       let nv = el.type === 'checkbox' ? el.checked : el.value;
       if (num) { nv = Number(nv); if (!isFinite(nv)) return; }
       else if (typeof nv === 'string') nv = nv.trim();
@@ -4600,7 +4635,7 @@ function bindSettings() {
     try {
       const r = await ocr(await makeImages(testImage()));
       const sec = v => (v / 1000).toFixed(1) + '秒';
-      out.textContent = 'OK（' + r.ms + 'ms' + (r.up != null ? '・送信' + sec(r.up) : '') + (r.ttf != null ? '・返事の始まり' + sec(r.ttf) : '') + (r.kb ? '・画像' + r.kb + 'KB' : '') + (r.again ? '・送り直しあり' : '') + (r.early ? '・早く確定' : '') + '）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
+      out.textContent = 'OK（' + r.ms + 'ms' + (r.up != null ? '・送信' + sec(r.up) : '') + (r.ttf != null ? '・返事の始まり' + sec(r.ttf) : '') + (r.kb ? '・画像' + r.kb + 'KB' : '') + (r.again ? '・送り直しあり' : '') + (r.rt && RTW[r.rt] ? '・送り先 ' + RTW[r.rt] : '') + (r.early ? '・早く確定' : '') + '）：' + (r.name || '氏名なし') + '／' + (r.address || '住所なし') + (/山田/.test(r.name) ? '' : '　※期待値は「山田 太郎」');
     } catch (e) { out.textContent = 'NG：' + e.message; }
   });
   $('#dBak').addEventListener('click', backupSheet);
@@ -4632,10 +4667,11 @@ function bindSettings() {
     if (!await ask('バックアップから戻す', '今の原簿' + G.length + '件を、バックアップの' + j.genbo.length + '件に置き換えます。設定も戻します（APIキーはそのまま）。', '戻す', true)) return;
     G = GC.tidyAll(j.genbo.filter(e => e && typeof e === 'object').map(e => GC.prepEntry(Object.assign({ id: uid() }, e)))).list;
     D = Array.isArray(j.deleted) ? j.deleted.filter(t => t && t.k) : []; U = Array.isArray(j.unknown) ? j.unknown.filter(u => u && u.k) : [];
-    if (j.settings && typeof j.settings === 'object') { const keys = {}; SECRETS.forEach(k => { keys[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keys); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS(); }
+    if (j.settings && typeof j.settings === 'object') { const keys = {}; SECRETS.concat(S.adm ? LOCKF.concat(['aiOnly']) : []).forEach(k => { keys[k] = S[k]; }); S = Object.assign({}, DEF, j.settings, keys); S.msg = Object.assign({}, DEF.msg, S.msg || {}); saveS(); }
     await Promise.all([saveG(), saveD(), persist('unk')]); location.reload();
   });
   $('#meEdit').addEventListener('click', meEditSheet);
+  admSetup();
   $('#mePin').addEventListener('click', mePinSheet);
   $('#meLock').addEventListener('click', async () => { stopScan(true); clearTimeout(histT); await persist('hist'); location.reload(); });
   $('#dSam').addEventListener('click', async () => {
@@ -4656,6 +4692,114 @@ function renderMe() {
   $('#meNote').textContent = me ? '原簿・履歴・APIキーは、暗証番号で暗号化して、この端末の中に保存しています。「端末の印」は、原簿を受け渡すときに、相手の端末を確かめるための番号です。'
     : 'この開き方では、原簿を端末に保存していません（画面を閉じると消えます）。';
 }
+/* ---------- 管理者の合言葉 ----------
+   役割は自分で選べるので、それだけでは「管理者」を名乗れてしまう。危ない設定（AIの送り先・APIキー・通信の制限）と
+   CSVの書き出し・役割を管理者に変えることは、管理者の合言葉を知っている人だけができるようにする。
+   端末には合言葉そのものは残さず、確かめ用の値（PBKDF2）だけを、APIキーと同じく暗号化して残す。一度開くと10分間は開いたまま。 */
+const LOCKF = ['engine', 'gHost', 'oBase', 'csp', 'gKey', 'vKey', 'cKey', 'oKey'];
+const ADM_MS = 10 * 60000, ADM_IT = 600000, ADM_W = 'gc1.admw';
+const admS = { until: 0 };
+const admOpen = () => !S.adm || Date.now() < admS.until;
+async function admHash(pass, salt, iter) {
+  const k = await crypto.subtle.importKey('raw', TE.encode(String(pass).normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  return CR.b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, k, 256)));
+}
+async function admMake(pass) { const salt = CR.rnd(16); return 'a1.' + ADM_IT + '.' + CR.b64(salt) + '.' + (await admHash(pass, salt, ADM_IT)); }
+async function admCheck(pass) {
+  const p = String(S.adm || '').split('.'); if (p.length !== 4 || p[0] !== 'a1') return false;
+  let h; try { h = await admHash(pass, CR.unb64(p[2]), Number(p[1]) || ADM_IT); } catch (e) { return false; }
+  let d = h.length ^ p[3].length; for (let i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ p[3].charCodeAt(i % (p[3].length || 1)); return d === 0;
+}
+const admBad = v => (String(v || '').length < 8 ? '合言葉は8文字以上にしてください' : /^(.)\1+$/.test(v) ? '同じ文字だけの合言葉は使えません' : '');
+let admT = 0;
+function admTick() { clearTimeout(admT); if (S.adm && admS.until > Date.now()) admT = setTimeout(renderAdm, admS.until - Date.now() + 50); }
+/* 合言葉を聞く。開いていれば、すぐ true。やめたら false */
+function admGate(why) {
+  if (admOpen()) return Promise.resolve(true);
+  return new Promise(res => {
+    sheet('<h3>管理者の合言葉</h3><p>' + esc(why) + 'には、管理者の合言葉が要ります。</p>' +
+      '<label class="f"><span>合言葉</span><input id="agP" type="password" autocomplete="off"></label><p class="lock-err" id="agErr" role="alert"></p>' +
+      '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="agOk">開く</button></div>', b => {
+      onSheetClose = res;
+      const err = $('#agErr', b), btn = $('#agOk', b);
+      const go = async () => {
+        const w = store.get(ADM_W, null) || { f: 0, w: 0 };
+        if (w.w > Date.now()) { err.textContent = 'まちがいが続いたので、' + Math.ceil((w.w - Date.now()) / 1000) + '秒たってから入れてください'; return; }
+        btn.disabled = true; err.textContent = '確かめています…';
+        const ok = await admCheck($('#agP', b).value);
+        if (!ok) {
+          w.f = (w.f || 0) + 1; if (w.f >= 5) w.w = Date.now() + Math.min(30 * 60000, 30000 * Math.pow(2, w.f - 5));   /* 5回目から、待つ時間をのばす */
+          store.set(ADM_W, w); err.textContent = '合言葉がちがいます'; btn.disabled = false; $('#agP', b).select(); return;
+        }
+        store.del(ADM_W); admS.until = Date.now() + ADM_MS; onSheetClose = null; closeSheet(); renderAdm(); res(true);
+      };
+      btn.addEventListener('click', go);
+      $('#agP', b).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      setTimeout(() => $('#agP', b).focus(), 50);
+    });
+  });
+}
+const POLW = p => ({ '': '決めていない', vx: 'Google Cloudだけ', 'vx,gs': 'Google Cloud と Google AI Studio', claude: 'Claudeだけ', openai: 'OpenAI互換だけ' })[p || ''] || p;
+/* 送り先を決めたら、使うAIもそれに合わせる */
+function polEngine() {
+  const p = aiPol(); if (!p.length) return;
+  if (p.length === 1 && p[0] === 'vx') { S.engine = 'gemini'; S.gHost = 'vertex'; }
+  else if (p.indexOf('vx') >= 0 || p.indexOf('gs') >= 0) { if (S.engine !== 'gemini') S.engine = 'gemini'; if (!aiOk('gs')) S.gHost = 'vertex'; if (!aiOk('vx')) S.gHost = 'studio'; }
+  else if (!engOk(S.engine)) S.engine = p[0];
+}
+function renderAdm() {
+  const card = $('#admCard'); if (!card) return;
+  const has = !!S.adm, open = has && admOpen(), adm = isAdmin(), locked = has && !open;
+  $('#admSt').textContent = !has ? (adm ? 'まだ決めていません。決めるまでは、この端末を持っただれでも、下の設定を変えられます。' : '管理者の合言葉は入っていません。')
+    : open ? '合言葉で開いています（あと約' + Math.max(1, Math.ceil((admS.until - Date.now()) / 60000)) + '分）。AIの送り先：' + POLW(S.aiOnly)
+    : 'この端末は管理者の合言葉で守られています。AIの送り先：' + POLW(S.aiOnly);
+  $('#admPol').value = S.aiOnly || ''; $('#admPol').disabled = !has || locked;
+  $('#admSet').hidden = !adm; $('#admSet').textContent = has ? '合言葉を変える' : '合言葉を決める';
+  $('#admOpenB').hidden = !locked; $('#admOff').hidden = !(adm && has);
+  $$('#v-set [data-k]').forEach(el => { if (LOCKF.indexOf(el.dataset.k) >= 0) el.disabled = locked; });
+  $$('#sEng option').forEach(o => { o.disabled = !engOk(o.value) || (o.value === 'artifact' && aiPol().length > 0); });
+  $$('#v-set [data-k="gHost"] option').forEach(o => { o.disabled = !aiOk(o.value === 'vertex' ? 'vx' : 'gs'); });
+  admTick();
+}
+function admSetSheet() {
+  if (!isAdmin()) { toast('合言葉を決められるのは、管理者の端末だけです'); return; }
+  const has = !!S.adm;
+  (has ? admGate('合言葉を変える') : Promise.resolve(true)).then(ok => {
+    if (!ok) return;
+    sheet('<h3>' + (has ? '合言葉を変える' : '管理者の合言葉を決める') + '</h3><p>危ない設定を変えるときと、CSVで書き出すときに使います。ドライバーには教えないでください。</p>' +
+      '<label class="f"><span>' + (has ? '新しい合言葉' : '合言葉') + '（8文字以上）</span><input id="asP" type="password" autocomplete="new-password"></label>' +
+      '<label class="f"><span>もう一度</span><input id="asP2" type="password" autocomplete="new-password"></label><p class="lock-err" id="asErr" role="alert"></p>' +
+      '<p class="note">忘れると、この端末では危ない設定を変えられなくなります（「すべて削除」して、はじめからやり直すことになります）。紙などに控えて、しまっておいてください。</p>' +
+      '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="asOk">決める</button></div>', b => {
+      $('#asOk', b).addEventListener('click', async () => {
+        const v = $('#asP', b).value, err = $('#asErr', b), bad = admBad(v) || (v !== $('#asP2', b).value ? '2回の合言葉がちがいます' : '');
+        if (bad) { err.textContent = bad; return; }
+        $('#asOk', b).disabled = true; err.textContent = '保存しています…';
+        try { S.adm = await admMake(v); } catch (e) { err.textContent = '保存できませんでした'; $('#asOk', b).disabled = false; return; }
+        saveS(); admS.until = Date.now() + ADM_MS; closeSheet(); renderAdm();
+        toast(has ? '合言葉を変えました。ドライバーの端末には「設定を渡す」で入れ直してください' : '合言葉を決めました。ドライバーの端末には「設定を渡す」で入ります');
+      });
+      setTimeout(() => $('#asP', b).focus(), 50);
+    });
+  });
+}
+function admSetup() {
+  if (!$('#admCard')) return;
+  $('#admSet').addEventListener('click', admSetSheet);
+  $('#admOpenB').addEventListener('click', () => admGate('設定を変える'));
+  $('#admOff').addEventListener('click', async () => {
+    if (!(await admGate('合言葉をやめる'))) return;
+    if (!(await ask('合言葉をやめる', 'この端末の合言葉と、AIの送り先の決まりを外します。ドライバーの端末は、「設定を渡す」で渡し直すまで今のままです。', 'やめる', true))) return;
+    const k0 = cspKey(); S.adm = ''; S.aiOnly = ''; saveS(); renderAdm(); syncSettings();
+    if (!csp.skip && cspKey() !== k0) { toast('通信の決まりが変わるので、開き直します'); setTimeout(() => location.reload(), 900); } else toast('合言葉をやめました');
+  });
+  $('#admPol').addEventListener('change', async e => {
+    const nv = e.target.value;
+    if (!S.adm || !(await admGate('AIの送り先を変える'))) { renderAdm(); return; }
+    const k0 = cspKey(); S.aiOnly = nv; polEngine(); saveS(); syncSettings(); showVals(); chips(); renderAdm();
+    if (!csp.skip && cspKey() !== k0) { toast('AIの送り先を変えたので、開き直します'); setTimeout(() => location.reload(), 900); } else toast('AIの送り先：' + POLW(nv));
+  });
+}
 function meEditSheet() {
   const me = vault.me; if (!me) return;
   sheet('<h3>名前・役割を変える</h3>' +
@@ -4668,6 +4812,7 @@ function meEditSheet() {
     $('#mnOk', b).addEventListener('click', async () => {
       const name = $('#mnName', b).value.trim().replace(/\s+/g, ' ');
       if (!name) { toast('名前を入れてください'); return; }
+      if (role === 'admin' && me.role !== 'admin' && !(await admGate('役割を管理者に変える'))) return;
       try { await vault.rename(name, role); } catch (e) { toast('保存できませんでした'); return; }
       S.by = name; saveS(); closeSheet(); renderMe(); chips(); toast('変えました');
     });
@@ -4705,7 +4850,7 @@ function renderOwn() {
 }
 function renderS() {
   renderMe(); renderPeers(); renderOwn();
-  fillVoices(); syncSettings(); showVals(); renderLog(); if (needKey()) $('#adv').open = true;
+  fillVoices(); syncSettings(); showVals(); renderLog(); renderAdm(); if (needKey()) $('#adv').open = true;
   getPre().then(v => { $('#dPreBox').hidden = !(Array.isArray(v) && v.length); }).catch(() => {});
 }
 function testImage() {
@@ -6198,7 +6343,7 @@ function carsCSV() {
   return GC.toCSV(rows);
 }
 $('#cAdd').addEventListener('click', () => carSheet(null));
-$('#cExp').addEventListener('click', () => { if (!CARS.length) { toast('車がまだ登録されていません'); return; } saveText('車両の記録_' + ymd() + '.csv', carsCSV(), 'text/csv'); });
+$('#cExp').addEventListener('click', async () => { if (!CARS.length) { toast('車がまだ登録されていません'); return; } if (!(await admGate('CSVで書き出す'))) return; saveText('車両の記録_' + ymd() + '.csv', carsCSV(), 'text/csv'); });
 /* 開いたときに1日1回だけ、期限の過ぎた・近い車を知らせる */
 function carNotice() {
   const dues = CARS.reduce((a, c) => a + carDues(c).length, 0), day = ymd();
@@ -6245,7 +6390,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
