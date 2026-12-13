@@ -329,7 +329,7 @@ body.on-map{overflow:hidden}
 .lift .pk::after{content:'';position:absolute;left:13px;top:33px;width:10px;height:10px;border:2.5px solid var(--k);border-radius:50%;background:rgba(255,255,255,.8)}
 .mapbox.lifting{cursor:grabbing}.mapbox.picking{cursor:crosshair}
 .pk-pk{background:none;border:0}.pkp{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#1c4fd6;color:#fff;font:700 14px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.pkp.dim{opacity:.45}.pkp.sub{width:20px;height:20px;font-size:12px;border-radius:50%}.mapbox:not(.zn) .pkp.sub{display:none}
+.mspot .pkp{width:26px;height:26px;font-size:16px}.mspot[aria-pressed=true]{background:var(--w);border-color:var(--k)}.mspot[aria-pressed=true] .pkp{background:#8a8f98;position:relative}.mspot[aria-pressed=true] .pkp::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;height:3px;background:#c92a2a;transform:rotate(-45deg)}.spchk{gap:4px 16px}.sub-h{margin:12px 0 2px;font-weight:700}.pkp.dim{opacity:.45}.pkp.sub{width:20px;height:20px;font-size:12px;border-radius:50%}.mapbox:not(.zn) .pkp.sub{display:none}
 .nx-p{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:var(--c,#1c4fd6);color:#fff;font-size:12px;font-weight:700}
 .spr{padding:10px 0;border-top:1px solid #e3e5e8}.spr:first-of-type{border-top:0}.spr-h{display:flex;align-items:center;gap:8px}.spr-h .pkp{flex:none}.spr-h b{white-space:nowrap}.spr-s{color:#5f6368;font-size:13px;margin-left:auto;text-align:right}.spr .row{margin-top:6px}
 .mapbox .leaflet-control-attribution{font-size:11px}
@@ -423,6 +423,7 @@ body.on-map{overflow:hidden}
   </div>
   <div class="mside">
     <button type="button" class="mbtn" id="mMe" aria-pressed="false" aria-label="今いる場所（もう一度押すと、ついていく）"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button type="button" class="mbtn mspot" id="mSpot" aria-pressed="false" aria-label="車を止める場所・入口・宅配ボックス・ポストの印を隠す" hidden><span class="pkp">P</span></button>
     <button type="button" class="mbtn" id="mList" aria-label="一覧"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg></button>
   </div>
   <div class="mcard" id="pCard" hidden></div>
@@ -484,6 +485,9 @@ body.on-map{overflow:hidden}
     <p class="note">Googleマップにすると、地図の絵をGoogleから読みます。Googleの地図は端末に残せないので、電波がないときは国土地理院の地図になります。「ピンの場所もGoogleで調べる」は、キーで「Geocoding API」も使えるようにしたときだけ働きます（月1万回まで無料、超えた分はカードに請求。同じ住所は30日のあいだ調べ直しません）。作り方は「使い方」の「Googleマップを使う」にあります。</p>
     <p class="note">場所を調べるときは、国土地理院（Googleで調べるときはGoogle）に町名と番地だけを送ります。地図を長押ししたときは、押した場所の住所を調べるために、その場所の緯度・経度だけを送ります。名前・建物名・部屋番号は送りません。調べた場所と、長押しで直した場所は、この端末の中に暗号化して残し、次からはその場所にピンを立てます。Googleで調べた場所は、決まりにより30日で消して調べ直し、国土地理院の地図にしたときは使いません。</p>
     <label class="f"><span>ナビに使う地図アプリ</span><select data-k="navApp"><option value="auto">端末に合わせる（iPhoneはマップ、ほかはGoogleマップ）</option><option value="google">Googleマップ</option><option value="apple">マップ（Apple）</option></select></label>
+    <p class="sub-h">地図に出す印（建物ごとに覚えた場所）</p>
+    <div class="row wrap spchk"><label class="chk"><input type="checkbox" data-k="sp_pk">P 車を止める場所</label><label class="chk"><input type="checkbox" data-k="sp_en">入 入口</label><label class="chk"><input type="checkbox" data-k="sp_bx">箱 宅配ボックス</label><label class="chk"><input type="checkbox" data-k="sp_po">〒 ポスト</label></div>
+    <p class="note">地図の右の「P」ボタンで、まとめて隠したり出したりできます。</p>
   </div>
   <div class="card" id="xCard">
     <h3>原簿の受け渡し</h3>
@@ -607,7 +611,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.7</p>
+  <p class="small mute">原簿チェッカー 試作版 1.9.8</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1467,7 +1471,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { this.ok = false; return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEF = { adm: '', aiOnly: '', nextOn: true, mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
+const DEF = { adm: '', aiOnly: '', nextOn: true, spotOff: false, sp_pk: true, sp_en: true, sp_bx: true, sp_po: true, mapBase: 'gsi', mapKey: '', gGeo: false, engine: 'gemini', gHost: 'studio', gKey: '', vKey: '', gModel: 'gemini-3.5-flash-lite', gModel2: 'gemini-3.8-flash', cKey: '', cModel: 'claude-haiku-5-5', cModel2: 'claude-sonnet-5-5', oBase: 'https://api.openai.com/v1', oKey: '', oModel: '', oModel2: '', retryBelow: 0.6, minConf: 0.5, enh: 'auto', img: 'std', stream: true, area: '', voice: true, rate: 1.1, voiceName: '', sayName: false, beep: true, vib: true, auto: true, trig: 'still', flow: 'fast', sayLive: false, stableMs: 200, barcode: true, reuse: true, facing: 'environment', diag: false, keepDays: 7, lockMin: 5, csp: true, geoRec: false, pkgAdd: true, geoAuto: true, navApp: 'auto', mapNums: false, by: '', ver: 6, msg: { live: '居住', moved: '転居です。配達注意', check: '要確認', none: '登録なし', error: 'もう一度かざしてください' } };
 const savedS = store.get(K.s, {}) || {};
 let S = Object.assign({}, DEF, savedS);
 if (!(savedS.ver >= 3)) { if (savedS.stableMs === 700) S.stableMs = 300; if (savedS.enh === 'both') S.enh = 'auto'; S.ver = 3; }
@@ -4138,7 +4142,7 @@ async function openGive(env, info) {
    読み取りAIの種類とAPIキー・判定の決まり・声の言葉を、登録した相手の端末でしか開けないファイルにする。
    ドライバーの端末でAPIキーを打ち込まなくてすむように。受け取る側は「管理者として登録した相手」からのものだけ開く。
    端末ごとにちがうもの（名前・カメラの向き・声の種類・画面ロックの時間・診断表示など）は渡さない。 */
-const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec', 'nextOn'];
+const CFG_SKIP = ['by', 'ver', 'facing', 'voiceName', 'diag', 'csp', 'lockMin', 'geoRec', 'nextOn', 'spotOff', 'sp_pk', 'sp_en', 'sp_bx', 'sp_po'];
 function cfgPick(withKeys) {
   const o = {};
   Object.keys(DEF).forEach(k => { if (CFG_SKIP.indexOf(k) >= 0 || (!withKeys && APIKEYS.indexOf(k) >= 0)) return; o[k] = k === 'msg' ? Object.assign({}, S.msg) : S[k]; });
@@ -5429,6 +5433,7 @@ $('#mMe').addEventListener('click', () => {
 });
 $$('#mLayer button').forEach(b => b.addEventListener('click', () => setLayer(b.dataset.l)));
 $('#mList').addEventListener('click', () => { if ($('#mDrawer').hidden) drawerOpen(); else drawerClose(); });
+$('#mSpot').addEventListener('click', () => { S.spotOff = !S.spotOff; saveS(); drawPins(); toast(S.spotOff ? 'P・入口・宅配ボックス・ポストの印を隠しました（もう一度押すと出ます）' : 'P・入口・宅配ボックス・ポストの印を出しました'); });
 $('#mdClose').addEventListener('click', drawerClose);
 $('#mFind').addEventListener('click', findSheet);
 $$('#pSort button').forEach(b => b.addEventListener('click', () => { pSort = b.dataset.s; if (pSort === 'near' || pSort === 'route') geoStart(); pkgList(); }));
@@ -5803,6 +5808,7 @@ function pkgGroups() {
 const pkgHit = (p, f) => f === 'all' || (f === 'todo' ? p.st === 'todo' || p.st === 'redo' : f === 'absent' ? p.st === 'absent' : f === 'done' ? p.st === 'done' : f.indexOf('s:') === 0 ? pkgOpen(p) && (p.slot || '') === f.slice(2) : true);
 const pkgWarn = a => a.some(p => p.v === 'moved' || p.mStatus === 'moved') ? 'mv' : a.some(p => p.v === 'check' || p.v === 'none') ? 'ck' : '';
 function drawPkg() {
+  let spotAny = false;
   pkgUnify();
   try { if (pkgMergeNear()) setTimeout(() => { try { pkgChips(); if (pSel) pCard(pSel); } catch (e) {} }, 0); } catch (e) {}
   if (recheckSig !== gVer + ':' + G.length + ':' + PKG.length) { try { pkgRecheck(true); } catch (e) {} }   /* 前の版で原簿に入れた分も、地図を開いたときに確かめ直す */
@@ -5821,11 +5827,13 @@ function drawPkg() {
     mk.on('click', () => { if (Date.now() - (MAP.dropAt || 0) < 600) return; pSel = k; pCard(k); drawPins(); });
     mk.addTo(MAP.lay); MAP.pins.set(k, mk); lpBind(mk, k); pts.push([g.la, g.lo]);
     SPOT_T.forEach(t => {   /* 車を止める場所（P）・入口・宅配ボックス・ポスト。P だけは建物まで細い点線でつなぐ */
-      const sp = spotOf(k, t); if (!sp) return; const d = SPOT[t];
+      const sp = spotOf(k, t); if (!sp) return; const d = SPOT[t]; spotAny = true;
+      if (S.spotOff || S['sp_' + t] === false) return;
       if (t === 'pk') L.polyline([[sp.la, sp.lo], [g.la, g.lo]], { color: d[2], weight: 2, opacity: done ? 0.3 : 0.7, dashArray: '3 5', interactive: false }).addTo(MAP.lay);
       L.marker([sp.la, sp.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkp' + (t === 'pk' ? '' : ' sub') + (done ? ' dim' : '') + '" data-sp="' + t + '" style="background:' + d[2] + '">' + d[0] + '</span>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false, zIndexOffset: -400, title: d[1] }).addTo(MAP.lay);
     });
   });
+  { const b = $('#mSpot'); b.hidden = !spotAny; b.setAttribute('aria-pressed', String(!!S.spotOff)); b.setAttribute('aria-label', S.spotOff ? '車を止める場所・入口・宅配ボックス・ポストの印を出す' : '車を止める場所・入口・宅配ボックス・ポストの印を隠す'); }
   if (pSort === 'route' && !$('#mDrawer').hidden) drawRoute();
   if (!MAP.fittedP && pts.length) { MAP.fittedP = true; if (pts.length === 1) MAP.m.setView(pts[0], 18); else MAP.m.fitBounds(pts, { padding: [40, 40], maxZoom: 18 }); }
 }
@@ -6131,7 +6139,7 @@ function spotSet(k, t, la, lo) {
   if (!SPOT[t]) return;
   const m = Object.assign({}, MEMO[k] || {}), nm = SPOT[t][1];
   if (la == null) { delete m[t]; if (!m.plate && !m.box && !m.oki && !m.memo && !SPOT_T.some(x => m[x])) delete MEMO[k]; else MEMO[k] = m; persist('memo'); toast(nm + 'を消しました'); }
-  else { m[t] = { la: +(+la).toFixed(7), lo: +(+lo).toFixed(7), t: Date.now(), by: S.by || '' }; if (!m.t) m.t = m[t].t; MEMO[k] = m; persist('memo'); toast(t === 'pk' ? '車を止める場所を覚えました。次から、ナビはここまで案内します' : nm + 'の場所を覚えました'); }
+  else { m[t] = { la: +(+la).toFixed(7), lo: +(+lo).toFixed(7), t: Date.now(), by: S.by || '' }; if (!m.t) m.t = m[t].t; MEMO[k] = m; persist('memo'); if (S.spotOff || S['sp_' + t] === false) { S.spotOff = false; S['sp_' + t] = true; saveS(); } toast(t === 'pk' ? '車を止める場所を覚えました。次から、ナビはここまで案内します' : nm + 'の場所を覚えました'); }
   if (MAP.m) drawPins();
 }
 const parkSet = (k, la, lo) => spotSet(k, 'pk', la, lo);
