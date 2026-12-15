@@ -329,7 +329,7 @@ body.on-map{overflow:hidden}
 .lift .pk::after{content:'';position:absolute;left:13px;top:33px;width:10px;height:10px;border:2.5px solid var(--k);border-radius:50%;background:rgba(255,255,255,.8)}
 .mapbox.lifting{cursor:grabbing}.mapbox.picking{cursor:crosshair}
 .pk-pk{background:none;border:0}.pkp{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#1c4fd6;color:#fff;font:700 14px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.mspot .pkp{width:26px;height:26px;font-size:16px}.mspot[aria-pressed=true]{background:var(--w);border-color:var(--k)}.mspot[aria-pressed=true] .pkp{background:#8a8f98;position:relative}.mspot[aria-pressed=true] .pkp::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;height:3px;background:#c92a2a;transform:rotate(-45deg)}.spchk{gap:4px 16px}.sub-h{margin:12px 0 2px;font-weight:700}.pkp.dim{opacity:.45}.pkp.sub{width:20px;height:20px;font-size:12px;border-radius:50%}.mapbox:not(.zn) .pkp.sub{display:none}
+.mspot .pkp{width:26px;height:26px;font-size:16px}.mspot[aria-pressed=true]{background:var(--w);border-color:var(--k)}.mspot[aria-pressed=true] .pkp{background:#8a8f98;position:relative}.mspot[aria-pressed=true] .pkp::after{content:'';position:absolute;left:-3px;right:-3px;top:50%;height:3px;background:#c92a2a;transform:rotate(-45deg)}.spchk{gap:4px 16px}.sub-h{margin:12px 0 2px;font-weight:700}.pkh{display:inline-block;transform:translate(-50%,-50%);padding:1px 6px;border-radius:10px;background:#5f3dc4;color:#fff;font:700 12px/18px system-ui,sans-serif;white-space:nowrap;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}.pkh.dim{opacity:.45}.mapbox:not(.zn) .pkh{display:none}.pk-hn{background:#5f3dc4}.pc-hh{margin:4px 0 6px;font-size:14px;color:#5f3dc4;font-weight:700}.pc-l li.hh{display:block;padding:10px 0 4px;border-top:2px solid #5f3dc4}.hh-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hh-h b{font-size:17px}.hh-n{color:#5f6368;font-size:14px}.hh-a{margin-top:6px}.nx-hh{margin:2px 0 4px;color:#5f3dc4;font-size:15px}.pkp.dim{opacity:.45}.pkp.sub{width:20px;height:20px;font-size:12px;border-radius:50%}.mapbox:not(.zn) .pkp.sub{display:none}
 .nx-p{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:var(--c,#1c4fd6);color:#fff;font-size:12px;font-weight:700}
 .spr{padding:10px 0;border-top:1px solid #e3e5e8}.spr:first-of-type{border-top:0}.spr-h{display:flex;align-items:center;gap:8px}.spr-h .pkp{flex:none}.spr-h b{white-space:nowrap}.spr-s{color:#5f6368;font-size:13px;margin-left:auto;text-align:right}.spr .row{margin-top:6px}
 .mapbox .leaflet-control-attribution{font-size:11px}
@@ -612,7 +612,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 1.9.9</p>
+  <p class="small mute">原簿チェッカー 試作版 2.0.0</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -5242,7 +5242,7 @@ async function renderMap() {
     MAP.m.on('click', ev => {
       if (Date.now() - (MAP.holdAt || 0) < 900 || Date.now() - HOLD_UP < 500) return;   /* 長押しで荷物を足したあとの「押した」は、無視する */
       if (!MAP.pick) { if (pSel && Date.now() - (MAP.dropAt || 0) > 600) pClose(); return; }
-      if (MAP.pick.indexOf('S:') === 0) { const t = MAP.pick.slice(2, 4), sk = MAP.pick.slice(5); MAP.pick = ''; box.classList.remove('picking'); spotSet(sk, t, ev.latlng.lat, ev.latlng.lng); if (MAPL === 'pkg') { pSel = sk; pCard(sk); drawPins(); } return; }
+      if (MAP.pick.indexOf('S:') === 0) { const t = MAP.pick.slice(2, 4), sk = MAP.pick.slice(5); MAP.pick = ''; box.classList.remove('picking'); spotSet(sk, t, ev.latlng.lat, ev.latlng.lng); if (MAPL === 'pkg') { pSel = baseOf(sk); pCard(pSel); drawPins(); } return; }
       const k = MAP.pick; MAP.pick = ''; box.classList.remove('picking');
       GEO[k] = { la: ev.latlng.lat, lo: ev.latlng.lng, src: 'hand', n: 1, t: Date.now() }; geoDirty(); toast('この場所にピンを立てました。次からこの場所に立ちます');
       if (MAPL === 'pkg') { pSel = k; pCard(k); drawPins(); }
@@ -5821,14 +5821,22 @@ function drawPkg() {
     const vis = a.filter(p => pkgHit(p, pFilter)); if (!vis.length) return;
     const open = vis.filter(pkgOpen), lead = (open.length ? open : vis).slice().sort((x, y) => slotRank(x.slot) - slotRank(y.slot) || x.no - y.no)[0];
     const done = !open.length, col = done ? '#9aa0a6' : slotOf(lead.slot)[2], warn = pkgWarn(open.length ? open : vis);
-    const ab = open.some(p => p.st === 'absent'), re = open.some(p => p.st === 'redo'), apx = g.src === 'addr' && !g.full;
+    const ab = open.some(p => p.st === 'absent'), re = open.some(p => p.st === 'redo'), apx = g.src === 'addr' && !g.full, hs = houses(k, a), hn = hs.length;
     const tag = warn === 'mv' ? '<em class="pk-t mv">転居</em>' : ab ? '<em class="pk-t ab">不在</em>' : re ? '<em class="pk-t re">再配達</em>' : warn === 'ck' ? '<em class="pk-t ck">要確認</em>' : '';
     const html = '<div class="pk' + (done ? ' pk-done' : '') + (apx ? ' pk-ap' : '') + (pSel === k ? ' pk-sel' : '') + '" style="--c:' + col + '"><span class="pk-b"><span' + (!done && lead.slot === 'am' ? ' class="pk-am"' : '') + '>' + (done ? '✓' : slotCode(lead.slot)) + '</span></span>' +
-      (vis.length > 1 || tag ? '<span class="pk-up">' + tag + (vis.length > 1 ? '<i class="pk-n">' + vis.length + '個</i>' : '') + '</span>' : '') + '</div>';
+      (vis.length > 1 || tag ? '<span class="pk-up">' + tag + (hn >= 2 ? '<i class="pk-n pk-hn">' + hn + '軒</i>' : '') + (vis.length > 1 ? '<i class="pk-n">' + vis.length + '個</i>' : '') + '</span>' : '') + '</div>';
     const icon = L.divIcon({ className: 'pk-ic', html, iconSize: [34, 44], iconAnchor: [17, 41] });
     const mk = L.marker([g.la, g.lo], { icon, title: (lead.name || '') + ' ' + (lead.addr || ''), zIndexOffset: done ? -200 : warn === 'mv' ? 600 : (SLOTS.length - slotRank(lead.slot)) * 20, riseOnHover: true });
     mk.on('click', () => { if (Date.now() - (MAP.dropAt || 0) < 600) return; pSel = k; pCard(k); drawPins(); });
     mk.addTo(MAP.lay); MAP.pins.set(k, mk); lpBind(mk, k); pts.push([g.la, g.lo]);
+    hs.forEach(h => {   /* 家ごとの玄関（名字の札）と、その家の P・入口・ポスト */
+      const hd = h.a.every(p => !pkgOpen(p)), hp = spotOf(h.hk, 'hs');
+      if (hp) { spotAny = true; if (!S.spotOff) { const m2 = L.marker([hp.la, hp.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkh' + (hd ? ' dim' : '') + '" data-hh="' + esc(h.sei) + '">' + esc(h.sei) + '</span>', iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: 250 });
+        m2.on('click', () => { pSel = k; pCard(k); drawPins(); }); m2.addTo(MAP.lay); } }
+      SPOT_T.forEach(t => { const sp = spotOf(h.hk, t); if (!sp) return; spotAny = true; if (S.spotOff || S['sp_' + t] === false) return; const d = SPOT[t];
+        if (t === 'pk') L.polyline([[sp.la, sp.lo], hp ? [hp.la, hp.lo] : [g.la, g.lo]], { color: d[2], weight: 2, opacity: hd ? 0.3 : 0.7, dashArray: '3 5', interactive: false }).addTo(MAP.lay);
+        L.marker([sp.la, sp.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkp' + (t === 'pk' ? '' : ' sub') + (hd ? ' dim' : '') + '" data-sp="' + t + '" data-hh="' + esc(h.sei) + '" style="background:' + d[2] + '">' + d[0] + '</span>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false }).addTo(MAP.lay); });
+    });
     SPOT_T.forEach(t => {   /* 車を止める場所（P）・入口・宅配ボックス・ポスト。P だけは建物まで細い点線でつなぐ */
       const sp = spotOf(k, t); if (!sp) return; const d = SPOT[t]; spotAny = true;
       if (S.spotOff || S['sp_' + t] === false) return;
@@ -6068,8 +6076,21 @@ function pCard(k) {
   const g = GEO[k], p0 = a[0], bm = MEMO[k], head = [p0.addr, p0.bldg].filter(Boolean).join(' ');
   let h = '<div class="pc-h"><b>' + nw(head) + '</b><button type="button" class="pc-x" data-pc="x" aria-label="閉じる">×</button></div>';
   if (bm && memoLine(bm)) h += '<p class="pc-memo">' + esc(memoLine(bm)) + '</p>';
+  const hs = houses(k, a), hOf = p => (hs.length && hhCan(p) ? hs.find(x => x.sei === hhSei(p.name)) : null);
+  if (hs.length) h += '<p class="pc-hh">この住所に ' + hs.length + '軒あります。家ごとに場所と目印を覚えられます。</p>';
+  const rows = hs.length ? hs.map(x => x.a).flat().concat(a.filter(p => !hOf(p))) : a;
   h += '<ul class="pc-l">';
-  for (const p of a) {
+  let curH = null;
+  for (const p of rows) {
+    const hh = hOf(p);
+    if (hs.length && hh !== curH) {
+      curH = hh;
+      if (hh) { const hm = memoLine(MEMO[hh.hk]), sp = HSPOT_T.filter(t => spotOf(hh.hk, t));
+        h += '<li class="hh" data-hk="' + esc(hh.hk) + '"><div class="hh-h"><b>' + esc(hh.sei) + 'さんの家</b><span class="hh-n">' + hh.a.length + '個</span>' + sp.map(t => '<span class="nx-p" style="--c:' + SPOT[t][2] + '">' + SPOT[t][0] + '</span>').join('') + '</div>' +
+          (hm ? '<p class="pr-memo">' + esc(hm) + '</p>' : '') +
+          '<div class="row wrap hh-a"><button type="button" class="btn" data-hh="spot">' + (sp.length ? '場所を見る・変える' : 'この家の場所') + '</button><button type="button" class="btn" data-hh="memo">目印・メモ</button>' + (sp.length ? '<button type="button" class="btn" data-hh="nav">この家へナビ</button>' : '') + '</div></li>'; }
+      else h += '<li class="hh"><div class="hh-h"><b>名前の分からない荷物</b></div></li>';
+    }
     const s = slotOf(p.slot), rm = p.room ? memoLine(MEMO[memoKey(k, p.room)]) : '', mv = p.v === 'moved' || p.mStatus === 'moved';
     const vd = mv ? '<span class="vd mv">× 転居（原簿）</span>' : p.v === 'live' ? '<span class="vd lv">○ 居住</span>' : p.v === 'check' ? '<span class="vd ck">要確認</span>' : p.v === 'none' ? '<span class="vd no">原簿になし</span>' : '';
     h += '<li class="pr st-' + p.st + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><div class="pr-m"><b>' + esc(p.name || '（名前なし）') + '</b>' + (p.room ? ' <span class="pr-r">' + esc(fmtRoom(p.room)) + '</span>' : '') +
@@ -6082,6 +6103,10 @@ function pCard(k) {
   if (g) { const pk = parkOf(k), sub = SPOT_T.filter(t => t !== 'pk' && spotOf(k, t)).map(t => SPOT[t][1]); h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="nav">ナビ</button><button type="button" class="btn" data-pc="memo">' + (a.some(p => p.room) || a.length > 1 ? '建物のメモ' : 'メモ') + '</button><button type="button" class="btn" data-pc="park">' + (pk || sub.length ? '場所を見る・変える' : '止める場所・入口') + '</button><span class="pc-src">' + (pk ? 'ナビは、車を止める場所（青いP）まで案内します。' : '') + (sub.length ? sub.join('・') + 'の場所を覚えています（地図を寄せると出ます）。' : '') + geoSrcText(g) + '。ピンを長押しすると動かせます</span></div>'; }
   else h += '<div class="pc-f"><button type="button" class="btn pri" data-pc="pick">地図で場所を決める</button><button type="button" class="btn" data-pc="memo">メモ</button><span class="pc-src">住所から場所が分かりませんでした</span></div>';
   el.innerHTML = h; el.hidden = false; el.dataset.k = k; nextSoon();
+  $$('[data-hh]', el).forEach(b => b.addEventListener('click', () => {
+    const hk = b.closest('[data-hk]').dataset.hk, w = b.dataset.hh, hd = head + ' ' + hhName(hk);
+    if (w === 'spot') spotSheet(hk, hd); else if (w === 'memo') memoSheet(hk, '', hd); else if (w === 'nav') navU(hk);
+  }));
   $$('[data-pa]', el).forEach(b => b.addEventListener('click', () => { const p = PKG.find(x => x.id === b.dataset.id); if (!p) return; if (b.dataset.pa === 'more') pMore(p); else pSet(p, b.dataset.pa); }));
   $$('[data-pc]', el).forEach(b => b.addEventListener('click', () => {
     const w = b.dataset.pc;
@@ -6119,43 +6144,69 @@ function pMore(p) {
 }
 /* 配達メモ：住所ごと（集合住宅は部屋ごと）に残し、次にその家の荷物を出したときに見せる */
 function memoSheet(k, room, head) {
-  const mk = memoKey(k, room), m = MEMO[mk] || {};
-  sheet('<h3>' + (room ? 'この部屋のメモ' : 'メモ') + '</h3><p class="note">' + esc(head) + '</p>' +
+  const mk = memoKey(k, room), m = MEMO[mk] || {}, hh = seiOf(k);
+  sheet('<h3>' + (hh ? hh + 'さんの家の目印・メモ' : room ? 'この部屋のメモ' : 'メモ') + '</h3><p class="note">' + esc(head) + '</p>' +
     '<label class="f"><span>表札の名前</span><input id="moPlate" maxlength="40" value="' + esc(m.plate || '') + '"></label>' +
     '<label class="chk"><input type="checkbox" id="moBox"' + (m.box ? ' checked' : '') + '>宅配ボックスあり</label><label class="chk"><input type="checkbox" id="moOki"' + (m.oki ? ' checked' : '') + '>置き配OK</label>' +
-    '<label class="f"><span>メモ（入口・犬がいる・不在が多い時間など）</span><textarea id="moTxt" rows="3" maxlength="300">' + esc(m.memo || '') + '</textarea></label>' +
+    '<label class="f"><span>' + (hh ? '目印・メモ（奥の家・青い屋根・犬がいるなど）' : 'メモ（入口・犬がいる・不在が多い時間など）') + '</span><textarea id="moTxt" rows="3" maxlength="300">' + esc(m.memo || '') + '</textarea></label>' +
     '<p class="note">メモは、この端末の中に暗号化して残します。暗証番号やカギの番号は書かないでください。</p>' +
     '<div class="row end wrap"><button type="button" class="btn ghost" data-x>やめる</button><button type="button" class="btn pri" id="moGo">残す</button></div>', b => {
     $('#moGo', b).addEventListener('click', () => {
       const o = { plate: $('#moPlate', b).value.trim(), box: $('#moBox', b).checked, oki: $('#moOki', b).checked, memo: $('#moTxt', b).value.trim(), t: Date.now(), by: S.by || '' };
-      SPOT_T.forEach(t => { if (m[t]) o[t] = m[t]; });   /* 止める場所・入口などは、メモを書き直しても残す */
-      if (!o.plate && !o.box && !o.oki && !o.memo && !SPOT_T.some(t => o[t])) delete MEMO[mk]; else MEMO[mk] = o;
+      SPOT_ALL.forEach(t => { if (m[t]) o[t] = m[t]; });   /* 止める場所・入口などは、メモを書き直しても残す */
+      if (!o.plate && !o.box && !o.oki && !o.memo && !SPOT_ALL.some(t => o[t])) delete MEMO[mk]; else MEMO[mk] = o;
       persist('memo'); closeSheet(); toast('メモを残しました'); if (pSel) pCard(pSel); if (!$('#mDrawer').hidden && MAPL === 'pkg') pkgList();
     });
   });
 }
 /* 建物の場所：車を止める場所・入口・宅配ボックス・ポストを、建物ごと（集合住宅は建物で1つ）に覚える。
    ナビは車を止める場所へ案内する。メモと同じく、この端末の中に暗号化して残す */
-const SPOT = { pk: ['P', '車を止める場所', '#1c4fd6', 300], en: ['入', '入口', '#2b8a3e', 150], bx: ['箱', '宅配ボックス', '#d9480f', 150], po: ['〒', 'ポスト', '#c92a2a', 150] }, SPOT_T = Object.keys(SPOT);
+const SPOT = { pk: ['P', '車を止める場所', '#1c4fd6', 300], en: ['入', '入口', '#2b8a3e', 150], bx: ['箱', '宅配ボックス', '#d9480f', 150], po: ['〒', 'ポスト', '#c92a2a', 150], hs: ['家', 'この家の玄関', '#5f3dc4', 150] }, SPOT_T = ['pk', 'en', 'bx', 'po'], SPOT_ALL = Object.keys(SPOT), HSPOT_T = ['hs', 'pk', 'en', 'po', 'bx'];
+/* 同じ番地に何軒も家がある（建物の名前も部屋番号もない）ときは、名字ごとに「家」に分ける。
+   家ごとに玄関の場所・車を止める場所・目印のメモを覚え、ナビと「次の1件」はその家へ案内する。キーは「建物のキー#家:名字」 */
+const HH = '#家:';
+function hhSei(name) {
+  const t = String(name || '').normalize('NFKC').replace(/(様|殿|御中)$/, '').trim(); if (!t) return '';
+  const w = t.split(/\s+/); if (w.length > 1) return w[0];
+  return /^[\u4e00-\u9fff々ヶ]{3,}$/.test(t) ? t.slice(0, 2) : t;   /* 姓と名のあいだに空白がないときは、漢字の頭2文字を名字とみる */
+}
+const hhKey = (k, sei) => k + HH + sei, baseOf = u => { const i = String(u).indexOf(HH); return i < 0 ? u : u.slice(0, i); }, seiOf = u => { const i = String(u).indexOf(HH); return i < 0 ? '' : u.slice(i + HH.length); };
+const hhCan = p => !p.room && !p.bldg && !!hhSei(p.name);
+/* その建物の今日の家（2軒以上か、前に覚えた家があるときだけ）。[{ sei, hk, a }] */
+function houses(k, list) {
+  const a = (list || pkgToday().filter(p => p.k === k)).filter(hhCan), m = new Map();
+  a.forEach(p => { const sei = hhSei(p.name); if (!m.has(sei)) m.set(sei, []); m.get(sei).push(p); });
+  const out = Array.from(m, ([sei, x]) => ({ sei, hk: hhKey(k, sei), a: x }));
+  return out.length >= 2 || out.some(h => MEMO[h.hk]) ? out : [];
+}
+/* 荷物の行き先（家に分けたときは家のキー） */
+function unitMap(list) {
+  const by = new Map(), u = new Map(); list.forEach(p => { if (!by.has(p.k)) by.set(p.k, []); by.get(p.k).push(p); });
+  by.forEach((a, k) => { const hs = houses(k, pkgToday().filter(p => p.k === k)); a.forEach(p => { const h = hs.length && hhCan(p) ? hs.find(x => x.sei === hhSei(p.name)) : null; u.set(p, h ? h.hk : k); }); });
+  return u;
+}
+const locU = u => spotOf(u, 'hs') || GEO[baseOf(u)] || null;
+function navU(u) { if (u === baseOf(u)) { navK(u); return; } navTo(spotOf(u, 'pk') || spotOf(u, 'hs') || parkOf(baseOf(u)) || GEO[baseOf(u)]); }
+const hhName = u => seiOf(u) + 'さんの家';
 function spotOf(k, t) { const m = MEMO[k], v = m && m[t]; return v && isFinite(v.la) && isFinite(v.lo) ? v : null; }
 const parkOf = k => spotOf(k, 'pk');
 function spotSet(k, t, la, lo) {
   if (!SPOT[t]) return;
   const m = Object.assign({}, MEMO[k] || {}), nm = SPOT[t][1];
-  if (la == null) { delete m[t]; if (!m.plate && !m.box && !m.oki && !m.memo && !SPOT_T.some(x => m[x])) delete MEMO[k]; else MEMO[k] = m; persist('memo'); toast(nm + 'を消しました'); }
-  else { m[t] = { la: +(+la).toFixed(7), lo: +(+lo).toFixed(7), t: Date.now(), by: S.by || '' }; if (!m.t) m.t = m[t].t; MEMO[k] = m; persist('memo'); if (S.spotOff || S['sp_' + t] === false) { S.spotOff = false; S['sp_' + t] = true; saveS(); } toast(t === 'pk' ? '車を止める場所を覚えました。次から、ナビはここまで案内します' : nm + 'の場所を覚えました'); }
+  if (la == null) { delete m[t]; if (!m.plate && !m.box && !m.oki && !m.memo && !SPOT_ALL.some(x => m[x])) delete MEMO[k]; else MEMO[k] = m; persist('memo'); toast(nm + 'を消しました'); }
+  else { m[t] = { la: +(+la).toFixed(7), lo: +(+lo).toFixed(7), t: Date.now(), by: S.by || '' }; if (!m.t) m.t = m[t].t; MEMO[k] = m; persist('memo'); if (S.spotOff || S['sp_' + t] === false) { S.spotOff = false; S['sp_' + t] = true; saveS(); } toast(t === 'hs' ? seiOf(k) + 'さんの家の場所を覚えました。次から、ナビはこの家へ案内します' : t === 'pk' ? '車を止める場所を覚えました。次から、ナビはここまで案内します' : nm + 'の場所を覚えました'); }
   if (MAP.m) drawPins();
 }
 const parkSet = (k, la, lo) => spotSet(k, 'pk', la, lo);
 function navK(k) { const pk = parkOf(k); navTo(pk || GEO[k]); }
 function spotSheet(k, head) {
-  const g = GEO[k], f = MAP.fix, fd = f && g ? geoDist(f, g) : null;
-  let h = '<h3>止める場所・入口など</h3><p class="note">' + esc(head) + '</p>' +
-    '<p class="note">' + (f ? '今いる場所は、建物から ' + (fd != null ? fmtM(fd) : '―') + '。その場所に立って「今いる場所」を押すか、地図で選んでください。' : '今いる場所が分からないので、地図で選んでください。') + 'ナビは車を止める場所（P）へ案内します。</p>';
-  for (const t of SPOT_T) {
+  const hh = seiOf(k), g = GEO[baseOf(k)], f = MAP.fix, fd = f && g ? geoDist(f, g) : null;
+  let h = '<h3>' + (hh ? hh + 'さんの家の場所' : '止める場所・入口など') + '</h3><p class="note">' + esc(head) + '</p>' +
+    '<p class="note">' + (f ? '今いる場所は、建物から ' + (fd != null ? fmtM(fd) : '―') + '。その場所に立って「今いる場所」を押すか、地図で選んでください。' : '今いる場所が分からないので、地図で選んでください。') + (hh ? 'ナビは、この家の車を止める場所（P）か、玄関へ案内します。' : 'ナビは車を止める場所（P）へ案内します。') + '</p>';
+  for (const t of (hh ? HSPOT_T : SPOT_T)) {
     const d = SPOT[t], sp = spotOf(k, t), far = fd != null && fd > d[3];
-    h += '<div class="spr" data-t="' + t + '"><div class="spr-h"><span class="pkp' + (t === 'pk' ? '' : ' sub') + '" style="background:' + d[2] + '">' + d[0] + '</span><b>' + d[1] + '</b><span class="spr-s">' + (sp ? '覚えています' + (g ? '（建物から ' + fmtM(geoDist(sp, g)) + '）' : '') : 'まだ') + '</span></div>' +
-      '<div class="row wrap">' + (f ? '<button type="button" class="btn' + (t === 'pk' && !sp ? ' pri' : '') + '" data-s="here"' + (far ? ' disabled title="建物から ' + d[3] + 'm より遠い"' : '') + '>今いる場所</button>' : '') +
+    h += '<div class="spr" data-t="' + t + '"><div class="spr-h"><span class="pkp' + (t === 'pk' ? '' : ' sub') + '" style="background:' + d[2] + '">' + d[0] + '</span><b>' + (t === 'hs' && hh ? hh + 'さんの玄関' : d[1]) + '</b><span class="spr-s">' + (sp ? '覚えています' + (g ? '（建物から ' + fmtM(geoDist(sp, g)) + '）' : '') : 'まだ') + '</span></div>' +
+      '<div class="row wrap">' + (f ? '<button type="button" class="btn' + ((hh ? t === 'hs' : t === 'pk') && !sp ? ' pri' : '') + '" data-s="here"' + (far ? ' disabled title="建物から ' + d[3] + 'm より遠い"' : '') + '>今いる場所</button>' : '') +
       '<button type="button" class="btn" data-s="map">地図で選ぶ</button>' + (sp ? '<button type="button" class="btn danger" data-s="del">消す</button>' : '') + '</div>' +
       (far ? '<p class="note">建物から ' + d[3] + 'm より遠いので、今いる場所は使えません。</p>' : '') + '</div>';
   }
@@ -6163,7 +6214,7 @@ function spotSheet(k, head) {
   sheet(h, b => {
     $$('.spr [data-s]', b).forEach(x => x.addEventListener('click', () => {
       const t = x.closest('.spr').dataset.t, w = x.dataset.s;
-      if (w === 'here') { closeSheet(); spotSet(k, t, f.la, f.lo); if (pSel) pCard(pSel); }
+      if (w === 'here') { closeSheet(); spotSet(k, t, f.la, f.lo); if (pSel) pCard(pSel); else renderNext(); }
       else if (w === 'del') { closeSheet(); spotSet(k, t, null); if (pSel) pCard(pSel); }
       else if (w === 'map') { closeSheet(); MAP.pick = 'S:' + t + ':' + k; $('#mapBox').classList.add('picking'); $('#pCard').hidden = true; renderNext(); if (MAP.m && MAP.m.getZoom() < 18 && g) MAP.m.setView([g.la, g.lo], 18); toast('地図の、' + SPOT[t][1] + 'の場所を押してください'); }
     }));
@@ -6343,10 +6394,10 @@ function nextStop() {
   if (!cand.length) return null;
   const early = p => { const w = slotWin(p.slot); return !!(w && w[0] > nm); };
   const ok = cand.filter(p => !early(p)), base = ok.length ? ok : cand;
-  const keys = []; navOrder(base).forEach(p => { if (keys.indexOf(p.k) < 0) keys.push(p.k); });
+  const um = unitMap(base), keys = []; navOrder(base).forEach(p => { const u = um.get(p); if (keys.indexOf(u) < 0) keys.push(u); });
   const ks = keys.filter(k => !nxSkip.has(k)).concat(keys.filter(k => nxSkip.has(k)));
-  const k = ks[0], a = base.filter(p => p.k === k).sort((x, y) => x.no - y.no);
-  return { k, a, early: !ok.length, nm, left: cand.length, later: cand.length - ok.length };
+  const k = ks[0], a = base.filter(p => um.get(p) === k).sort((x, y) => x.no - y.no), bk = baseOf(k);
+  return { k, bk, a, hn: k !== bk ? houses(bk).length : 0, early: !ok.length, nm, left: cand.length, later: cand.length - ok.length };
 }
 /* 時間帯の残り：その時間帯の未配達の数と、締め切りまでの時間 */
 function slotLeft(slot, nm) {
@@ -6376,12 +6427,14 @@ function renderNext() {
     el.innerHTML = '<div class="nx-h"><span class="nx-t">次の1件</span></div><p class="nx-a">未配達の荷物はありません</p>' + (ab ? '<p class="nx-n">不在 ' + ab + '個。再配達にすると、ここにまた出ます。</p>' : '<p class="nx-n">今日の荷物は、すべて完了です。</p>') +
       '<div class="nx-s"><button type="button" data-nx="min">たたむ</button></div>';
   } else {
-    const p0 = n.a[0], g = GEO[n.k], s = slotOf(p0.slot), f = MAP.fix, head = [p0.addr, p0.bldg].filter(Boolean).join(' ');
-    const sl = slotLeft(p0.slot, n.nm), memo = [memoLine(MEMO[n.k])].concat(n.a.map(p => (p.room ? memoLine(MEMO[memoKey(n.k, p.room)]) : ''))).filter(Boolean);
+    const p0 = n.a[0], g = GEO[n.bk], s = slotOf(p0.slot), f = MAP.fix, head = [p0.addr, p0.bldg].filter(Boolean).join(' '), isH = n.k !== n.bk, to = isH ? locU(n.k) : g;
+    const sl = slotLeft(p0.slot, n.nm), memo = (isH ? [memoLine(MEMO[n.k])] : []).concat([memoLine(MEMO[n.bk])]).concat(n.a.map(p => (p.room ? memoLine(MEMO[memoKey(n.bk, p.room)]) : ''))).filter(Boolean);
+    const spk = isH ? HSPOT_T.filter(t => spotOf(n.k, t)) : SPOT_T.filter(t => spotOf(n.k, t));
     const one = n.a.length === 1;
     let h = '<div class="nx-h"><span class="nx-t">次の1件</span><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span>' + (nxSkip.has(n.k) ? '<span class="pst">あとでにした家</span>' : '') +
-      '<span class="nx-d">' + (g ? (f ? fmtM(geoDist(f, parkOf(n.k) || g)) : '') : '場所なし') + SPOT_T.filter(t => spotOf(n.k, t)).map(t => '<span class="nx-p" data-sp="' + t + '" style="--c:' + SPOT[t][2] + '" title="' + SPOT[t][1] + 'あり">' + SPOT[t][0] + '</span>').join('') + '</span></div>' +
+      '<span class="nx-d">' + (g ? (f ? fmtM(geoDist(f, spotOf(n.k, 'pk') || to || g)) : '') : '場所なし') + spk.map(t => '<span class="nx-p" data-sp="' + t + '" style="--c:' + SPOT[t][2] + '" title="' + SPOT[t][1] + 'あり">' + SPOT[t][0] + '</span>').join('') + '</span></div>' +
       '<button type="button" class="nx-a" data-nx="see">' + nw(head) + '</button>' +
+      (isH ? '<p class="nx-hh"><b>' + esc(hhName(n.k)) + '</b>（この住所に' + n.hn + '軒）' + (spotOf(n.k, 'hs') ? '' : '・家の場所はまだ') + '</p>' : '') +
       '<div class="nx-n">' + n.a.map(p => { const mv = p.v === 'moved' || p.mStatus === 'moved'; return '<b>' + p.no + '番</b> ' + esc(p.name || '（名前なし）') + (p.room ? ' ' + esc(fmtRoom(p.room)) : '') + (p.st === 'redo' ? '（再配達）' : '') + (mv ? ' <b class="nx-mv">× 転居（原簿）</b>' : ''); }).join('<br>') + '</div>' +
       (memo.length ? '<p class="nx-m">' + esc(memo.join('／')) + '</p>' : '') +
       '<p class="nx-r ' + sl.c + '">' + esc(sl.t) + (n.left > n.a.length ? '（全部で あと' + n.left + '個）' : '') + '</p>';
@@ -6393,15 +6446,15 @@ function renderNext() {
     el.innerHTML = h; el.dataset.k = n.k;
   }
   $$('[data-nx]', el).forEach(b => b.addEventListener('click', () => {
-    const w = b.dataset.nx, k = el.dataset.k, g = n && GEO[n.k];
+    const w = b.dataset.nx, k = el.dataset.k, bk = n ? n.bk : k, g = n && (locU(n.k) || GEO[n.bk]);
     if (w === 'min') { S.nextOn = false; saveS(); renderNext(); }
     else if (!n) return;
-    else if (w === 'nav') navK(n.k);
+    else if (w === 'nav') navU(n.k);
     else if (w === 'done' || w === 'absent') { nxSkip.delete(k); pSet(n.a[0], w); }
     else if (w === 'skip') { nxSkip.add(k); renderNext(); toast('この家は、今日の最後にまわします'); }
     else if (w === 'habit') { S.nxHabit = !S.nxHabit; saveS(); renderNext(); toast(S.nxHabit ? 'いつも回っている順で、次の1件を出します' : '近い順（配達順）で、次の1件を出します'); }
     else if (w === 'see') { if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); }
-    else if (w === 'open') { pSel = k; if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); pCard(k); drawPins(); }
+    else if (w === 'open') { pSel = bk; if (g) MAP.m.setView([g.la, g.lo], Math.max(MAP.m.getZoom(), 18)); pCard(bk); drawPins(); }
   }));
 }
 function drawRoute() {
@@ -6654,7 +6707,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, pClose, pCard, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
