@@ -109,6 +109,11 @@ body:not(.scanning) .ring{display:none}
 .tag-read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:10px 0 0;font-size:16px;line-height:1.5}.tag-read dt{font-size:13px;padding-top:3px}.tag-read dd{margin:0;overflow-wrap:anywhere}
 .tag-read dd:nth-of-type(1){font-size:22px;font-weight:700;line-height:1.3}.tag-read dd:nth-of-type(2){font-size:18px;font-weight:700}
 .tag-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag-slot{margin-top:12px}.ts-l,.ss-l{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.ts-r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ts-b,.ss-b{min-height:42px;padding:0 4px;border:2px solid currentColor;border-radius:var(--r);background:transparent;color:inherit;font-size:15px;font-weight:700}
+.ts-b[aria-pressed=true]{background:#000;color:#fff;border-color:#000}
+.sslot{margin:10px 0;padding:10px 12px;border:2px solid #6e6e6a;border-radius:var(--r)}.sslot.on{border-color:#fff;background:#fff;color:#000}
+.ss-r{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ss-b[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sslot.on .ss-b[aria-pressed=true]{background:#000;color:#fff;border-color:#000}
 .tag .btn{background:transparent;border-color:currentColor;color:inherit;min-height:46px;font-size:16px;padding:0 14px}
 .tag[data-v=live]{background:var(--live)}.tag[data-v=moved]{background:var(--moved)}.tag[data-v=none]{background:var(--none)}.tag[data-v=error]{background:var(--retry)}.tag[data-v=sys]{background:var(--sys)}
 .tag[data-v=check]{background:var(--check);color:var(--k)}
@@ -377,7 +382,9 @@ body.on-map{overflow:hidden}
     <p class="tag-why" id="tagWhy"></p>
     <dl class="tag-read" id="tagRead"></dl>
     <div class="tag-act" id="tagAct"></div>
+    <div class="tag-slot" id="tagSlot" hidden></div>
   </section>
+  <div class="sslot" id="sSlot" hidden></div>
   <div class="ctrl">
     <button type="button" class="btn go" id="startBtn">スキャン開始</button>
     <button type="button" class="btn" id="shotBtn" disabled>撮影</button>
@@ -615,7 +622,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 2.0.2</p>
+  <p class="small mute">原簿チェッカー 試作版 2.0.3</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -1867,6 +1874,7 @@ const ready = (async () => {
     } else if (pre) { if (vault.on) await sset('pre', pre); }
   }
   gVer++; hVer++; uVer++;
+  renderScanSlot();
 })();
 /* 保存。続けて呼ばれても1回にまとめ、順番に書く。戻り値は書き終わりを待てる Promise */
 const pq = {}, queued = {};
@@ -2115,7 +2123,28 @@ function setResult(res, read, no) {
 function renderActs(res, read, no) {
   renderActs0(res, read, no);
   const hid = read && read._h, h = hid && res.v !== 'reading' && res.v !== 'idle' && res.v !== 'sys' && res.reg !== 'new' ? H.find(x => x.id === hid) : null;
+  renderTagSlot(h && h.pkg && !regMode ? PKG.find(x => x.day === dayOf(h.t) && x.no === h.pkg) || null : null);
   if (h) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost tag-del'; b.textContent = '2回読んだので消す'; b.addEventListener('click', () => delRead(h)); $('#tagAct').append(b); }
+}
+/* 読んだ直後に、その荷物の時間帯を1回押して入れる */
+const slotShort = s => s[0] === 'am' ? '午前' : s[0] ? s[1].replace('時', '') : 'なし';
+function renderTagSlot(p) {
+  const el = $('#tagSlot'); if (!el) return;
+  if (!p) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  const by = p.slotHand ? '時間帯（手で選びました）' : p.slotBy === 'set' ? '時間帯（まとめて指定から）' : p.slot ? '時間帯（伝票から読みました）' : '時間帯';
+  el.innerHTML = '<span class="ts-l">' + by + '</span><div class="ts-r">' + SLOTS.map(s => '<button type="button" class="ts-b" data-ts="' + s[0] + '" aria-pressed="' + ((p.slot || '') === s[0]) + '">' + slotShort(s) + '</button>').join('') + '</div>';
+  $$('.ts-b', el).forEach(b => b.addEventListener('click', () => { p.slot = b.dataset.ts; p.slotHand = 1; pkgSave(); pkgChanged(); renderTagSlot(p); }));
+}
+/* これから読む伝票に、まとめて入れる時間帯（その日だけ。伝票から時間帯が読めたときはそちらを使う） */
+const scanSlot = () => { const o = S.scanSlot; return o && o.v && o.day === dayOf() ? o.v : ''; };
+function renderScanSlot() {
+  const el = $('#sSlot'); if (!el) return;
+  const on = !regMode && S.pkgAdd !== false; el.hidden = !on; if (!on) return;
+  const cur = scanSlot(); el.classList.toggle('on', !!cur);
+  el.innerHTML = '<span class="ss-l">' + (cur ? 'これから読む伝票に ' + slotOf(cur)[1] + ' を入れます' : 'これから読む伝票の時間帯をまとめて指定') + '</span><div class="ss-r">' +
+    [['', 'しない']].concat(SLOTS.filter(s => s[0]).map(s => [s[0], slotShort(s)])).map(s => '<button type="button" class="ss-b" data-ss="' + s[0] + '" aria-pressed="' + (cur === s[0]) + '">' + s[1] + '</button>').join('') + '</div>';
+  $$('.ss-b', el).forEach(b => b.addEventListener('click', () => { const v = b.dataset.ss; S.scanSlot = v ? { v, day: dayOf() } : null; saveS(); renderScanSlot(); }));
 }
 function renderActs0(res, read, no) {
   const box = $('#tagAct'); box.textContent = '';
@@ -2638,7 +2667,7 @@ function setRegMode(on) {
   $$('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.m === 'reg') === regMode)));
   leaveSight(); sight = null;
   recentKeys.clear(); doneCodes.clear(); recentCodes.clear();   /* 判定で読んだ伝票も、登録モードでは読み直せるように */
-  setResult({ v: 'idle' }); renderRegBar(); updCtrl();
+  setResult({ v: 'idle' }); renderRegBar(); renderScanSlot(); updCtrl();
 }
 function renderRegBar() {
   const el = $('#regBar'); if (!el) return;
@@ -5565,9 +5594,10 @@ function pkgFromScan(h, res, read) {
   if (!S.pkgAdd || res.v === 'error') return null;
   if (p) {
     if (p.day !== day) { p.day = day; p.no = pkgNextNo(day); if (p.st !== 'todo') p.st = 'redo'; p.stT = now; }   /* 前の日の荷物（不在で持ち戻りなど）を、今日にもってくる */
-    if (read.slot && !p.slotHand) p.slot = read.slot;
+    if (read.slot && !p.slotHand) { p.slot = read.slot; p.slotBy = 'scan'; }
+    else if (!read.slot && !p.slotHand && !p.slot && scanSlot()) { p.slot = scanSlot(); p.slotBy = 'set'; }
   } else {
-    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', sei: read.sei || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || '', st: 'todo', by: S.by || '', h: h.id };
+    p = { id: uid(), no: pkgNextNo(day), t: now, day, k, name: h.name || '', sei: read.sei || '', postal: h.postal || '', addr: h.address || '', bldg: h.building || '', room: h.room || '', tracking: h.tracking || '', slot: read.slot || scanSlot(), slotBy: read.slot ? 'scan' : scanSlot() ? 'set' : '', st: 'todo', by: S.by || '', h: h.id };
     PKG.push(p);
   }
   const sure = v => v === 'live' || v === 'moved';
@@ -6765,6 +6795,7 @@ function show(v) {
   $$('.view').forEach(el => { el.hidden = el.id !== 'v-' + v; });
   $$('.tab').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v !== 'map') geoStop();
+  if (v === 'scan') renderScanSlot();
   if (v === 'genbo') renderG(); else if (v === 'hist') renderH(); else if (v === 'set') renderS(); else if (v === 'map') renderMap(); else if (v === 'car') renderCars(); else renderScanAux();
   window.scrollTo(0, 0);
 }
@@ -6796,7 +6827,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, delRead, pkgDel, pkgTwin, get H() { return H; }, renderFast, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { renderScanSlot, renderTagSlot, scanSlot, fixScan, delRead, pkgDel, pkgTwin, get H() { return H; }, renderFast, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
