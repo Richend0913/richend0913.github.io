@@ -122,7 +122,8 @@ body:not(.scanning) .ring{display:none}
 .fastbox{margin:0 12px 12px;border-top:2px solid var(--w);padding:10px 0 0}
 .fb-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fb-head b{font-size:18px}.fb-count{font-weight:700}.fb-live{font-size:14px;color:#c8c8c4}
 .fb-head .btn{margin-left:auto;min-height:38px;font-size:14px;padding:0 12px;background:transparent;border-color:#8c8c88;color:var(--w);font-weight:400}
-.fb-list{list-style:none;margin:8px 0 0;padding:0;max-height:44vh;overflow:auto}
+.fb-list{list-style:none;margin:8px 0 0;padding:0;max-height:44vh;overflow:auto}.fb-li{display:flex;align-items:center;gap:6px}.fb-li .fb-item{flex:1;min-width:0}.fb-del{flex:none;min-height:40px;padding:0 10px;color:var(--w);border-color:#6e6e6a}
+.pr.tw{background:#fff4e6}.pr-tw{margin:4px 0 0;font-size:14px;font-weight:800;color:#a33f00}.pr-twa{margin:6px 0 2px;gap:6px}.vd.tw{color:#a33f00;border:1px solid #a33f00;border-radius:4px;padding:0 4px;font-size:12px}
 .fb-item{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 10px;text-align:left;background:transparent;border:0;border-top:1px solid #4a4a47;padding:10px 0;color:var(--w)}
 .fb-no{font-weight:900;font-size:22px;min-width:2.4em;text-align:right;white-space:nowrap}.fb-no small{font-size:13px;font-weight:700;margin-left:1px}.fb-item b{font-size:18px;overflow-wrap:anywhere}.fb-addr{grid-column:2 / 4;font-size:14px;color:#d8d8d4;overflow-wrap:anywhere}
 .onb{padding:0 12px 14px;display:grid;gap:0}
@@ -614,7 +615,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 2.0.1</p>
+  <p class="small mute">原簿チェッカー 試作版 2.0.2</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -2112,6 +2113,11 @@ function setResult(res, read, no) {
   lastRes = res; lastRead = read || null; lastNo = no || 0;
 }
 function renderActs(res, read, no) {
+  renderActs0(res, read, no);
+  const hid = read && read._h, h = hid && res.v !== 'reading' && res.v !== 'idle' && res.v !== 'sys' && res.reg !== 'new' ? H.find(x => x.id === hid) : null;
+  if (h) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost tag-del'; b.textContent = '2回読んだので消す'; b.addEventListener('click', () => delRead(h)); $('#tagAct').append(b); }
+}
+function renderActs0(res, read, no) {
   const box = $('#tagAct'); box.textContent = '';
   const add = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = label; b.addEventListener('click', fn); box.append(b); };
   if (res.v === 'sys') { add('設定を開く', openKeySetting); add('手入力で試す', () => manualSheet()); return; }
@@ -2155,6 +2161,36 @@ function logH(res, read, how, no) {
   try { const pk = pkgFromScan(h, res, read); if (pk) h.pkg = pk.no; } catch (e) { camLog('pkg', String(e && e.message || e)); }   /* 今日の荷物に入れ、地図にピンを立てる */
   H.unshift(h); if (H.length > 3000) H.length = 3000;
   hVer++; saveH(); renderCounts(); if (!scanning) chips();
+  if (read) { read._h = h.id; if (lastRead === read) renderActs(lastRes, read, lastNo); }   /* 画面の結果に「2回読んだので消す」を出す */
+}
+/* 2回読んだ伝票を消す：その読み取りの履歴・今回の注意・その読み取りで入った今日の荷物（ほかの読み取りがまとまっていないとき）。元に戻せる */
+function delRead(h) {
+  if (!h) return false;
+  const day = dayOf(h.t), hi = H.indexOf(h), p = PKG.find(x => x.h === h.id && x.day === day) || null;
+  const keepP = !!p && H.some(x => x !== h && x.pkg === p.no && dayOf(x.t) === day), pi = p && !keepP ? PKG.indexOf(p) : -1;
+  const fx = h.no ? fastList.filter(x => x.no === h.no) : [], fl = !!h.no && h.v === 'live' && !fx.length && fastLive > 0;
+  const rk = []; if (h.no) recentKeys.forEach((r, k) => { if (r.no === h.no) rk.push([k, r]); });
+  const dc = h.tracking && doneCodes.get(h.tracking) && doneCodes.get(h.tracking).no === h.no ? doneCodes.get(h.tracking) : null;
+  if (hi >= 0) H.splice(hi, 1);
+  if (pi >= 0) PKG.splice(pi, 1);
+  fastList = fastList.filter(x => fx.indexOf(x) < 0); if (fl) fastLive--;
+  rk.forEach(([k]) => recentKeys.delete(k)); if (dc) doneCodes.delete(h.tracking);
+  const re = () => { hVer++; saveH(); pkgSave(); pkgChanged(); renderFast(); renderCounts(); if (!scanning) chips(); };
+  re(); if (lastRead && lastRead._h === h.id) setResult({ v: 'idle' });
+  toast((h.no ? h.no + '番 ' : '') + (h.name || '') + 'の読み取りを消しました' + (pi >= 0 ? '（今日の荷物からも外しました）' : ''), { label: '元に戻す', fn: () => {
+    if (hi >= 0 && H.indexOf(h) < 0) H.splice(Math.min(hi, H.length), 0, h);
+    if (pi >= 0 && PKG.indexOf(p) < 0) PKG.push(p);
+    if (fx.length) { fastList = fx.concat(fastList).sort((a, b) => b.no - a.no); } if (fl) fastLive++;
+    rk.forEach(([k, r]) => recentKeys.set(k, r)); if (dc) doneCodes.set(h.tracking, dc); re(); } });
+  return true;
+}
+/* 今日の荷物を1つ消す（読み取りから入った荷物は、その読み取りごと消す） */
+function pkgDel(p) {
+  const h = p && p.h ? H.find(x => x.id === p.h) : null;
+  if (h && !H.some(x => x !== h && x.pkg === p.no && dayOf(x.t) === p.day)) return delRead(h);
+  const i = PKG.indexOf(p); if (i < 0) return false; PKG.splice(i, 1); pkgSave(); pkgChanged();
+  toast(p.no + '番 ' + (p.name || '') + 'を外しました', { label: '元に戻す', fn: () => { PKG.push(p); pkgSave(); pkgChanged(); } });
+  return true;
 }
 
 /* ---------- 読み取りAI ---------- */
@@ -2784,9 +2820,11 @@ function renderFast() {
   $('#fastBox').hidden = !(fastList.length || fastLive);
   $('#fbCount').textContent = fastList.length + '件';
   $('#fbLive').textContent = fastLive ? '居住' + fastLive + '件は省略' : '';
-  $('#fbList').innerHTML = fastList.map((x, i) => '<li><button type="button" class="fb-item" data-i="' + i + '"><span class="fb-no">' + x.no + '<small>番</small></span><span class="badge ' + esc(x.res.v) + '">' + esc(WORD[x.res.v] || '') + '</span><b>' + esc(x.read && x.read.name ? x.read.name : '（氏名なし）') + '</b><span class="fb-addr">' + nw(x.res.v === 'error' ? x.res.why : (x.read ? (readAddr(x.read) || x.res.why) : x.res.why)) + '</span></button></li>').join('');
+  $('#fbList').innerHTML = fastList.map((x, i) => '<li class="fb-li"><button type="button" class="fb-item" data-i="' + i + '"><span class="fb-no">' + x.no + '<small>番</small></span><span class="badge ' + esc(x.res.v) + '">' + esc(WORD[x.res.v] || '') + '</span><b>' + esc(x.read && x.read.name ? x.read.name : '（氏名なし）') + '</b><span class="fb-addr">' + nw(x.res.v === 'error' ? x.res.why : (x.read ? (readAddr(x.read) || x.res.why) : x.res.why)) + '</span></button><button type="button" class="btn ghost fb-del" data-del="' + i + '" aria-label="' + x.no + '番の読み取りを消す">消す</button></li>').join('');
 }
 $('#fbList').addEventListener('click', e => {
+  const d = e.target.closest('.fb-del');
+  if (d) { const x = fastList[Number(d.dataset.del)]; if (!x) return; const h = H.find(y => y.no === x.no && dayOf(y.t) === dayOf()); if (h) delRead(h); else { fastList = fastList.filter(y => y !== x); renderFast(); } return; }
   const b = e.target.closest('.fb-item'); if (!b) return;
   const x = fastList[Number(b.dataset.i)]; if (!x) return;
   setResult(x.res, x.read, x.no); $('#tag').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -5607,6 +5645,13 @@ function pkgOfRead(read) {
   const k = pkgKeyOf(pkgEntry({ postal: read.postal, addr: read.address, bldg: read.building, room: read.room, name: read.name })), day = dayOf();
   return PKG.find(x => x.day === day && x.k === k && x.name === (read.name || '') && roomKey(x.room) === roomKey(read.room)) || null;
 }
+const trNear = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length < 8 || a.length !== b.length || a === b) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && ++d > 2) return false; return true; };
+const nmEq = (a, b) => { const n = x => String(x || '').normalize('NFKC').replace(/\s+/g, ''); return !!n(a) && (n(a) === n(b) || pkgNear(a, b)); };
+/* 先に読んだ同じ荷物（2回読んで番号を読み違えたとき）。あとから読んだ方にだけ出す */
+function pkgTwin(p) {
+  if (!p || p.dup || p.nd || !p.tracking) return null;
+  return PKG.find(x => x !== p && x.day === p.day && !x.dup && (x.no || 0) < (p.no || 0) && trNear(x.tracking, p.tracking) && nmEq(x.name, p.name)) || null;
+}
 const pkgNextNo = day => PKG.reduce((a, x) => (x.day === day ? Math.max(a, x.no || 0) : a), 0) + 1;
 function pkgChanged() { if (cur === 'map' && MAP.m) { drawPins(); pkgChips(); if (pSel) pCard(pSel); if (!$('#mDrawer').hidden && MAPL === 'pkg') pkgList(); } }
 
@@ -6134,8 +6179,10 @@ function pCard(k) {
     }
     const s = slotOf(p.slot), rm = p.room ? memoLine(MEMO[memoKey(k, p.room)]) : '', mv = p.v === 'moved' || p.mStatus === 'moved';
     const vd = mv ? '<span class="vd mv">× 転居（原簿）</span>' : p.v === 'live' ? '<span class="vd lv">○ 居住</span>' : p.v === 'check' ? '<span class="vd ck">要確認</span>' : p.v === 'none' ? '<span class="vd no">原簿になし</span>' : '';
-    h += '<li class="pr st-' + p.st + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><div class="pr-m"><b>' + esc(p.name || '（名前なし）') + '</b>' + (p.room ? ' <span class="pr-r">' + esc(fmtRoom(p.room)) + '</span>' : '') +
+    const tw = pkgTwin(p);
+    h += '<li class="pr st-' + p.st + (tw ? ' tw' : '') + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><div class="pr-m"><b>' + esc(p.name || '（名前なし）') + '</b>' + (p.room ? ' <span class="pr-r">' + esc(fmtRoom(p.room)) + '</span>' : '') +
       (p.alt && p.alt.length ? '<p class="pr-alt">別の読み：' + esc(p.alt.join('・')) + '</p>' : '') +
+      (tw ? '<p class="pr-tw">' + tw.no + '番と同じ伝票を2回読んだかもしれません（お問い合わせ番号が少しだけちがいます）</p><div class="row wrap pr-twa"><button type="button" class="btn danger" data-pa="twdel" data-id="' + p.id + '">2回読んだので消す</button><button type="button" class="btn" data-pa="twok" data-id="' + p.id + '">別の荷物</button></div>' : '') +
       '<div class="pr-i"><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span><span class="pst">' + PST[p.st] + (p.st === 'absent' && p.ab > 1 ? p.ab + '回' : '') + '</span>' + vd + '</div>' + (rm ? '<p class="pr-memo">' + esc(rm) + '</p>' : '') + '</div>' +
       '<div class="pr-a">' + (p.st === 'done' ? '<button type="button" class="btn" data-pa="todo" data-id="' + p.id + '">戻す</button>' : '<button type="button" class="btn pri" data-pa="done" data-id="' + p.id + '">完了</button><button type="button" class="btn" data-pa="absent" data-id="' + p.id + '">不在</button>') +
       '<button type="button" class="btn ghost" data-pa="more" data-id="' + p.id + '" aria-label="ほかの操作">…</button></div></li>';
@@ -6148,7 +6195,7 @@ function pCard(k) {
     const hk = b.closest('[data-hk]').dataset.hk, w = b.dataset.hh, hd = head + ' ' + hhName(hk);
     if (w === 'spot') spotSheet(hk, hd); else if (w === 'memo') memoSheet(hk, '', hd); else if (w === 'nav') navU(hk);
   }));
-  $$('[data-pa]', el).forEach(b => b.addEventListener('click', () => { const p = PKG.find(x => x.id === b.dataset.id); if (!p) return; if (b.dataset.pa === 'more') pMore(p); else pSet(p, b.dataset.pa); }));
+  $$('[data-pa]', el).forEach(b => b.addEventListener('click', () => { const p = PKG.find(x => x.id === b.dataset.id); if (!p) return; if (b.dataset.pa === 'more') pMore(p); else if (b.dataset.pa === 'twdel') pkgDel(p); else if (b.dataset.pa === 'twok') { p.nd = 1; pkgSave(); pkgChanged(); if (!el.hidden) pCard(k); } else pSet(p, b.dataset.pa); }));
   $$('[data-pc]', el).forEach(b => b.addEventListener('click', () => {
     const w = b.dataset.pc;
     if (w === 'x') pClose();
@@ -6180,7 +6227,7 @@ function pMore(p) {
       if (m === 'redo' || m === 'todo') { closeSheet(); pSet(p, m); }
       else if (m === 'dup') { closeSheet(); pkgDup(p); }
       else if (m === 'memo') { closeSheet(); memoSheet(p.k, p.room, [p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')); }
-      else if (m === 'del') { closeSheet(); const i = PKG.indexOf(p); if (i >= 0) PKG.splice(i, 1); pkgSave(); pkgChanged(); toast('外しました', { label: '元に戻す', fn: () => { PKG.push(p); pkgSave(); pkgChanged(); } }); }
+      else if (m === 'del') { closeSheet(); pkgDel(p); }
     }));
   });
 }
@@ -6518,7 +6565,7 @@ function pkgList() {
   let i = 0;
   ul.innerHTML = ord.map(p => {
     const s = slotOf(p.slot), g = GEO[p.k], mv = p.v === 'moved' || p.mStatus === 'moved'; if ((pSort === 'route' || pSort === 'habit') && pkgOpen(p)) i++;
-    return '<li class="pl st-' + p.st + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + ((pSort === 'route' || pSort === 'habit') && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
+    return '<li class="pl st-' + p.st + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + ((pSort === 'route' || pSort === 'habit') && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + (pkgTwin(p) ? ' <span class="vd tw">2回読んだかも</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
       '<span class="pr-i"><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span><span class="pst">' + PST[p.st] + '</span>' + (!g ? '<span class="vd ck">場所なし</span>' : f && pSort === 'near' ? '<span class="pl-d">' + fmtM(geoDist(f, g)) + '</span>' : '') + '</span></span></button>' +
       (pkgOpen(p) ? '<button type="button" class="btn pri pl-ok" data-id="' + p.id + '">完了</button>' : '') + '</li>';
   }).join('') || '<li class="empty">この条件の荷物はありません。</li>';
@@ -6749,7 +6796,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { fixScan, delRead, pkgDel, pkgTwin, get H() { return H; }, renderFast, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
