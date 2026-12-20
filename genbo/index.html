@@ -128,7 +128,7 @@ body:not(.scanning) .ring{display:none}
 .fb-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.fb-head b{font-size:18px}.fb-count{font-weight:700}.fb-live{font-size:14px;color:#c8c8c4}
 .fb-head .btn{margin-left:auto;min-height:38px;font-size:14px;padding:0 12px;background:transparent;border-color:#8c8c88;color:var(--w);font-weight:400}
 .fb-list{list-style:none;margin:8px 0 0;padding:0;max-height:44vh;overflow:auto}.fb-li{display:flex;align-items:center;gap:6px}.fb-li .fb-item{flex:1;min-width:0}.fb-del{flex:none;min-height:40px;padding:0 10px;color:var(--w);border-color:#6e6e6a}
-.pr.tw{background:#fff4e6}.pr-tw{margin:4px 0 0;font-size:14px;font-weight:800;color:#a33f00}.pr-twa{margin:6px 0 2px;gap:6px}.vd.tw{color:#a33f00;border:1px solid #a33f00;border-radius:4px;padding:0 4px;font-size:12px}
+.pr.tw{background:#fff4e6}.pr-pair{margin:4px 0 0;font-size:14px;font-weight:800;color:#1c4fd6}.pr.pr-mate,.pl.pl-mate{margin-left:16px;border-left:4px solid #1c4fd6;padding-left:6px}.vd.pair{color:#1c4fd6;border:1px solid #1c4fd6;border-radius:4px;padding:0 4px;font-size:12px}.pk-hl{position:absolute;left:50%;top:44px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:800;background:#fff;color:#000;border:2px solid #000;border-radius:4px;padding:0 4px}.pr-tw{margin:4px 0 0;font-size:14px;font-weight:800;color:#a33f00}.pr-twa{margin:6px 0 2px;gap:6px}.vd.tw{color:#a33f00;border:1px solid #a33f00;border-radius:4px;padding:0 4px;font-size:12px}
 .fb-item{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 10px;text-align:left;background:transparent;border:0;border-top:1px solid #4a4a47;padding:10px 0;color:var(--w)}
 .fb-no{font-weight:900;font-size:22px;min-width:2.4em;text-align:right;white-space:nowrap}.fb-no small{font-size:13px;font-weight:700;margin-left:1px}.fb-item b{font-size:18px;overflow-wrap:anywhere}.fb-addr{grid-column:2 / 4;font-size:14px;color:#d8d8d4;overflow-wrap:anywhere}
 .onb{padding:0 12px 14px;display:grid;gap:0}
@@ -622,7 +622,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 2.0.3</p>
+  <p class="small mute">原簿チェッカー 試作版 2.0.4</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -5676,6 +5676,22 @@ function pkgOfRead(read) {
   return PKG.find(x => x.day === day && x.k === k && x.name === (read.name || '') && roomKey(x.room) === roomKey(read.room)) || null;
 }
 const trNear = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length < 8 || a.length !== b.length || a === b) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && ++d > 2) return false; return true; };
+/* 同じ場所の荷物は、未配達・再配達を先に、不在をそのあと、完了を最後に */
+const stRank = p => p.st === 'done' ? 2 : p.st === 'absent' ? 1 : 0;
+const samePer = (a, b) => a.k === b.k && roomKey(a.room) === roomKey(b.room) && nmEq(a.name, b.name);
+/* 未配達（再配達）の荷物と同じ人の、不在の荷物を、その荷物のすぐ下に並べる */
+function pkgMates(list) {
+  const m = new Map();
+  list.forEach(q => { if (q.st !== 'absent') return; const p = list.find(x => (x.st === 'todo' || x.st === 'redo') && samePer(x, q)); if (p) m.set(q, p); });
+  return m;
+}
+function pairUp(list) {
+  const m = pkgMates(list), out = [], used = new Set();
+  for (const p of list) { if (used.has(p) || m.has(p)) continue; out.push(p); used.add(p); m.forEach((v, q) => { if (v === p && !used.has(q)) { out.push(q); used.add(q); } }); }
+  m.forEach((v, q) => { if (!used.has(q)) out.push(q); });
+  return out;
+}
+const stOrd = a => pairUp(a.slice().sort((x, y) => stRank(x) - stRank(y) || (x.no || 0) - (y.no || 0)));
 const nmEq = (a, b) => { const n = x => String(x || '').normalize('NFKC').replace(/\s+/g, ''); return !!n(a) && (n(a) === n(b) || pkgNear(a, b)); };
 /* 先に読んだ同じ荷物（2回読んで番号を読み違えたとき）。あとから読んだ方にだけ出す */
 function pkgTwin(p) {
@@ -5925,10 +5941,22 @@ function drawPkg() {
   const pts = [], grp = pkgGroups();
   grp.forEach((a, k) => {
     const g = GEO[k]; if (!g) return;
-    const vis = a.filter(pVis); if (!vis.length) return;
+    const hs = houses(k, a), sep = hs.filter(h => spotOf(h.hk, 'hs')), sepSet = new Set(sep.map(h => h.a).flat());
+    sep.forEach(h => {   /* 別の建物（家）に分けた荷物は、その家の玄関に、ふつうの荷物のピンを立てる */
+      const hp = spotOf(h.hk, 'hs'), hv = h.a.filter(pVis); if (!hv.length) return;
+      const ho = hv.filter(pkgOpen), hl = (ho.length ? ho : hv).slice().sort((x, y) => slotRank(x.slot) - slotRank(y.slot) || x.no - y.no)[0], hd = !ho.length, hw = pkgWarn(ho.length ? ho : hv);
+      const hab = ho.some(p => p.st === 'absent'), hre = ho.some(p => p.st === 'redo');
+      const htag = hw === 'mv' ? '<em class="pk-t mv">転居</em>' : hab ? '<em class="pk-t ab">不在</em>' : hre ? '<em class="pk-t re">再配達</em>' : hw === 'ck' ? '<em class="pk-t ck">要確認</em>' : '';
+      const hh = '<div class="pk' + (hd ? ' pk-done' : '') + (pSel === k ? ' pk-sel' : '') + '" style="--c:' + (hd ? '#9aa0a6' : slotOf(hl.slot)[2]) + '" data-hh="' + esc(h.sei) + '"><b class="pk-hl">' + esc(h.sei) + '</b><span class="pk-b"><span' + (!hd && hl.slot === 'am' ? ' class="pk-am"' : '') + '>' + (hd ? '✓' : slotCode(hl.slot)) + '</span></span>' +
+        (hv.length > 1 || htag ? '<span class="pk-up">' + htag + (hv.length > 1 ? '<i class="pk-n">' + hv.length + '個</i>' : '') + '</span>' : '') + '</div>';
+      const m3 = L.marker([hp.la, hp.lo], { icon: L.divIcon({ className: 'pk-ic', html: hh, iconSize: [34, 44], iconAnchor: [17, 41] }), title: (hl.name || '') + ' ' + (hl.addr || ''), zIndexOffset: hd ? -200 : hw === 'mv' ? 600 : (SLOTS.length - slotRank(hl.slot)) * 20, riseOnHover: true });
+      m3.on('click', () => { if (Date.now() - (MAP.dropAt || 0) < 600) return; pSel = k; pCard(k); drawPins(); });
+      m3.addTo(MAP.lay); MAP.pins.set(h.hk, m3); pts.push([hp.la, hp.lo]);
+    });
+    const vis = a.filter(p => pVis(p) && !sepSet.has(p)); if (!vis.length) return;
     const open = vis.filter(pkgOpen), lead = (open.length ? open : vis).slice().sort((x, y) => slotRank(x.slot) - slotRank(y.slot) || x.no - y.no)[0];
     const done = !open.length, col = done ? '#9aa0a6' : slotOf(lead.slot)[2], warn = pkgWarn(open.length ? open : vis);
-    const ab = open.some(p => p.st === 'absent'), re = open.some(p => p.st === 'redo'), apx = g.src === 'addr' && !g.full, hs = houses(k, a), hn = hs.length;
+    const ab = open.some(p => p.st === 'absent'), re = open.some(p => p.st === 'redo'), apx = g.src === 'addr' && !g.full, hn = hs.length;
     const tag = warn === 'mv' ? '<em class="pk-t mv">転居</em>' : ab ? '<em class="pk-t ab">不在</em>' : re ? '<em class="pk-t re">再配達</em>' : warn === 'ck' ? '<em class="pk-t ck">要確認</em>' : '';
     const html = '<div class="pk' + (done ? ' pk-done' : '') + (apx ? ' pk-ap' : '') + (pSel === k ? ' pk-sel' : '') + '" style="--c:' + col + '"><span class="pk-b"><span' + (!done && lead.slot === 'am' ? ' class="pk-am"' : '') + '>' + (done ? '✓' : slotCode(lead.slot)) + '</span></span>' +
       (vis.length > 1 || tag ? '<span class="pk-up">' + tag + (hn >= 2 ? '<i class="pk-n pk-hn">' + hn + '軒</i>' : '') + (vis.length > 1 ? '<i class="pk-n">' + vis.length + '個</i>' : '') + '</span>' : '') + '</div>';
@@ -5938,7 +5966,8 @@ function drawPkg() {
     mk.addTo(MAP.lay); MAP.pins.set(k, mk); lpBind(mk, k); pts.push([g.la, g.lo]);
     hs.forEach(h => {   /* 家ごとの玄関（名字の札）と、その家の P・入口・ポスト */
       const hd = h.a.every(p => !pkgOpen(p)), hp = spotOf(h.hk, 'hs');
-      if (hp) { spotAny = true; if (!S.spotOff) { const m2 = L.marker([hp.la, hp.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkh' + (hd ? ' dim' : '') + '" data-hh="' + esc(h.sei) + '">' + esc(h.sei) + '</span>', iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: 250 });
+      if (hp && sepSet.has(h.a[0])) spotAny = true;
+      else if (hp) { spotAny = true; if (!S.spotOff) { const m2 = L.marker([hp.la, hp.lo], { icon: L.divIcon({ className: 'pk-pk', html: '<span class="pkh' + (hd ? ' dim' : '') + '" data-hh="' + esc(h.sei) + '">' + esc(h.sei) + '</span>', iconSize: [0, 0], iconAnchor: [0, 0] }), zIndexOffset: 250 });
         m2.on('click', () => { pSel = k; pCard(k); drawPins(); }); m2.addTo(MAP.lay); } }
       SPOT_T.forEach(t => { const sp = spotOf(h.hk, t); if (!sp) return; spotAny = true; if (S.spotOff || S['sp_' + t] === false) return; const d = SPOT[t];
         if (t === 'pk') L.polyline([[sp.la, sp.lo], hp ? [hp.la, hp.lo] : [g.la, g.lo]], { color: d[2], weight: 2, opacity: hd ? 0.3 : 0.7, dashArray: '3 5', interactive: false }).addTo(MAP.lay);
@@ -6194,7 +6223,8 @@ function pCard(k) {
   if (bm && memoLine(bm)) h += '<p class="pc-memo">' + esc(memoLine(bm)) + '</p>';
   const hs = houses(k, a), hOf = p => (hs.length && hhCan(p) ? hs.find(x => x.sei === hhSei(p.name)) : null);
   if (hs.length) h += '<p class="pc-hh">この住所に ' + hs.length + '軒あります。家ごとに場所と目印を覚えられます。</p>';
-  const rows = hs.length ? hs.map(x => x.a).flat().concat(a.filter(p => !hOf(p))) : a;
+  const hRank = x => Math.min(...x.a.map(stRank)) * 1e6 + Math.min(...x.a.map(p => p.no || 0));
+  const rows = hs.length ? hs.slice().sort((x, y) => hRank(x) - hRank(y)).map(x => stOrd(x.a)).flat().concat(stOrd(a.filter(p => !hOf(p)))) : stOrd(a), mates = pkgMates(a);
   h += '<ul class="pc-l">';
   let curH = null;
   for (const p of rows) {
@@ -6209,9 +6239,11 @@ function pCard(k) {
     }
     const s = slotOf(p.slot), rm = p.room ? memoLine(MEMO[memoKey(k, p.room)]) : '', mv = p.v === 'moved' || p.mStatus === 'moved';
     const vd = mv ? '<span class="vd mv">× 転居（原簿）</span>' : p.v === 'live' ? '<span class="vd lv">○ 居住</span>' : p.v === 'check' ? '<span class="vd ck">要確認</span>' : p.v === 'none' ? '<span class="vd no">原簿になし</span>' : '';
-    const tw = pkgTwin(p);
-    h += '<li class="pr st-' + p.st + (tw ? ' tw' : '') + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><div class="pr-m"><b>' + esc(p.name || '（名前なし）') + '</b>' + (p.room ? ' <span class="pr-r">' + esc(fmtRoom(p.room)) + '</span>' : '') +
+    const tw = pkgTwin(p), mp = mates.get(p), mq = [...mates].filter(x => x[1] === p).map(x => x[0]);
+    h += '<li class="pr st-' + p.st + (tw ? ' tw' : '') + (mp ? ' pr-mate' : '') + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><div class="pr-m"><b>' + esc(p.name || '（名前なし）') + '</b>' + (p.room ? ' <span class="pr-r">' + esc(fmtRoom(p.room)) + '</span>' : '') +
       (p.alt && p.alt.length ? '<p class="pr-alt">別の読み：' + esc(p.alt.join('・')) + '</p>' : '') +
+      (mq.length ? '<p class="pr-pair">同じ人の不在の荷物があります（' + mq.map(x => x.no + '番').join('・') + '）。一緒に持っていけます</p>' : '') +
+      (mp ? '<p class="pr-pair">↑ ' + mp.no + '番と同じ人の、不在だった荷物です</p>' : '') +
       (tw ? '<p class="pr-tw">' + tw.no + '番と同じ伝票を2回読んだかもしれません（お問い合わせ番号が少しだけちがいます）</p><div class="row wrap pr-twa"><button type="button" class="btn danger" data-pa="twdel" data-id="' + p.id + '">2回読んだので消す</button><button type="button" class="btn" data-pa="twok" data-id="' + p.id + '">別の荷物</button></div>' : '') +
       '<div class="pr-i"><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span><span class="pst">' + PST[p.st] + (p.st === 'absent' && p.ab > 1 ? p.ab + '回' : '') + '</span>' + vd + '</div>' + (rm ? '<p class="pr-memo">' + esc(rm) + '</p>' : '') + '</div>' +
       '<div class="pr-a">' + (p.st === 'done' ? '<button type="button" class="btn" data-pa="todo" data-id="' + p.id + '">戻す</button>' : '<button type="button" class="btn pri" data-pa="done" data-id="' + p.id + '">完了</button><button type="button" class="btn" data-pa="absent" data-id="' + p.id + '">不在</button>') +
@@ -6249,7 +6281,7 @@ function pSet(p, st) {
 function pMore(p) {
   sheet('<h3>' + p.no + '番 ' + esc(p.name || '') + '</h3><p class="note">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + (p.tracking ? '<br>お問い合わせ番号 ' + esc(p.tracking) : '') + '</p>' +
     '<label class="f"><span>配達希望の時間帯</span><select id="pmSlot">' + SLOTS.map(s => '<option value="' + s[0] + '"' + ((p.slot || '') === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></label>' +
-    '<div class="row wrap" style="margin:10px 0"><button type="button" class="btn" data-m="redo">再配達にする</button><button type="button" class="btn" data-m="todo">未配達に戻す</button><button type="button" class="btn" data-m="memo">' + (p.room ? 'この部屋のメモ' : 'メモ') + '</button><button type="button" class="btn" data-m="dup">同じ宛先の荷物を1個足す</button></div>' +
+    '<div class="row wrap" style="margin:10px 0"><button type="button" class="btn" data-m="redo">再配達にする</button><button type="button" class="btn" data-m="todo">未配達に戻す</button><button type="button" class="btn" data-m="memo">' + (p.room ? 'この部屋のメモ' : 'メモ') + '</button><button type="button" class="btn" data-m="dup">同じ宛先の荷物を1個足す</button>' + (hhCan(p) && !spotOf(hhKey(p.k, hhSei(p.name)), 'hs') ? '<button type="button" class="btn" data-m="split">別の建物としてピンを分ける</button>' : '') + '</div>' +
     '<div class="row end wrap"><button type="button" class="btn danger" data-m="del">今日の荷物から外す</button><button type="button" class="btn ghost" data-x>閉じる</button></div>', b => {
     $('#pmSlot', b).addEventListener('change', e => { p.slot = e.target.value; p.slotHand = 1; pkgSave(); pkgChanged(); });
     $$('[data-m]', b).forEach(x => x.addEventListener('click', async () => {
@@ -6258,8 +6290,16 @@ function pMore(p) {
       else if (m === 'dup') { closeSheet(); pkgDup(p); }
       else if (m === 'memo') { closeSheet(); memoSheet(p.k, p.room, [p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')); }
       else if (m === 'del') { closeSheet(); pkgDel(p); }
+      else if (m === 'split') { closeSheet(); pkgSplit(p); }
     }));
   });
+}
+/* 同じ住所でも建物が別のとき：その名字の荷物だけ、地図で選んだ場所に別のピンを立てる（その家の玄関として覚えるので、次の日からも分かれる） */
+function pkgSplit(p) {
+  const sei = hhSei(p.name), hk = hhKey(p.k, sei), g = GEO[p.k]; if (!sei) return;
+  MAP.pick = 'S:hs:' + hk; $('#mapBox').classList.add('picking'); $('#pCard').hidden = true; renderNext();
+  if (MAP.m && g && MAP.m.getZoom() < 18) MAP.m.setView([g.la, g.lo], 18);
+  toast('地図で、' + sei + 'さんの建物の場所を押してください。そこに別のピンを立てます');
 }
 /* 配達メモ：住所ごと（集合住宅は部屋ごと）に残し、次にその家の荷物を出したときに見せる */
 function memoSheet(k, room, head) {
@@ -6379,7 +6419,7 @@ function routeOrder(list) {
       }
     }
     if (seq.length) at = seq[seq.length - 1].g;
-    seq.concat(nog).forEach(s => out.push(...s.a));
+    seq.concat(nog).forEach(s => out.push(...stOrd(s.a)));
   }
   return out.concat(rest);
 }
@@ -6591,11 +6631,11 @@ function pkgList() {
   { const hb = $('#pSort [data-s=habit]'); if (hb) hb.hidden = !learnHabit().ok; if (pSort === 'habit' && hb && hb.hidden) pSort = 'route'; }
   $$('#pSort button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === pSort)));
   if (!all.length) { ul.innerHTML = '<li class="empty">今日の荷物はまだありません。「スキャン」で配達証を読むと、ここに入り、地図にピンが立ちます。</li>'; drawRoute(); return; }
-  const ord = pkgOrder(vis), f = MAP.fix;
+  const ord = pairUp(pkgOrder(vis)), f = MAP.fix, mates = pkgMates(vis);
   let i = 0;
   ul.innerHTML = ord.map(p => {
     const s = slotOf(p.slot), g = GEO[p.k], mv = p.v === 'moved' || p.mStatus === 'moved'; if ((pSort === 'route' || pSort === 'habit') && pkgOpen(p)) i++;
-    return '<li class="pl st-' + p.st + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + ((pSort === 'route' || pSort === 'habit') && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + (pkgTwin(p) ? ' <span class="vd tw">2回読んだかも</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
+    return '<li class="pl st-' + p.st + (mates.has(p) ? ' pl-mate' : '') + '"><button type="button" class="pl-b" data-k="' + esc(p.k) + '"><span class="pr-no" style="--c:' + (p.st === 'done' ? '#9aa0a6' : s[2]) + '">' + p.no + '</span><span class="pl-m"><b>' + ((pSort === 'route' || pSort === 'habit') && pkgOpen(p) ? '<small class="pl-o">' + i + '軒目</small>' : '') + esc(p.name || '（名前なし）') + (mv ? ' <span class="vd mv">× 転居</span>' : '') + (pkgTwin(p) ? ' <span class="vd tw">2回読んだかも</span>' : '') + (mates.has(p) ? ' <span class="vd pair">↑同じ人</span>' : [...mates.values()].indexOf(p) >= 0 ? ' <span class="vd pair">不在の荷物もあり</span>' : '') + '</b><span class="pl-a">' + esc([p.addr, p.bldg, p.room ? fmtRoom(p.room) : ''].filter(Boolean).join(' ')) + '</span>' +
       '<span class="pr-i"><span class="slot" style="--c:' + s[2] + '">' + s[1] + '</span><span class="pst">' + PST[p.st] + '</span>' + (!g ? '<span class="vd ck">場所なし</span>' : f && pSort === 'near' ? '<span class="pl-d">' + fmtM(geoDist(f, g)) + '</span>' : '') + '</span></span></button>' +
       (pkgOpen(p) ? '<button type="button" class="btn pri pl-ok" data-id="' + p.id + '">完了</button>' : '') + '</li>';
   }).join('') || '<li class="empty">この条件の荷物はありません。</li>';
@@ -6827,7 +6867,7 @@ ready.then(() => {
   else if (!store.ok && mode !== 'idb') toast('この端末では保存できません（プライベートモード等）');
 });
 setTimeout(() => { if (inArt() && S.engine === 'gemini' && !gHas()) { S.engine = 'artifact'; syncSettings(); renderScanAux(); } }, 1500);
-window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { renderScanSlot, renderTagSlot, scanSlot, fixScan, delRead, pkgDel, pkgTwin, get H() { return H; }, renderFast, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
+window.__gc = { get S() { return S; }, get G() { return G; }, get H() { return H; }, get D() { return D; }, get U() { return U; }, get mode() { return mode; }, get fastList() { return fastList; }, get fastLive() { return fastLive; }, get seq() { return seq; }, get bg() { return bgList.length; }, get sight() { return sight; }, get act() { return act; }, get cam() { return { stalled, audioHeld, audioBlocked, vfN, playErr, tried: fixTried.slice(), code: camCode(), track }; }, ready, decide, startScan, stopScan, confirmList, unkList, persist, LIM, net, gemOff, makeImages, getPre, setRegMode, get regMode() { return regMode; }, get regStat() { return regStat; }, vault, CR, sget, get PEERS() { return PEERS; }, get XFER() { return XFER; }, set hidAt(v) { hidAt = v; }, csp, T: { pkgSplit, pkgMates, pairUp, renderScanSlot, renderTagSlot, scanSlot, fixScan, delRead, pkgDel, pkgTwin, get H() { return H; }, renderFast, pClose, pCard, doneReg, regPlan, get pSlots() { return pSlots; }, get pFilter() { return pFilter; }, pkgChips, hhSei, houses, unitMap, navU, locU, learnPace, learnHabit, habitOrder, slotEta, renderPace, get TRIP() { return TRIP; }, set TRIP(v) { TRIP = v; paceC = null; }, parkOf, parkSet, spotOf, spotSet, spotSheet, SPOT, navK, get doneCodes() { return doneCodes; }, admMake, admCheck, aiOk, engOk, gRoute, renderAdm, admS, cspKey, nextStop, renderNext, nxSkip, slotLeft, ledJoin, lastDel, pSet, pkgMergeNear, pkgNear, sealCfg, cfgPick, receiveCfg, addPeer, closeSheet, show, saveS, cacheOf, fromRead, geoNote, onFix, placeKey, entryPlaceKey, carDues, geoFind, get GP() { return GP.length; }, get MAP() { return MAP; }, logH, pkgLocate, bldSnap, jhjFind, routeOrder, setLayer, pkgToday, addEntries, romaList, romaSheet, afterGChange, gFind, revAddr, gsiRev, geoGPrune, sameShot, processImage, get recentKeys() { return recentKeys; }, pkgUnify, sameKeys, pkgKeyOf, pinMoved, confirmSheet, setU, addrOrd, pkgRecheck, offerDup, pkgDup, get GGEO_OFF() { return GGEO_OFF; }, get PKG() { return PKG; }, get MEMO() { return MEMO; }, get MAPL() { return MAPL; } }, get GEO() { return GEO; }, get CARS() { return CARS; }, get audio() { return { held: audioHeld, blocked: audioBlocked, ac: AC ? AC.state : '' }; } };
 }
 </script>
 </body>
