@@ -622,7 +622,7 @@ body.on-map{overflow:hidden}
     </div>
   </details>
   <div class="card" id="setHelp"></div>
-  <p class="small mute">原簿チェッカー 試作版 2.0.4</p>
+  <p class="small mute">原簿チェッカー 試作版 2.0.5</p>
 </section>
 
 <nav class="tabs" aria-label="画面切り替え">
@@ -5951,7 +5951,7 @@ function drawPkg() {
         (hv.length > 1 || htag ? '<span class="pk-up">' + htag + (hv.length > 1 ? '<i class="pk-n">' + hv.length + '個</i>' : '') + '</span>' : '') + '</div>';
       const m3 = L.marker([hp.la, hp.lo], { icon: L.divIcon({ className: 'pk-ic', html: hh, iconSize: [34, 44], iconAnchor: [17, 41] }), title: (hl.name || '') + ' ' + (hl.addr || ''), zIndexOffset: hd ? -200 : hw === 'mv' ? 600 : (SLOTS.length - slotRank(hl.slot)) * 20, riseOnHover: true });
       m3.on('click', () => { if (Date.now() - (MAP.dropAt || 0) < 600) return; pSel = k; pCard(k); drawPins(); });
-      m3.addTo(MAP.lay); MAP.pins.set(h.hk, m3); pts.push([hp.la, hp.lo]);
+      m3.addTo(MAP.lay); MAP.pins.set(h.hk, m3); lpBind(m3, h.hk, hhMoved); pts.push([hp.la, hp.lo]);
     });
     const vis = a.filter(p => pVis(p) && !sepSet.has(p)); if (!vis.length) return;
     const open = vis.filter(pkgOpen), lead = (open.length ? open : vis).slice().sort((x, y) => slotRank(x.slot) - slotRank(y.slot) || x.no - y.no)[0];
@@ -6011,7 +6011,7 @@ function pkgChips() {
 
 /* --- ピンを長押しして動かす：動かした場所を、その住所の位置として覚える（次からは、その場所にピンが立つ） --- */
 const LIFT = 52;
-function lpBind(mk, k) {
+function lpBind(mk, k, mv) {
   const el = mk.getElement(); if (!el || el._lp) return; el._lp = 1;
   let tm = 0, x0 = 0, y0 = 0, on = false, off = null, pid = -1, from = null;
   const cpt = ev => { const r = MAP.m.getContainer().getBoundingClientRect(); return L.point(ev.clientX - r.left, ev.clientY - r.top); };
@@ -6041,7 +6041,7 @@ function lpBind(mk, k) {
     on = false; ev.preventDefault(); ev.stopPropagation();
     el.classList.remove('lift'); $('#mapBox').classList.remove('lifting'); MAP.m.dragging.enable(); MAP.dropAt = Date.now(); MAP.lifting = '';
     if (ev.type === 'pointercancel') { mk.setLatLng(from); return; }
-    pinMoved(k, mk.getLatLng());
+    (mv || pinMoved)(k, mk.getLatLng());
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', ev => { if (Date.now() - (MAP.dropAt || 0) < 600) { ev.stopPropagation(); ev.preventDefault(); } }, true);
@@ -6297,10 +6297,15 @@ function pMore(p) {
 /* 同じ住所でも建物が別のとき：その名字の荷物だけ、地図で選んだ場所に別のピンを立てる（その家の玄関として覚えるので、次の日からも分かれる） */
 function pkgSplit(p) {
   const sei = hhSei(p.name), hk = hhKey(p.k, sei), g = GEO[p.k]; if (!sei) return;
-  MAP.pick = 'S:hs:' + hk; $('#mapBox').classList.add('picking'); $('#pCard').hidden = true; renderNext();
-  if (MAP.m && g && MAP.m.getZoom() < 18) MAP.m.setView([g.la, g.lo], 18);
-  toast('地図で、' + sei + 'さんの建物の場所を押してください。そこに別のピンを立てます');
+  if (!g) { toast('この住所の場所がまだ分からないので、先に「地図で場所を決める」でピンを立ててください'); return; }
+  /* 押したらすぐ別のピンにする。場所はもとのピンの少し右上に仮に置き、長押しで建物まで動かしてもらう */
+  const la = g.la + 0.00012, lo = g.lo + 0.00015;
+  spotSet(hk, 'hs', la, lo); pClose();
+  if (MAP.m) MAP.m.setView([(g.la + la) / 2, (g.lo + lo) / 2], Math.max(MAP.m.getZoom(), 19));
+  toast(sei + 'さんの荷物を別のピンにしました。そのピンを長押しして、' + sei + 'さんの建物まで動かしてください', { label: '元に戻す', fn: () => spotSet(hk, 'hs', null) });
 }
+/* 分けた家（建物）のピンを長押しで動かしたとき */
+function hhMoved(hk, ll) { spotSet(hk, 'hs', ll.lat, ll.lng); if (pSel === baseOf(hk)) pCard(pSel); }
 /* 配達メモ：住所ごと（集合住宅は部屋ごと）に残し、次にその家の荷物を出したときに見せる */
 function memoSheet(k, room, head) {
   const mk = memoKey(k, room), m = MEMO[mk] || {}, hh = seiOf(k);
